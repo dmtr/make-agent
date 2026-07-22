@@ -69,10 +69,6 @@ class CallBack:
     def message(self) -> str:
         return self._message
 
-    @property
-    def ready(self) -> bool:
-        return True
-
     def set_response(self, response: str, is_error: bool = False) -> None:
         self._response = response
 
@@ -113,10 +109,6 @@ class ToolCallback(CallBack):
         self.duration_ms: float | None = None
         self._is_error: bool = False
         self._event: asyncio.Event = asyncio.Event()
-
-    @property
-    def ready(self) -> bool:
-        return self._event.is_set()
 
     @property
     def is_error(self) -> bool:
