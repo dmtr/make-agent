@@ -69,7 +69,6 @@ async def run(
         agent_manager,
         session_id,
         model=model,
-        history_path=project_dir() / "history",
         memory=memory,
     )
     try:

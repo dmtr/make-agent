@@ -37,7 +37,6 @@ class ToolHandler:
         trusted_skills: frozenset[str] = frozenset(),
     ) -> None:
         _base_dir = base_dir if base_dir is not None else Path.cwd()
-        self._skills_dir = skills_dir
 
         skill_executors: dict[str, Any] = {
             "list_skills": lambda **_kw: list_makefile_skills(

@@ -183,17 +183,13 @@ class AgenticLoop:
         tool_handler: ToolHandlerProtocol,
     ) -> None:
         self._model = config.model
-        self._max_retries = config.max_retries
         self._max_tokens = config.max_tokens
-        self._tool_timeout = config.tool_timeout
         self._max_tool_output = config.max_tool_output
         self._reasoning_effort = config.reasoning_effort
         self._use_prompt_cache = config.use_prompt_cache
         self._tool_handler = tool_handler
-        self._config = config
         self._provider: Provider = config.provider if config.provider is not None else provider_for(config.model)
         self._messages: list[dict] = []
-        self._turn_count: int = 0
         self._gen: AsyncGenerator[CallBack, None] | None = None
         if config.system_prompt:
             self._messages.append({"role": "system", "content": config.system_prompt})
@@ -240,7 +236,6 @@ class AgenticLoop:
 
     def astream(self, user_input: str) -> AgenticLoop:
         """Begin a new turn for *user_input*. Returns ``self`` for use in ``async for``."""
-        self._turn_count += 1
         self._gen = self._run(user_input)
         return self
 

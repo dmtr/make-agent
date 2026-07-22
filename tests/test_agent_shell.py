@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -21,7 +20,6 @@ def _make_shell() -> MakeAgentShell:
         agent_manager=MagicMock(),
         session_id="sid",
         model="claude-sonnet-4-5",
-        history_path=Path("/tmp/make-agent-history"),
         memory=None,
     )
 
