@@ -94,12 +94,6 @@ def _make_manager_with_error(success_text: str) -> tuple[AgentManager, str]:
     return manager, session_id
 
 
-def _context_exceeded_error() -> Exception:
-    exc = Exception("context window exceeded the limit")
-    exc.status_code = 400  # type: ignore[attr-defined]
-    return exc
-
-
 class TestCompactHistory:
     def test_system_messages_preserved(self):
         loop = _make_loop(
