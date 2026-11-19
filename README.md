@@ -167,6 +167,11 @@ Trust sources:
 - `--trusted-skills all` trusts all skills.
 - `--trusted-skills skill_name` trusts all targets in that skill.
 
+These flags trust the contents of each matching `skill.mk` at launch. A new
+or edited Makefile requires confirmation before each execution. The agent
+checks the contents again when starting Make and coordinates writes from its
+built-in tools. External processes can still change the file after this check.
+
 ## Built-in tools
 
 | Tool | What it does |

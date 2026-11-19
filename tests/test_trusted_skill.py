@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from make_agent.memory import Memory
+from make_agent.protocols import ToolHandlerProtocol
 from make_agent.tool_handler.handler import ToolHandler
 from make_agent.tool_handler.runner import get_tool_result
 from make_agent.main import _parse_trusted_skills
@@ -60,6 +63,10 @@ def test_parse_trusted_skills_all_case_insensitive():
 def _make_handler(
     tmp_path, trusted_skills: frozenset[str] = frozenset()
 ) -> ToolHandler:
+    for name in ("web-fetch", "any-skill", "web"):
+        skill_dir = tmp_path / name
+        skill_dir.mkdir()
+        (skill_dir / "skill.mk").write_text("fetch:\n\t@echo test\n")
     memory = Memory(tmp_path / "memory.db")
     return ToolHandler(str(tmp_path), memory, trusted_skills=trusted_skills)
 
@@ -100,6 +107,24 @@ def test_is_trusted_skill_level_trusts_all_targets(tmp_path):
     assert not h.is_skill_trusted("other", "fetch")
 
 
+@pytest.mark.parametrize("setting", ["*", "new"])
+def test_trust_does_not_cover_a_skill_added_after_launch(tmp_path, setting):
+    handler = _make_handler(tmp_path, frozenset({setting}))
+    skill_dir = tmp_path / "new"
+    skill_dir.mkdir()
+    (skill_dir / "skill.mk").write_text("fetch:\n\t@echo new\n")
+
+    assert not handler.is_skill_trusted("new", "fetch")
+
+
+def test_rewriting_identical_skill_preserves_trust(tmp_path):
+    handler = _make_handler(tmp_path, frozenset({"web-fetch"}))
+    mk = tmp_path / "web-fetch" / "skill.mk"
+    mk.write_bytes(mk.read_bytes())
+
+    assert handler.is_skill_trusted("web-fetch", "fetch")
+
+
 # ── AgentManager.astream_events — skill confirmation ──────────────────────────
 
 
@@ -129,7 +154,7 @@ def _make_manager_with_loop(
     cbs: list[CallBack], trusted_skills: frozenset[str] = frozenset()
 ) -> tuple[AgentManager, str]:
     """Create an AgentManager whose AgenticLoop yields *cbs* in order."""
-    tool_handler = MagicMock()
+    tool_handler = MagicMock(spec=ToolHandlerProtocol)
     tool_handler.is_skill_trusted = MagicMock(
         side_effect=lambda skill, target: (
             "*" in trusted_skills or skill in trusted_skills

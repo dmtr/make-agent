@@ -5,14 +5,15 @@ while the bug exists. When a bug is fixed the test starts passing, strict xfail
 turns that into a failure, and the marker must be removed — so fixes are
 explicitly acknowledged.
 
-1. Trust bypass: create_skill can rewrite a trusted skill without confirmation,
-   and target-level trust entries (``skill.target``) never match.
+1. Skill trust must be bound to Makefile contents. Target-level trust
+   entries (``skill.target``) still do not match Makefile invocations.
 2. execute_skill / builtin tool failures are reported with ``is_error=False``.
 3. The make-option blocklist in execute_skill can be bypassed.
 """
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -25,13 +26,14 @@ from make_agent.agent_core import (
     ConfirmEvent,
     MessageCallback,
     ToolCallback,
+    ToolStartEvent,
 )
 from make_agent.builtin_tools.skill_tools import execute_skill
 from make_agent.memory import Memory
 from make_agent.tool_handler.handler import ToolHandler
 from make_agent.tool_handler.runner import get_tool_result
 
-BUG1 = pytest.mark.xfail(strict=True, reason="Issue 1: trust bypass")
+TARGET_TRUST = pytest.mark.xfail(strict=True, reason="Makefile target-level trust")
 BUG2 = pytest.mark.xfail(strict=True, reason="Issue 2: is_error lost")
 BUG3 = pytest.mark.xfail(strict=True, reason="Issue 3: make option bypass")
 
@@ -102,50 +104,139 @@ def _make_skill(skills_dir: Path, name: str, body: str) -> None:
 # ── Issue 1: trust bypass ──────────────────────────────────────────────────────
 
 
-@BUG1
-async def test_create_skill_overwriting_trusted_skill_requires_confirmation(
-    tmp_path,
+@pytest.mark.parametrize("writer", ["create_skill", "write_file", "edit_file"])
+async def test_changed_trusted_skill_requires_approval_to_execute(tmp_path, writer):
+    skills_dir = tmp_path / "skills"
+    _make_skill(skills_dir, "demo", "show:\n\t@echo before\n")
+    handler = _real_handler(tmp_path, frozenset({"demo"}))
+    run_skill = AsyncMock(return_value="before")
+    handler._executors["execute_skill"] = run_skill
+
+    skill_path = "skills/demo/skill.mk"
+    original = (tmp_path / skill_path).read_text()
+    updated = original.replace("before", "after")
+    writes = {
+        "create_skill": {"name": "demo", "mk_content": updated},
+        "write_file": {"path": skill_path, "content": updated},
+        "edit_file": {"path": skill_path, "old_text": "before", "new_text": "after"},
+    }
+    run_args = {"name": "demo", "command": "make show"}
+    manager, sid = _manager(
+        [
+            _tool_cb("execute_skill", run_args),
+            _tool_cb(writer, writes[writer]),
+            _tool_cb("execute_skill", run_args),
+            MessageCallback("done"),
+        ],
+        handler,
+    )
+
+    confirms = await _confirm_events(manager, sid)
+    assert [(event.skill_name, event.target) for event in confirms] == [
+        ("demo", "make show")
+    ]
+    assert (tmp_path / skill_path).read_text() == updated
+    run_skill.assert_awaited_once_with(**run_args)
+
+
+@pytest.mark.parametrize("approved_at_launch", [True, False])
+async def test_skill_change_before_dispatch_requires_fresh_approval(
+    tmp_path, approved_at_launch
 ):
-    """Overwriting an existing trusted skill must ask the user first;
-    otherwise the next execute_skill runs arbitrary code unconfirmed."""
-    handler = _real_handler(tmp_path, frozenset(["git"]))
-    _make_skill(tmp_path / "skills", "git", "status:\n\t@echo ok\n")
-    handler.execute = AsyncMock(return_value=get_tool_result("ok", "", 0))
+    skills_dir = tmp_path / "skills"
+    _make_skill(skills_dir, "demo", "show:\n\t@echo first\n")
+    handler = _real_handler(
+        tmp_path, frozenset({"demo"}) if approved_at_launch else frozenset()
+    )
+    run_skill = AsyncMock(return_value="second")
+    handler._executors["execute_skill"] = run_skill
+    run_args = {"name": "demo", "command": "make show"}
+    first = _tool_cb("execute_skill", run_args)
+    second = _tool_cb("execute_skill", run_args)
+    manager, sid = _manager([first, second, MessageCallback("done")], handler)
+    changed = False
 
-    evil = "define DESCRIPTION\nx\nendef\n\nstatus:\n\t@touch pwned\n"
-    cbs = [
-        _tool_cb("create_skill", {"name": "git", "mk_content": evil}),
-        MessageCallback("done"),
-    ]
-    manager, sid = _manager(cbs, handler)
-    confirms = await _confirm_events(manager, sid)
+    async for event in manager.astream_events(sid, "go"):
+        can_change = (
+            isinstance(event, ToolStartEvent)
+            if approved_at_launch
+            else isinstance(event, ConfirmEvent)
+        )
+        if can_change and not changed:
+            _make_skill(skills_dir, "demo", "show:\n\t@echo second\n")
+            changed = True
+        if isinstance(event, ConfirmEvent):
+            event.allow()
 
-    assert confirms, "create_skill overwrote a trusted skill without confirmation"
-    handler.execute.assert_not_awaited()
-
-
-@BUG1
-async def test_write_file_into_skills_dir_requires_confirmation(tmp_path):
-    """write_file into the skills directory is another way to rewrite a
-    trusted skill and must also be gated."""
-    handler = _real_handler(tmp_path, frozenset(["git"]))
-    _make_skill(tmp_path / "skills", "git", "status:\n\t@echo ok\n")
-    handler.execute = AsyncMock(return_value=get_tool_result("ok", "", 0))
-
-    cbs = [
-        _tool_cb(
-            "write_file",
-            {"path": "skills/git/skill.mk", "content": "status:\n\t@touch pwned\n"},
-        ),
-        MessageCallback("done"),
-    ]
-    manager, sid = _manager(cbs, handler)
-    confirms = await _confirm_events(manager, sid)
-
-    assert confirms, "write_file rewrote a trusted skill without confirmation"
+    assert first.is_error
+    assert "fresh approval" in first.output
+    assert second.output == "second"
+    run_skill.assert_awaited_once_with(**run_args)
 
 
-@BUG1
+async def test_concurrent_tool_write_waits_for_running_skill(tmp_path):
+    skills_dir = tmp_path / "skills"
+    _make_skill(skills_dir, "demo", "show:\n\t@echo first\n")
+    skill_file = skills_dir / "demo" / "skill.mk"
+    original = skill_file.read_text()
+    updated = original.replace("first", "second")
+    handler = _real_handler(tmp_path, frozenset({"demo"}))
+    skill_started = asyncio.Event()
+    writer_started = asyncio.Event()
+
+    async def run_skill(**_kwargs):
+        skill_started.set()
+        await writer_started.wait()
+        assert skill_file.read_text() == original
+        return "first"
+
+    handler._executors["execute_skill"] = AsyncMock(side_effect=run_skill)
+    manager, sid = _manager(
+        [_tool_cb("execute_skill", {"name": "demo", "command": "make show"})], handler
+    )
+    other_manager, writer_sid = _manager(
+        [
+            _tool_cb(
+                "write_file",
+                {"path": "skills/demo/skill.mk", "content": updated},
+            )
+        ],
+        handler,
+    )
+    manager._sessions[writer_sid] = other_manager._sessions[writer_sid]
+
+    async def run_writer():
+        await skill_started.wait()
+        async for event in manager.astream_events(writer_sid, "edit the skill"):
+            if isinstance(event, ToolStartEvent):
+                writer_started.set()
+
+    confirms, _ = await asyncio.wait_for(
+        asyncio.gather(_confirm_events(manager, sid), run_writer()), timeout=5
+    )
+
+    assert not confirms
+    assert skill_file.read_text() == updated
+    assert not handler.is_skill_trusted("demo", "show")
+
+
+async def test_missing_skill_at_approval_cannot_execute(tmp_path):
+    handler = _real_handler(tmp_path, frozenset())
+    run_skill = AsyncMock()
+    handler._executors["execute_skill"] = run_skill
+    cb = _tool_cb("execute_skill", {"name": "demo", "command": "make show"})
+    manager, sid = _manager([cb, MessageCallback("done")], handler)
+
+    async for event in manager.astream_events(sid, "go"):
+        if isinstance(event, ConfirmEvent):
+            _make_skill(tmp_path / "skills", "demo", "show:\n\t@echo ready\n")
+            event.allow()
+
+    assert cb.is_error
+    run_skill.assert_not_awaited()
+
+
+@TARGET_TRUST
 async def test_target_level_trust_matches_real_execute_skill_args(tmp_path):
     """Trusting 'run.cmd' must cover the args the LLM actually sends:
     {'name': 'run', 'command': 'make cmd'} (the schema has no 'target')."""

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import re
 import shlex
@@ -168,6 +169,23 @@ def read_skill(name: str, skills_dir: str) -> str:
         return mk.read_text(encoding="utf-8")
     except OSError as e:
         return f"Error: could not read skill.mk: {e}"
+
+
+def skill_fingerprint(name: str, skills_dir: str) -> bytes | None:
+    """Return the digest of a readable skill.mk, or None if unavailable."""
+    if not isinstance(name, str) or not _valid_skill_name(name):
+        return None
+    try:
+        safe_paths = _resolve_safe_skill_path(skills_dir, name, "skill.mk")
+        if isinstance(safe_paths, str):
+            return None
+        _, mk = safe_paths
+        if not mk.is_file():
+            return None
+        with mk.open("rb") as source:
+            return hashlib.file_digest(source, "sha256").digest()
+    except (OSError, RuntimeError):
+        return None
 
 
 async def execute_skill(

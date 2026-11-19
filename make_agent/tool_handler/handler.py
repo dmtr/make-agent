@@ -13,6 +13,7 @@ from make_agent.builtin_tools.skill_tools import create_skill as create_makefile
 from make_agent.builtin_tools.skill_tools import execute_skill as execute_makefile_skill
 from make_agent.builtin_tools.skill_tools import list_skills as list_makefile_skills
 from make_agent.builtin_tools.skill_tools import read_skill as read_makefile_skill
+from make_agent.builtin_tools.skill_tools import skill_fingerprint
 from make_agent.builtin_tools.skill_tools import (
     validate_skill as validate_makefile_skill,
 )
@@ -71,16 +72,41 @@ class ToolHandler:
             if name not in disabled
         }
         self._trusted_skills = trusted_skills
+        self._skills_dir = skills_dir
+        self._trusted_fingerprints: dict[str, bytes] = {}
+        if trusted_skills:
+            try:
+                for entry in Path(skills_dir).iterdir():
+                    name = entry.name
+                    if (
+                        "*" in trusted_skills
+                        or name in trusted_skills
+                        or any(key.startswith(f"{name}.") for key in trusted_skills)
+                    ):
+                        fingerprint = self.get_skill_fingerprint(name)
+                        if fingerprint is not None:
+                            self._trusted_fingerprints[name] = fingerprint
+            except FileNotFoundError:
+                pass
+            except OSError:
+                logger.warning("Could not enumerate trusted skills in %s", skills_dir)
 
     get_tool_result = staticmethod(get_tool_result)
 
     def is_skill_trusted(self, skill_name: str, target: str) -> bool:
         """Return True if *skill_name*/*target* may execute without user confirmation."""
-        if "*" in self._trusted_skills:
-            return True
-        if f"{skill_name}.{target}" in self._trusted_skills:
-            return True
-        return skill_name in self._trusted_skills
+        if not isinstance(skill_name, str) or self._trusted_skills.isdisjoint(
+            ("*", skill_name, f"{skill_name}.{target}")
+        ):
+            return False
+        fingerprint = self._trusted_fingerprints.get(skill_name)
+        return fingerprint is not None and fingerprint == self.get_skill_fingerprint(
+            skill_name
+        )
+
+    def get_skill_fingerprint(self, skill_name: str) -> bytes | None:
+        """Identify the current version of a skill's Makefile."""
+        return skill_fingerprint(skill_name, self._skills_dir)
 
     @property
     def schemas(self) -> list[dict]:
