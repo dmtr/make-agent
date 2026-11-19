@@ -25,7 +25,6 @@ All tests live in `tests/`. End-to-end tests are marked `@pytest.mark.e2e` and s
 - Bundled system-prompt template lives in `make_agent/templates/makefile/SYSTEM.md` and is copied to the mode dir on first run.
 - `builtin_tool_names(mode)` returns the tool set; only `"makefile"` is a valid mode.
 - Ruff is the linter and formatter. Rule `E741` (ambiguous variable names) is ignored.
-- Always run `uv run pytest` and `uv run ruff check make_agent/` before finishing a change.
 - Always use CONSTANTS name with ALL_CAPS for global constants, no underscores at the constant beginning or end. For example: `MAX_RETRIES = 5`.
 
 ## Backlog
