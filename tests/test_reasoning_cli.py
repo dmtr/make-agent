@@ -9,7 +9,11 @@ import pytest
 
 import make_agent.main as cli
 from make_agent.memory import UserSessionManager
-from make_agent.provider.reasoning import REASONING_CAPABILITIES, ReasoningCapabilities
+from make_agent.provider.reasoning import (
+    REASONING_CAPABILITIES,
+    CustomEndpointEffortError,
+    ReasoningCapabilities,
+)
 
 
 @pytest.mark.parametrize(
@@ -132,3 +136,63 @@ def test_provider_fallback_uses_compatible_explicit_choices(monkeypatch, tmp_pat
         assert cli._resolve_saved_effort(model, manager) == "auto"
     finally:
         manager.close()
+
+
+@pytest.mark.parametrize(
+    "model,base_url,arguments,expected",
+    [
+        ("anthropic/qwen3-6", "http://localhost:9931", ["-e", "high"], "high"),
+        ("anthropic/qwen3-6", "http://localhost:9931", [], "auto"),
+        ("anthropic/qwen3-6", "https://api.anthropic.com/", ["-e", "high"], None),
+        ("claude-local", "http://localhost:9931", ["-e", "high"], None),
+    ],
+)
+def test_cli_custom_endpoint_effort(
+    monkeypatch, tmp_path, model, base_url, arguments, expected
+):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", base_url)
+    monkeypatch.setattr(sys, "argv", ["make_agent", "--model", model, *arguments])
+    db = tmp_path / "memory.db"
+    sessions = UserSessionManager(db)
+    sessions.save_session_params(
+        "previous",
+        model,
+        {"reasoning_effort": "high", "reasoning_effort_explicit": True},
+    )
+    sessions.close()
+    captured = {}
+
+    async def run(**kwargs):
+        captured.update(kwargs)
+        if expected == "high":
+            raise CustomEndpointEffortError(
+                model, "high", ValueError("unsupported effort")
+            )
+
+    with (
+        patch.object(cli, "_init_logging"),
+        patch.object(cli, "mode_memory_path", return_value=db),
+        patch.object(cli, "ensure_mode_system_prompt"),
+        patch.object(cli, "_resolve_system_prompt", return_value=""),
+        patch.object(cli, "default_skills_dir", return_value=tmp_path / "skills"),
+        patch.object(cli, "run", run),
+    ):
+        if expected is None:
+            with pytest.raises(SystemExit, match="Reasoning capabilities unknown"):
+                cli.main()
+            assert not captured
+            return
+        if expected == "high":
+            with pytest.raises(
+                SystemExit, match="make-agent:.*-e auto.*unsupported effort"
+            ):
+                cli.main()
+        else:
+            cli.main()
+    assert captured["reasoning_effort"] == expected
+    captured["memory"].close()
+    sessions = UserSessionManager(db)
+    try:
+        assert sessions.get_last_session_params()["reasoning_effort_explicit"] is False
+    finally:
+        sessions.close()

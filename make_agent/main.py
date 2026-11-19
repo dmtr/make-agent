@@ -26,8 +26,10 @@ from make_agent.builtin_tools import builtin_tool_names
 from make_agent.memory import Memory, UserSessionManager
 from make_agent.provider import provider_name_for
 from make_agent.provider.reasoning import (
+    CustomEndpointEffortError,
     REASONING_EFFORT_VALUES,
     model_id,
+    uses_effort_passthrough,
     validate_reasoning_effort,
 )
 from make_agent.tool_handler import ToolHandler
@@ -207,12 +209,18 @@ def _cmd_run(args: argparse.Namespace) -> None:
         sys.exit("make-agent: --model is required (no previous session found)")
 
     explicit_effort = args.reasoning_effort is not None
+    passthrough_effort = False
     if not explicit_effort:
         args.reasoning_effort = _resolve_saved_effort(args.model, session_mgr)
     elif args.reasoning_effort not in ("", DEFAULT_REASONING_EFFORT):
         try:
+            provider = provider_name_for(args.model)
+            passthrough_effort = uses_effort_passthrough(args.model, provider)
             validate_reasoning_effort(
-                args.model, provider_name_for(args.model), args.reasoning_effort
+                args.model,
+                provider,
+                args.reasoning_effort,
+                passthrough=passthrough_effort,
             )
         except (ValueError, NotImplementedError) as exc:
             session_mgr.close()
@@ -255,7 +263,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         model=args.model,
         params={
             "reasoning_effort": args.reasoning_effort,
-            "reasoning_effort_explicit": explicit_effort,
+            "reasoning_effort_explicit": explicit_effort and not passthrough_effort,
             "max_tokens": args.max_tokens,
             "max_tool_output": args.max_tool_output,
             "tool_timeout": args.tool_timeout,
@@ -279,6 +287,8 @@ def _cmd_run(args: argparse.Namespace) -> None:
                 use_prompt_cache=args.prompt_cache,
             )
         )
+    except CustomEndpointEffortError as exc:
+        sys.exit(f"make-agent: {exc}")
     except KeyboardInterrupt:
         pass
     finally:

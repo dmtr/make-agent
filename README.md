@@ -55,11 +55,17 @@ The initial explicitly supported models are:
 | `claude-haiku-5-5` (optionally `anthropic/` prefixed) | `low`, `medium`, `high`, `xhigh`, `max` |
 | `gpt-oss-120b` (optionally `openai/` prefixed) | `low`, `medium`, `high` |
 
-Other models can run with `auto`. Explicit settings require documented entries
-in `make_agent/provider/reasoning.py`; no capabilities are inferred from version
-substrings. The CLI also recognizes `none` and `minimal`, but neither initial
-model supports those as native effort levels. GPT-OSS support targets llama.cpp's
-OpenAI-compatible Chat Completions endpoint, not the OpenAI-hosted API.
+Other models can run with `auto`. To try an explicit effort with an unregistered
+model, use the `anthropic/` or `openai/` model prefix and set the corresponding
+`ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL` to a custom endpoint. The agent sends the
+effort to that endpoint for validation without adding adaptive thinking. Supply
+`-e` on each launch to use this passthrough. GPT-OSS support targets llama.cpp's
+OpenAI-compatible Chat Completions endpoint.
+
+```bash
+ANTHROPIC_BASE_URL="http://localhost:9931" ANTHROPIC_API_KEY=dummy \
+  uv run make_agent --model anthropic/qwen3-6 -e high
+```
 
 For example, with your local llama.cpp server:
 

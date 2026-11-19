@@ -25,6 +25,7 @@ from make_agent.provider import (
 )
 from make_agent.provider.reasoning import (
     compaction_reasoning_effort,
+    uses_effort_passthrough,
     validate_reasoning_effort,
 )
 
@@ -207,7 +208,10 @@ class AgenticLoop:
             )
             if config.provider is None:
                 validate_reasoning_effort(
-                    config.model, provider_name, config.reasoning_effort
+                    config.model,
+                    provider_name,
+                    config.reasoning_effort,
+                    passthrough=uses_effort_passthrough(config.model, provider_name),
                 )
         self._provider: Provider = (
             config.provider

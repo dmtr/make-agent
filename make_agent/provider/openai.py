@@ -24,7 +24,12 @@ from .base import (
     is_context_exceeded,
 )
 
-from .reasoning import reasoning_kwargs
+from .reasoning import (
+    DEFAULT_REASONING_EFFORT,
+    CustomEndpointEffortError,
+    reasoning_kwargs,
+    uses_effort_passthrough,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +98,12 @@ class OpenAIProvider:
         )
         if tools:
             kwargs["tools"] = tools
-        kwargs.update(reasoning_kwargs(model, "openai", reasoning_effort))
+        passthrough = reasoning_effort not in ("", DEFAULT_REASONING_EFFORT) and (
+            uses_effort_passthrough(model, "openai", str(self._client.base_url))
+        )
+        kwargs.update(
+            reasoning_kwargs(model, "openai", reasoning_effort, passthrough=passthrough)
+        )
 
         reasoning_parts: list[str] = []
         stream = None
@@ -142,6 +152,8 @@ class OpenAIProvider:
         except Exception as e:
             if is_context_exceeded(e):
                 yield ContextExceededChunk()
+            elif passthrough and getattr(e, "status_code", None) in (400, 422):
+                raise CustomEndpointEffortError(model, reasoning_effort, e) from e
             else:
                 raise
         finally:

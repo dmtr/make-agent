@@ -35,6 +35,7 @@ from make_agent.provider.openai import OpenAIProvider, _wire_messages
 from make_agent.provider.reasoning import (
     DEFAULT_REASONING_EFFORT,
     REASONING_CAPABILITIES,
+    CustomEndpointEffortError,
     compaction_reasoning_effort,
     reasoning_kwargs,
 )
@@ -332,7 +333,63 @@ async def test_openai_real_sdk_payload_and_hidden_state(effort):
 
 
 @pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
-async def test_invalid_effort_fails_before_network(provider_name):
+@pytest.mark.parametrize("rejected", [False, True])
+async def test_custom_endpoint_receives_passthrough_effort(
+    monkeypatch, provider_name, rejected
+):
+    monkeypatch.setenv(f"{provider_name.upper()}_BASE_URL", "http://localhost:9931")
+    requests = []
+
+    def handle(request):
+        requests.append(json.loads(request.content))
+        if rejected:
+            return httpx.Response(
+                400, json={"error": {"message": "unsupported effort"}}
+            )
+        response = (
+            _anthropic_events([({"type": "text", "text": "Done."}, [])])
+            if provider_name == "anthropic"
+            else _openai_events()
+        )
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=response
+        )
+
+    provider = (
+        _anthropic_provider(handle)
+        if provider_name == "anthropic"
+        else _openai_provider(handle)
+    )
+    model = f"{provider_name}/qwen3-6"
+    try:
+        stream = provider.astream(model, [], [], 4096, reasoning_effort="high")
+        if rejected:
+            with pytest.raises(
+                CustomEndpointEffortError,
+                match=rf"{model}.*high.*-e auto.*unsupported effort",
+            ):
+                async for _ in stream:
+                    pass
+        else:
+            assert any(
+                isinstance(chunk, TextDelta)
+                for chunk in [item async for item in stream]
+            )
+    finally:
+        await provider._client.close()
+
+    (request,) = requests
+    assert request["model"] == "qwen3-6"
+    if provider_name == "anthropic":
+        assert request["output_config"] == {"effort": "high"}
+        assert "thinking" not in request
+    else:
+        assert request["reasoning_effort"] == "high"
+
+
+@pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
+async def test_invalid_effort_fails_before_network(monkeypatch, provider_name):
+    monkeypatch.setenv(f"{provider_name.upper()}_BASE_URL", "http://localhost:9931")
     create = AsyncMock()
     provider = (
         _anthropic_provider(lambda _: pytest.fail("unexpected network"))
@@ -346,7 +403,11 @@ async def test_invalid_effort_fails_before_network(provider_name):
                 [
                     chunk
                     async for chunk in provider.astream(
-                        model, [], [], 4096, reasoning_effort="minimal"
+                        f"{provider_name}/{model}",
+                        [],
+                        [],
+                        4096,
+                        reasoning_effort="minimal",
                     )
                 ]
         create.assert_not_awaited()

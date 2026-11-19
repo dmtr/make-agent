@@ -1,4 +1,4 @@
-"""Native reasoning capabilities; unknown models are safe only with ``auto``.
+"""Native reasoning capabilities and custom endpoint passthrough.
 
 Keep this registry explicit: an OpenAI-compatible API does not imply support
 for OpenAI's complete set of effort levels. No level is approximated or mapped.
@@ -6,7 +6,9 @@ for OpenAI's complete set of effort levels. No level is approximated or mapped.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 DEFAULT_REASONING_EFFORT = "auto"
 REASONING_EFFORT_VALUES = (
@@ -19,6 +21,20 @@ REASONING_EFFORT_VALUES = (
     "xhigh",
     "max",
 )
+DEFAULT_ENDPOINT_HOSTS = {
+    "anthropic": "api.anthropic.com",
+    "openai": "api.openai.com",
+}
+
+
+class CustomEndpointEffortError(RuntimeError):
+    """A custom endpoint rejected a request carrying a passthrough effort."""
+
+    def __init__(self, model: str, effort: str, error: Exception) -> None:
+        super().__init__(
+            f"Custom endpoint rejected the request for {model!r} with reasoning "
+            f"effort {effort!r}. Try -e auto to use the endpoint default. {error}"
+        )
 
 
 @dataclass(frozen=True)
@@ -44,12 +60,39 @@ def model_id(model: str, provider: str) -> str:
     return model.removeprefix(f"{provider}/")
 
 
-def validate_reasoning_effort(model: str, provider: str, effort: str) -> str:
+def uses_effort_passthrough(
+    model: str, provider: str, base_url: str | None = None
+) -> bool:
+    """Allow unknown models only with explicit routing to a custom endpoint."""
+    if (
+        not model.startswith(f"{provider}/")
+        or (provider, model_id(model, provider)) in REASONING_CAPABILITIES
+    ):
+        return False
+    if base_url is None:
+        base_url = os.environ.get(f"{provider.upper()}_BASE_URL", "")
+    try:
+        url = urlsplit(base_url)
+        host = url.hostname
+    except ValueError:
+        return False
+    return (
+        url.scheme in ("http", "https")
+        and bool(host)
+        and host.rstrip(".") != DEFAULT_ENDPOINT_HOSTS[provider]
+    )
+
+
+def validate_reasoning_effort(
+    model: str, provider: str, effort: str, *, passthrough: bool = False
+) -> str:
     """Return the native effort, or ``auto`` for omitted/legacy-empty values."""
     if effort in ("", DEFAULT_REASONING_EFFORT):
         return DEFAULT_REASONING_EFFORT
     capabilities = REASONING_CAPABILITIES.get((provider, model_id(model, provider)))
     if capabilities is None:
+        if passthrough and effort in REASONING_EFFORT_VALUES:
+            return effort
         raise ValueError(
             f"Reasoning capabilities unknown for model {model!r} ({provider}); "
             "use --reasoning-effort auto or add documented model capabilities."
@@ -63,16 +106,18 @@ def validate_reasoning_effort(model: str, provider: str, effort: str) -> str:
     return effort
 
 
-def reasoning_kwargs(model: str, provider: str, effort: str) -> dict:
+def reasoning_kwargs(
+    model: str, provider: str, effort: str, *, passthrough: bool = False
+) -> dict:
     """Build native request controls without altering token limits."""
-    effort = validate_reasoning_effort(model, provider, effort)
+    effort = validate_reasoning_effort(model, provider, effort, passthrough=passthrough)
     if effort == DEFAULT_REASONING_EFFORT:
         return {}
     if provider == "openai":
         return {"reasoning_effort": effort}
-    capabilities = REASONING_CAPABILITIES[(provider, model_id(model, provider))]
+    capabilities = REASONING_CAPABILITIES.get((provider, model_id(model, provider)))
     kwargs = {"output_config": {"effort": effort}}
-    if capabilities.thinking_type:
+    if capabilities and capabilities.thinking_type:
         kwargs["thinking"] = {"type": capabilities.thinking_type}
     return kwargs
 
