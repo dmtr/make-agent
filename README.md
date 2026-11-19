@@ -28,7 +28,7 @@ make_agent [run] --model MODEL [--prompt PROMPT | --prompt-file FILE]
 | `--trusted-skills SKILLS` | — | Comma-separated trusted skills or `all`; trusted skills run without confirmation |
 | `--max-tool-output CHARS` | 32000 | Truncate tool output; `0` = unlimited |
 | `--max-tokens N` | 4096 | Max tokens in the model response |
-| `--reasoning-effort EFFORT` | `auto` | Native effort level; `auto` leaves reasoning controls unset. Explicit levels are model-specific. |
+| `-e EFFORT`, `--reasoning-effort EFFORT` | Saved preference or `auto` | Native effort level. Explicit levels are model-specific. |
 | `--prompt-cache` | disabled | Enable Anthropic system-prompt caching |
 | `--compact-mode MODE` | `drop` | Context compaction strategy when context window is exceeded: `drop` removes oldest turns; `summarize` replaces turns with LLM-generated summaries |
 | `--max-retries N` | 5 | Max retries on rate-limit errors |
@@ -75,9 +75,11 @@ lowest supported effort (`low` for the initial models), not the main turn's
 effort, and retains its fixed 512-token allowance. For unknown models, compaction
 leaves reasoning controls unset.
 
-Session settings, including explicit effort, are restored on later launches when
-the corresponding CLI flag is omitted. Pass `--reasoning-effort auto` to override
-a saved level. Changing models can require resetting a previously saved level.
+An explicit effort applies to the selected model and is saved per project. When
+you omit `-e`, the CLI looks for a compatible saved choice for that model, then
+the most recent compatible explicit level from another model of the same provider,
+and finally falls back to `auto`. For example, pass `-e high` to request high effort
+or `-e auto` to retain the provider default for that model on future launches.
 
 Thinking is not displayed or included in searchable message memory or HTML
 exports. Provider continuation data (including signed/redacted Claude blocks)

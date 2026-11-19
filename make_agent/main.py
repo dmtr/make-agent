@@ -5,6 +5,7 @@ import asyncio
 import logging
 import sys
 import uuid
+from contextlib import closing
 from pathlib import Path
 
 from make_agent.agent_core import (
@@ -26,6 +27,7 @@ from make_agent.memory import Memory, UserSessionManager
 from make_agent.provider import provider_name_for
 from make_agent.provider.reasoning import (
     REASONING_EFFORT_VALUES,
+    model_id,
     validate_reasoning_effort,
 )
 from make_agent.tool_handler import ToolHandler
@@ -155,7 +157,6 @@ def _apply_last_session_defaults(
     _DEFAULTS: dict[str, str] = {
         # args dest  →  key in last-session dict
         "model": "model",
-        "reasoning_effort": "reasoning_effort",
         "max_tokens": "max_tokens",
         "max_tool_output": "max_tool_output",
         "tool_timeout": "tool_timeout",
@@ -164,6 +165,29 @@ def _apply_last_session_defaults(
     for dest, key in _DEFAULTS.items():
         if dest not in provided and key in last:
             setattr(args, dest, last[key])
+
+
+def _resolve_saved_effort(model: str, sessions: UserSessionManager) -> str:
+    try:
+        provider = provider_name_for(model)
+    except NotImplementedError:
+        return DEFAULT_REASONING_EFFORT
+
+    selected_model = model_id(model, provider)
+    provider_effort = DEFAULT_REASONING_EFFORT
+    with closing(sessions.iter_reasoning_preferences()) as preferences:
+        for saved_model, effort, explicit in preferences:
+            try:
+                if provider_name_for(saved_model) != provider:
+                    continue
+                effort = validate_reasoning_effort(model, provider, effort)
+            except (ValueError, NotImplementedError):
+                continue
+            if model_id(saved_model, provider) == selected_model:
+                return effort
+            if explicit and provider_effort == DEFAULT_REASONING_EFFORT:
+                provider_effort = effort
+    return provider_effort
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
@@ -182,7 +206,10 @@ def _cmd_run(args: argparse.Namespace) -> None:
     if args.model is None:
         sys.exit("make-agent: --model is required (no previous session found)")
 
-    if args.reasoning_effort not in ("", DEFAULT_REASONING_EFFORT):
+    explicit_effort = args.reasoning_effort is not None
+    if not explicit_effort:
+        args.reasoning_effort = _resolve_saved_effort(args.model, session_mgr)
+    elif args.reasoning_effort not in ("", DEFAULT_REASONING_EFFORT):
         try:
             validate_reasoning_effort(
                 args.model, provider_name_for(args.model), args.reasoning_effort
@@ -228,6 +255,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         model=args.model,
         params={
             "reasoning_effort": args.reasoning_effort,
+            "reasoning_effort_explicit": explicit_effort,
             "max_tokens": args.max_tokens,
             "max_tool_output": args.max_tool_output,
             "tool_timeout": args.tool_timeout,
@@ -346,11 +374,12 @@ def main() -> None:
         help="Comma-separated built-in tool names to disable, or 'all'. Valid names depend on --skill-mode.",
     )
     run_p.add_argument(
+        "-e",
         "--reasoning-effort",
         choices=REASONING_EFFORT_VALUES,
-        default=DEFAULT_REASONING_EFFORT,
         metavar="EFFORT",
-        help="Native model reasoning effort; auto leaves controls unset (default: auto). "
+        help="Native model reasoning effort. Defaults to a saved model or provider "
+        "preference, then auto. "
         "Explicit levels must be supported by the selected model.",
     )
     run_p.add_argument(

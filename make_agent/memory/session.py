@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
@@ -133,6 +134,28 @@ class UserSessionManager:
         except (json.JSONDecodeError, TypeError):
             pass
         return result
+
+    def iter_reasoning_preferences(
+        self,
+    ) -> Generator[tuple[str, str, bool], None, None]:
+        """Yield saved effort choices newest first, marking explicit CLI choices."""
+        rows = self._get_conn().execute(
+            "SELECT model, params_json FROM sessions ORDER BY id DESC"
+        )
+        try:
+            for row in rows:
+                try:
+                    params = json.loads(row["params_json"])
+                except (json.JSONDecodeError, TypeError):
+                    continue
+                if not isinstance(params, dict):
+                    continue
+                effort = params.get("reasoning_effort")
+                explicit = params.get("reasoning_effort_explicit")
+                if isinstance(effort, str) and explicit is not False:
+                    yield row["model"], effort, explicit is True
+        finally:
+            rows.close()
 
     def close(self) -> None:
         """Close the underlying database connection."""
