@@ -28,7 +28,7 @@ make_agent [run] --model MODEL [--prompt PROMPT | --prompt-file FILE]
 | `--trusted-skills SKILLS` | — | Comma-separated trusted skills or `all`; trusted skills run without confirmation |
 | `--max-tool-output CHARS` | 32000 | Truncate tool output; `0` = unlimited |
 | `--max-tokens N` | 4096 | Max tokens in the model response |
-| `--reasoning-effort EFFORT` | `medium` | `none\|minimal\|low\|medium\|high\|xhigh` |
+| `--reasoning-effort EFFORT` | `auto` | Native effort level; `auto` leaves reasoning controls unset. Explicit levels are model-specific. |
 | `--prompt-cache` | disabled | Enable Anthropic system-prompt caching |
 | `--compact-mode MODE` | `drop` | Context compaction strategy when context window is exceeded: `drop` removes oldest turns; `summarize` replaces turns with LLM-generated summaries |
 | `--max-retries N` | 5 | Max retries on rate-limit errors |
@@ -40,6 +40,52 @@ Without `--prompt`, the agent starts an interactive full-screen REPL. Press Ctrl
 Interactive commands: `/help`, `/export` (save conversation to HTML), `/stats` (token usage totals), `/exit`, `/quit`.
 
 Useful keys: `Alt+Enter` inserts a newline, `Ctrl-C` cancels an in-flight turn, `Ctrl-T` focuses transcript view, then `Ctrl-P`/`Ctrl-N` moves between turns.
+
+### Reasoning effort
+
+`auto` omits explicit reasoning controls and leaves the model/server defaults in
+charge. It does **not** mean high effort or no thinking. Explicit effort names
+are sent unchanged; unsupported levels fail before the request instead of being
+silently mapped to another level.
+
+The initial explicitly supported models are:
+
+| Model | Explicit native effort levels |
+|---|---|
+| `claude-haiku-5-5` (optionally `anthropic/` prefixed) | `low`, `medium`, `high`, `xhigh`, `max` |
+| `gpt-oss-120b` (optionally `openai/` prefixed) | `low`, `medium`, `high` |
+
+Other models can run with `auto`. Explicit settings require documented entries
+in `make_agent/provider/reasoning.py`; no capabilities are inferred from version
+substrings. The CLI also recognizes `none` and `minimal`, but neither initial
+model supports those as native effort levels. GPT-OSS support targets llama.cpp's
+OpenAI-compatible Chat Completions endpoint, not the OpenAI-hosted API.
+
+For example, with your local llama.cpp server:
+
+```bash
+OPENAI_BASE_URL="http://localhost:8080" OPENAI_API_KEY=dummy \
+  uv run make_agent --model openai/gpt-oss-120b --reasoning-effort high
+```
+
+Reasoning effort never increases `--max-tokens`: thinking and the visible reply
+can share that allowance. Output-budget exhaustion is reported as a failure;
+tools from an incomplete response are not executed. Compaction uses its own
+lowest supported effort (`low` for the initial models), not the main turn's
+effort, and retains its fixed 512-token allowance. For unknown models, compaction
+leaves reasoning controls unset.
+
+Session settings, including explicit effort, are restored on later launches when
+the corresponding CLI flag is omitted. Pass `--reasoning-effort auto` to override
+a saved level. Changing models can require resetting a previously saved level.
+
+Thinking is not displayed or included in searchable message memory or HTML
+exports. Provider continuation data (including signed/redacted Claude blocks)
+is kept in history and a separate `conversation_state` SQLite table after each
+completed turn. This data is local but **not encrypted**. API callers can resume
+a checkpoint by supplying its session ID in `AgentConfig(session_id=...)` to an
+`AgentManager` using `SessionMiddleware` with the same database and model. Normal
+CLI launches still start a new conversation; no new resume UI is introduced.
 
 ## Project data
 
@@ -149,3 +195,14 @@ uv run pytest
 uv run ruff check make_agent/
 uv run ruff format make_agent/
 ```
+
+Reasoning contracts are tested with mocked SDK transports, including signed
+thinking replay, tool continuation, output limits, and checkpoint resume. To run
+the opt-in local GPT-OSS integration test (no Anthropic credentials required):
+
+```bash
+OPENAI_BASE_URL="http://localhost:8080" OPENAI_API_KEY=dummy \
+  uv run pytest tests/test_reasoning.py --e2e -k local_gpt_oss -v
+```
+
+Real Claude API verification is separate and requires Anthropic credentials.

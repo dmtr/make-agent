@@ -27,6 +27,10 @@ class MemoryProtocol(Protocol):
 
     def get_session_stats(self, session_id: str) -> dict: ...
 
+    def save_conversation(self, session_id: str, state: dict) -> None: ...
+
+    def load_conversation(self, session_id: str) -> dict | None: ...
+
 
 class ToolHandlerProtocol(Protocol):
     """Minimal tool-dispatch interface consumed by Agent and AgentManager."""

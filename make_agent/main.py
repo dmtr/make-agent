@@ -10,6 +10,7 @@ from pathlib import Path
 from make_agent.agent_core import (
     DEFAULT_MAX_TOKENS,
     DEFAULT_MAX_TOOL_OUTPUT,
+    DEFAULT_REASONING_EFFORT,
     DEFAULT_USE_PROMPT_CACHE,
 )
 from make_agent.agent_shell import run
@@ -22,12 +23,16 @@ from make_agent.app_dirs import (
 )
 from make_agent.builtin_tools import builtin_tool_names
 from make_agent.memory import Memory, UserSessionManager
+from make_agent.provider import provider_name_for
+from make_agent.provider.reasoning import (
+    REASONING_EFFORT_VALUES,
+    validate_reasoning_effort,
+)
 from make_agent.tool_handler import ToolHandler
 
 logger = logging.getLogger(__name__)
 
 _DEFAULT_SYSTEM_PROMPT_FILE = "SYSTEM.md"
-_REASONING_EFFORT_VALUES = ("none", "minimal", "low", "medium", "high", "xhigh")
 _SKILL_MODE = "makefile"
 
 
@@ -177,6 +182,15 @@ def _cmd_run(args: argparse.Namespace) -> None:
     if args.model is None:
         sys.exit("make-agent: --model is required (no previous session found)")
 
+    if args.reasoning_effort not in ("", DEFAULT_REASONING_EFFORT):
+        try:
+            validate_reasoning_effort(
+                args.model, provider_name_for(args.model), args.reasoning_effort
+            )
+        except (ValueError, NotImplementedError) as exc:
+            session_mgr.close()
+            sys.exit(f"make-agent: {exc}")
+
     prompt = args.prompt
     if args.prompt_file is not None:
         try:
@@ -253,7 +267,10 @@ def main() -> None:
 
     run_p = subparsers.add_parser("run", help="Start the interactive agent (default)")
     run_p.add_argument(
-        "--model", default=None, metavar="MODEL", help="litellm model string (required)"
+        "--model",
+        default=None,
+        metavar="MODEL",
+        help="Model ID, optionally prefixed with anthropic/ or openai/",
     )
     system_g = run_p.add_mutually_exclusive_group()
     system_g.add_argument(
@@ -330,10 +347,11 @@ def main() -> None:
     )
     run_p.add_argument(
         "--reasoning-effort",
-        choices=_REASONING_EFFORT_VALUES,
-        default="high",
+        choices=REASONING_EFFORT_VALUES,
+        default=DEFAULT_REASONING_EFFORT,
         metavar="EFFORT",
-        help=f"Reasoning effort level ({'/'.join(_REASONING_EFFORT_VALUES)}, default: auto)",
+        help="Native model reasoning effort; auto leaves controls unset (default: auto). "
+        "Explicit levels must be supported by the selected model.",
     )
     run_p.add_argument(
         "--enabled-skills",

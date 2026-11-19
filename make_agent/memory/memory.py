@@ -12,11 +12,18 @@ Schema overview:
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from pathlib import Path
 
 _SCHEMA_STATEMENTS = [
+    """
+    CREATE TABLE IF NOT EXISTS conversation_state (
+        session_id TEXT PRIMARY KEY,
+        state_json TEXT NOT NULL
+    )
+    """,
     """
     CREATE TABLE IF NOT EXISTS messages (
         id         INTEGER PRIMARY KEY,
@@ -113,6 +120,32 @@ class Memory:
             (sender, message),
         )
         conn.commit()
+
+    def save_conversation(self, session_id: str, state: dict) -> None:
+        """Checkpoint wire history separately from searchable/displayed memory.
+
+        State can contain signed thinking required for continuation. It is not
+        added to FTS indexes or rendered as an agent reply.
+        """
+        conn = self._get_conn()
+        conn.execute(
+            "INSERT INTO conversation_state (session_id, state_json) VALUES (?, ?) "
+            "ON CONFLICT(session_id) DO UPDATE SET state_json = excluded.state_json",
+            (session_id, json.dumps(state)),
+        )
+        conn.commit()
+
+    def load_conversation(self, session_id: str) -> dict | None:
+        """Return the complete checkpoint for an explicitly resumed session."""
+        row = (
+            self._get_conn()
+            .execute(
+                "SELECT state_json FROM conversation_state WHERE session_id = ?",
+                (session_id,),
+            )
+            .fetchone()
+        )
+        return json.loads(row["state_json"]) if row else None
 
     @staticmethod
     def _sanitize_fts_query(query: str) -> str:

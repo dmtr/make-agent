@@ -26,6 +26,7 @@ class Response:
     input_tokens: int
     output_tokens: int
     model: str
+    conversation_state: dict | None = None
 
 
 class MiddlewareBase:
@@ -69,6 +70,10 @@ class SessionMiddleware(MiddlewareBase):
     async def after_response(self, request: Request, response: Response) -> None:
         self._memory.store("user", request.message)
         self._memory.store("agent", response.content)
+        if response.conversation_state is not None:
+            self._memory.save_conversation(
+                response.session_id, response.conversation_state
+            )
         if response.model:
             self._memory.record_token_usage(
                 response.session_id,

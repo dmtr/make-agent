@@ -12,13 +12,20 @@ from typing import Any, AsyncGenerator, AsyncIterator, NamedTuple
 
 from make_agent.protocols import ToolHandlerProtocol
 from make_agent.provider import (
+    AssistantState,
     ContextExceededChunk,
     Provider,
+    StreamEnd,
     TextDelta,
     ToolCallDelta,
     ToolCallStart,
     UsageDelta,
     provider_for,
+    provider_name_for,
+)
+from make_agent.provider.reasoning import (
+    compaction_reasoning_effort,
+    validate_reasoning_effort,
 )
 
 from .constants import (
@@ -188,7 +195,25 @@ class AgenticLoop:
         self._reasoning_effort = config.reasoning_effort
         self._use_prompt_cache = config.use_prompt_cache
         self._tool_handler = tool_handler
-        self._provider: Provider = config.provider if config.provider is not None else provider_for(config.model)
+        self._compaction_effort = DEFAULT_REASONING_EFFORT
+        try:
+            provider_name = provider_name_for(config.model)
+        except NotImplementedError:
+            if config.provider is None:
+                raise
+        else:
+            self._compaction_effort = compaction_reasoning_effort(
+                config.model, provider_name
+            )
+            if config.provider is None:
+                validate_reasoning_effort(
+                    config.model, provider_name, config.reasoning_effort
+                )
+        self._provider: Provider = (
+            config.provider
+            if config.provider is not None
+            else provider_for(config.model)
+        )
         self._messages: list[dict] = []
         self._gen: AsyncGenerator[CallBack, None] | None = None
         if config.system_prompt:
@@ -212,6 +237,14 @@ class AgenticLoop:
     @property
     def model(self) -> str:
         return self._model
+
+    def conversation_state(self) -> dict:
+        """JSON-serializable checkpoint including hidden provider continuation state."""
+        return {
+            "model": self._model,
+            "reasoning_effort": self._reasoning_effort,
+            "messages": self.messages,
+        }
 
     def _get_tool_description(self, tool_name: str) -> str:
         for schema in self._tool_handler.schemas:
@@ -253,9 +286,13 @@ class AgenticLoop:
 
         while True:
             if model_turns >= MAX_MODEL_TURNS_PER_REQUEST:
-                raise RuntimeError(f"aborted: exceeded {MAX_MODEL_TURNS_PER_REQUEST} model turns in a single request")
+                raise RuntimeError(
+                    f"aborted: exceeded {MAX_MODEL_TURNS_PER_REQUEST} model turns in a single request"
+                )
             if time.monotonic() - started_at >= MAX_RUN_SECONDS_PER_REQUEST:
-                raise RuntimeError(f"aborted: exceeded {MAX_RUN_SECONDS_PER_REQUEST}s runtime in a single request")
+                raise RuntimeError(
+                    f"aborted: exceeded {MAX_RUN_SECONDS_PER_REQUEST}s runtime in a single request"
+                )
 
             # Snapshot before each LLM call so we can restore on context overflow.
             snapshot = list(self._messages)
@@ -266,6 +303,8 @@ class AgenticLoop:
             input_tokens = 0
             output_tokens = 0
             context_exceeded = False
+            provider_state: dict | None = None
+            output_limited = False
 
             async for chunk in self._provider.astream(
                 self._model,
@@ -278,6 +317,10 @@ class AgenticLoop:
                 if isinstance(chunk, TextDelta):
                     content_parts.append(chunk.text)
                     yield TokenCallback(chunk.text)
+                elif isinstance(chunk, AssistantState):
+                    provider_state = {"provider": chunk.provider, "data": chunk.data}
+                elif isinstance(chunk, StreamEnd):
+                    output_limited = chunk.reason in ("length", "max_tokens")
                 elif isinstance(chunk, ContextExceededChunk):
                     context_exceeded = True
                     break
@@ -296,11 +339,15 @@ class AgenticLoop:
 
             if context_exceeded:
                 if compact_attempts >= MAX_COMPACT_RETRIES:
-                    raise RuntimeError(f"aborted: context window exceeded after {MAX_COMPACT_RETRIES} compact attempts")
+                    raise RuntimeError(
+                        f"aborted: context window exceeded after {MAX_COMPACT_RETRIES} compact attempts"
+                    )
                 self._messages = snapshot
                 dropped, kept = await self._smart_compact()
                 if dropped == 0:
-                    raise RuntimeError("aborted: context window exceeded and no messages can be compacted")
+                    raise RuntimeError(
+                        "aborted: context window exceeded and no messages can be compacted"
+                    )
                 compact_attempts += 1
                 logger.warning(
                     "[compact] context exceeded — dropped %d messages, kept %d turns (attempt %d/%d)",
@@ -309,8 +356,17 @@ class AgenticLoop:
                     compact_attempts,
                     MAX_COMPACT_RETRIES,
                 )
-                yield CompactCallback(attempt=compact_attempts, messages_dropped=dropped, turns_kept=kept)
+                yield CompactCallback(
+                    attempt=compact_attempts, messages_dropped=dropped, turns_kept=kept
+                )
                 continue
+
+            if output_limited:
+                raise RuntimeError(
+                    "Model output reached --max-tokens before completing the response. "
+                    "Increase --max-tokens or lower --reasoning-effort; no tools from "
+                    "this incomplete response were executed."
+                )
 
             content = "".join(content_parts)
             model_turns += 1
@@ -329,9 +385,9 @@ class AgenticLoop:
                 )
 
             if tool_call_acc:
-                # Normalise empty arguments to "{}" (tools with no args have no delta).
+                # Missing, empty, or whitespace-only deltas mean no arguments.
                 for tc in tool_call_acc.values():
-                    if not tc["arguments"]:
+                    if not tc["arguments"].strip():
                         tc["arguments"] = "{}"
 
                 sorted_tcs = [tool_call_acc[i] for i in sorted(tool_call_acc)]
@@ -359,17 +415,23 @@ class AgenticLoop:
                     for tc in sorted_tcs
                 ]
 
+                if provider_state is not None:
+                    assistant_msg["_provider_state"] = provider_state
                 self._messages.append(assistant_msg)
 
                 for tc in tool_calls_to_run:
                     if tool_calls_executed >= MAX_TOOL_CALLS_PER_REQUEST:
-                        raise RuntimeError(f"aborted: exceeded {MAX_TOOL_CALLS_PER_REQUEST} tool calls in a single request")
+                        raise RuntimeError(
+                            f"aborted: exceeded {MAX_TOOL_CALLS_PER_REQUEST} tool calls in a single request"
+                        )
                     tool_calls_executed += 1
                     target = tc.function.name
                     try:
                         arguments = json.loads(tc.function.arguments)
                     except json.JSONDecodeError as e:
-                        error_output = self._tool_handler.get_tool_result("", f"malformed JSON arguments: {e}", None).output
+                        error_output = self._tool_handler.get_tool_result(
+                            "", f"malformed JSON arguments: {e}", None
+                        ).output
                         logger.error(
                             "[tool_result] %s -> %s, arguments %s",
                             target,
@@ -434,7 +496,10 @@ class AgenticLoop:
                     last_fail_key = None
                     consecutive_failures = 0
             else:
-                self._messages.append({"role": "assistant", "content": content})
+                assistant_msg = {"role": "assistant", "content": content}
+                if provider_state is not None:
+                    assistant_msg["_provider_state"] = provider_state
+                self._messages.append(assistant_msg)
                 logger.debug("[assistant]\n%s", content)
                 yield MessageCallback(content)
                 return
@@ -476,7 +541,9 @@ class AgenticLoop:
             elif role == "assistant":
                 tool_calls = msg.get("tool_calls") or []
                 if tool_calls:
-                    names = ", ".join(tc.get("function", {}).get("name", "?") for tc in tool_calls)
+                    names = ", ".join(
+                        tc.get("function", {}).get("name", "?") for tc in tool_calls
+                    )
                     lines.append(f"Assistant called tools: {names}")
                 if content:
                     lines.append(f"Assistant: {content}")
@@ -485,7 +552,8 @@ class AgenticLoop:
 
         prompt = (
             "Summarize the following conversation turn in one concise paragraph. "
-            "Focus on what was asked, what actions were taken, and any key outcomes or decisions.\n\n" + "\n".join(lines)
+            "Focus on what was asked, what actions were taken, and any key outcomes or decisions.\n\n"
+            + "\n".join(lines)
         )
         parts: list[str] = []
         async for chunk in self._provider.astream(
@@ -494,10 +562,17 @@ class AgenticLoop:
             [],
             COMPACT_SUMMARY_MAX_TOKENS,
             use_prompt_cache=False,
-            reasoning_effort=self._reasoning_effort,
+            reasoning_effort=self._compaction_effort,
         ):
             if isinstance(chunk, TextDelta):
                 parts.append(chunk.text)
+            elif isinstance(chunk, StreamEnd) and chunk.reason in (
+                "length",
+                "max_tokens",
+            ):
+                raise RuntimeError(
+                    "Compaction summary exceeded its output-token limit; history was not replaced."
+                )
         res = "".join(parts).strip()
         logger.debug("[summarize_turn] %s", res)
         return res
@@ -526,7 +601,11 @@ class AgenticLoop:
             return any(content.startswith(p) for p in self._COMPACT_SUMMARY_PREFIX)
 
         # Keep only original system messages; drop previously injected summaries.
-        system = [m for m in self._messages if m.get("role") == "system" and not _is_injected_summary(m)]
+        system = [
+            m
+            for m in self._messages
+            if m.get("role") == "system" and not _is_injected_summary(m)
+        ]
         non_system = [m for m in self._messages if m.get("role") != "system"]
 
         turns: list[list[dict]] = []
@@ -583,7 +662,9 @@ class AgenticLoop:
         """
         async for cb in self.astream(user_input):
             if isinstance(cb, ToolCallback):
-                result = await self._tool_handler.execute(cb.tool_name, cb.tool_args, self._max_tool_output)
+                result = await self._tool_handler.execute(
+                    cb.tool_name, cb.tool_args, self._max_tool_output
+                )
                 cb.set_response(result.output, is_error=result.is_error)
             elif isinstance(cb, MessageCallback):
                 return cb.message

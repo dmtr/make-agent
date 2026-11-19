@@ -1,10 +1,13 @@
 """Constants for the agent core module."""
 
+from make_agent.provider.reasoning import (
+    DEFAULT_REASONING_EFFORT as DEFAULT_REASONING_EFFORT,
+)
+
 DEFAULT_MAX_RETRIES = 5
 DEFAULT_TOOL_TIMEOUT = 600  # seconds
 DEFAULT_MAX_TOOL_OUTPUT = 32000  # characters; 0 = unlimited
 DEFAULT_MAX_TOKENS = 4096
-DEFAULT_REASONING_EFFORT = "medium"
 DEFAULT_USE_PROMPT_CACHE = False
 MAX_REPEATED_FAILURES = 8
 MAX_COMPACT_RETRIES = 3

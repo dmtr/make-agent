@@ -14,14 +14,18 @@ from typing import Any, AsyncIterator
 import anthropic
 
 from .base import (
+    AssistantState,
     ContextExceededChunk,
     StreamChunk,
+    StreamEnd,
     TextDelta,
     ToolCallDelta,
     ToolCallStart,
     UsageDelta,
     is_context_exceeded,
 )
+
+from .reasoning import reasoning_kwargs
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +92,14 @@ def _openai_messages_to_anthropic(messages: list[dict]) -> tuple[str, list[dict]
             result.append({"role": "user", "content": content})
 
         elif role == "assistant":
+            state = msg.get("_provider_state", {})
+            if state.get("provider") == "anthropic":
+                # Replay native blocks in their original order, including signed
+                # and redacted thinking. Never reconstruct signed content.
+                result.append(
+                    {"role": "assistant", "content": state["data"]["content"]}
+                )
+                continue
             tool_calls = msg.get("tool_calls") or []
             if tool_calls:
                 blocks: list[dict] = []
@@ -155,7 +167,7 @@ class AnthropicProvider:
         tools: list[dict],
         max_tokens: int,
         use_prompt_cache: bool = False,
-        reasoning_effort: str = "",
+        reasoning_effort: str = "auto",
     ) -> AsyncIterator[StreamChunk]:
         system_text, anthropic_messages = _openai_messages_to_anthropic(messages)
 
@@ -184,6 +196,11 @@ class AnthropicProvider:
         if anthropic_tools:
             kwargs["tools"] = anthropic_tools
 
+        kwargs.update(reasoning_kwargs(model, "anthropic", reasoning_effort))
+
+        blocks: dict[int, dict] = {}
+        tool_json: dict[int, str] = {}
+        stream = None
         try:
             stream = await self._create_with_retry(kwargs)
             async for event in stream:
@@ -192,15 +209,33 @@ class AnthropicProvider:
                     yield UsageDelta(input_tokens=usage.input_tokens, output_tokens=0)
                 elif event.type == "content_block_start":
                     block = event.content_block
+                    blocks[event.index] = block.model_dump(exclude_none=True)
                     if block.type == "tool_use":
                         yield ToolCallStart(
                             index=event.index, id=block.id, name=block.name
                         )
+                        if block.input:
+                            yield ToolCallDelta(
+                                index=event.index, args_delta=json.dumps(block.input)
+                            )
+                    elif block.type == "text" and block.text:
+                        yield TextDelta(text=block.text)
                 elif event.type == "content_block_delta":
                     delta = event.delta
+                    block = blocks[event.index]
                     if delta.type == "text_delta":
+                        block["text"] += delta.text
                         yield TextDelta(text=delta.text)
+                    elif delta.type == "thinking_delta":
+                        block["thinking"] += delta.thinking
+                    elif delta.type == "signature_delta":
+                        block["signature"] = (
+                            block.get("signature", "") + delta.signature
+                        )
                     elif delta.type == "input_json_delta":
+                        tool_json[event.index] = (
+                            tool_json.get(event.index, "") + delta.partial_json
+                        )
                         yield ToolCallDelta(
                             index=event.index, args_delta=delta.partial_json
                         )
@@ -208,11 +243,35 @@ class AnthropicProvider:
                     yield UsageDelta(
                         input_tokens=0, output_tokens=event.usage.output_tokens
                     )
+                    if event.delta.stop_reason:
+                        yield StreamEnd(reason=event.delta.stop_reason)
+                        if event.delta.stop_reason == "max_tokens":
+                            return
+            for index, arguments in tool_json.items():
+                # Empty deltas are valid for no-argument tools. Keep the input
+                # from content_block_start, including any populated object.
+                if not arguments.strip():
+                    continue
+                try:
+                    blocks[index]["input"] = json.loads(arguments)
+                except json.JSONDecodeError:
+                    # Raw deltas still reach the loop, which rejects malformed
+                    # arguments without executing the tool. Keep native history
+                    # replayable so the model can receive that error and retry.
+                    blocks[index]["input"] = {}
+            if blocks:
+                yield AssistantState(
+                    provider="anthropic",
+                    data={"content": [blocks[index] for index in sorted(blocks)]},
+                )
         except Exception as e:
             if is_context_exceeded(e):
                 yield ContextExceededChunk()
             else:
                 raise
+        finally:
+            if stream is not None:
+                await stream.close()
 
     async def _create_with_retry(self, kwargs: dict[str, Any]) -> Any:
         """Call ``client.messages.create`` with rate-limit retry logic."""

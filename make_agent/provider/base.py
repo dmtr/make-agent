@@ -39,12 +39,33 @@ class UsageDelta:
 
 
 @dataclass
+class AssistantState:
+    """Opaque, JSON-serializable continuation state; never a UI text event."""
+
+    provider: str
+    data: dict
+
+
+@dataclass
+class StreamEnd:
+    """Provider stop reason, including output-budget exhaustion."""
+
+    reason: str
+
+
+@dataclass
 class ContextExceededChunk:
     """Provider signals context-window overflow via the stream instead of raising."""
 
 
 StreamChunk = Union[
-    TextDelta, ToolCallStart, ToolCallDelta, UsageDelta, ContextExceededChunk
+    TextDelta,
+    ToolCallStart,
+    ToolCallDelta,
+    UsageDelta,
+    ContextExceededChunk,
+    AssistantState,
+    StreamEnd,
 ]
 
 
@@ -58,7 +79,7 @@ class Provider(Protocol):
         tools: list[dict],
         max_tokens: int,
         use_prompt_cache: bool = False,
-        reasoning_effort: str = "",
+        reasoning_effort: str = "auto",
     ) -> AsyncIterator[StreamChunk]: ...
 
 

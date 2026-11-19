@@ -77,11 +77,28 @@ class AgentManager:
         return str(uuid4())
 
     def create_session(self, config: AgentConfig) -> str:
-        session_id = self.get_session_id()
+        """Create a session, or restore a checkpoint for an explicit session_id.
+
+        Normal CLI launches still start new conversations. Continuation state is
+        loaded only when a caller deliberately supplies the saved session ID.
+        """
+        session_id = config.session_id or self.get_session_id()
+        if session_id in self._sessions:
+            raise ValueError(f"Session {session_id!r} is already active.")
+        state = None
+        if config.session_id:
+            for mw in self._middlewares:
+                if isinstance(mw, SessionMiddleware):
+                    state = mw._memory.load_conversation(session_id)
+                    break
+        if state and state["model"] != config.model:
+            raise ValueError("Cannot resume conversation state with a different model.")
         loop = AgenticLoop(
             config._replace(session_id=session_id),
             self._tool_handler,
         )
+        if state is not None:
+            loop._messages = state["messages"]
         self._sessions[session_id] = loop
         return session_id
 
@@ -215,12 +232,16 @@ class AgentManager:
                 model = event.model
             yield event
 
+        state = None
+        if any(isinstance(mw, SessionMiddleware) for mw in self._middlewares):
+            state = self.get_agent(session_id).conversation_state()
         response = Response(
             session_id=session_id,
             content=content,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             model=model,
+            conversation_state=state,
         )
         for mw in self._middlewares:
             await mw.after_response(request, response)

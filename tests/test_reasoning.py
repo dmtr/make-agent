@@ -1,0 +1,629 @@
+"""Reasoning contracts, hidden continuation state, and optional local integration."""
+
+from __future__ import annotations
+
+import copy
+import json
+import os
+from unittest.mock import AsyncMock, patch
+
+import anthropic
+import httpx
+import openai
+import pytest
+
+from make_agent.agent_core import (
+    AgentConfig,
+    AgenticLoop,
+    AgentManager,
+    SessionMiddleware,
+)
+from make_agent.agent_core.export import _render_html
+from make_agent.memory import Memory
+from make_agent.provider import (
+    AssistantState,
+    StreamEnd,
+    TextDelta,
+    ToolCallStart,
+    provider_name_for,
+)
+from make_agent.provider.anthropic import (
+    AnthropicProvider,
+    _openai_messages_to_anthropic,
+)
+from make_agent.provider.openai import OpenAIProvider, _wire_messages
+from make_agent.provider.reasoning import (
+    DEFAULT_REASONING_EFFORT,
+    REASONING_CAPABILITIES,
+    compaction_reasoning_effort,
+    reasoning_kwargs,
+)
+from make_agent.tool_handler import ToolHandler
+
+
+@pytest.mark.parametrize("provider,model", REASONING_CAPABILITIES)
+def test_every_documented_native_level_is_sent_unchanged(provider, model):
+    capabilities = REASONING_CAPABILITIES[provider, model]
+    for effort in capabilities.efforts:
+        kwargs = reasoning_kwargs(f"{provider}/{model}", provider, effort)
+        if provider == "anthropic":
+            assert kwargs == {
+                "output_config": {"effort": effort},
+                "thinking": {"type": "adaptive"},
+            }
+        else:
+            assert kwargs == {"reasoning_effort": effort}
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "openai"])
+@pytest.mark.parametrize("effort", ["auto", ""])
+def test_auto_and_legacy_empty_omit_controls_even_for_unknown_models(provider, effort):
+    assert reasoning_kwargs("unknown", provider, effort) == {}
+
+
+@pytest.mark.parametrize(
+    "provider,model,effort",
+    [
+        ("anthropic", "claude-haiku-5-5", "minimal"),
+        ("anthropic", "claude-haiku-5-5", "none"),
+        ("openai", "gpt-oss-120b", "xhigh"),
+        ("openai", "gpt-oss-120b", "max"),
+        ("openai", "gpt-oss-120b", "none"),
+    ],
+)
+def test_unsupported_efforts_are_not_approximated(provider, model, effort):
+    with pytest.raises(
+        ValueError, match="Unsupported.*Supported choices: auto, low, medium, high"
+    ):
+        reasoning_kwargs(model, provider, effort)
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "openai"])
+def test_unknown_model_explicit_effort_fails(provider):
+    with pytest.raises(
+        ValueError, match="capabilities unknown.*--reasoning-effort auto"
+    ):
+        reasoning_kwargs("future-model", provider, "high")
+
+
+def test_compaction_has_independent_lowest_native_effort():
+    assert compaction_reasoning_effort("openai/gpt-oss-120b", "openai") == "low"
+    assert compaction_reasoning_effort("claude-haiku-5-5", "anthropic") == "low"
+    assert compaction_reasoning_effort("unknown", "anthropic") == "auto"
+    assert (
+        AgentConfig("", "gpt-oss-120b").reasoning_effort
+        == DEFAULT_REASONING_EFFORT
+        == "auto"
+    )
+
+
+def test_explicit_provider_prefix_wins_over_model_name():
+    assert provider_name_for("anthropic/gpt-alias") == "anthropic"
+    assert provider_name_for("openai/claude-alias") == "openai"
+
+
+def _anthropic_events(blocks, stop_reason="end_turn"):
+    events = [
+        {
+            "type": "message_start",
+            "message": {
+                "id": "msg_test",
+                "type": "message",
+                "role": "assistant",
+                "content": [],
+                "model": "claude-haiku-5-5",
+                "stop_reason": None,
+                "stop_sequence": None,
+                "usage": {"input_tokens": 10, "output_tokens": 0},
+            },
+        }
+    ]
+    for index, (block, deltas) in enumerate(blocks):
+        events.append(
+            {"type": "content_block_start", "index": index, "content_block": block}
+        )
+        events.extend(
+            {"type": "content_block_delta", "index": index, "delta": delta}
+            for delta in deltas
+        )
+        events.append({"type": "content_block_stop", "index": index})
+    events.extend(
+        [
+            {
+                "type": "message_delta",
+                "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+                "usage": {"output_tokens": 15},
+            },
+            {"type": "message_stop"},
+        ]
+    )
+    return "".join(
+        f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events
+    )
+
+
+def _thinking_tool_response(arguments="{}", stop_reason="tool_use"):
+    return _anthropic_events(
+        [
+            (
+                {"type": "thinking", "thinking": "", "signature": ""},
+                [
+                    {"type": "thinking_delta", "thinking": "hidden reasoning"},
+                    {"type": "signature_delta", "signature": "signed-"},
+                    {"type": "signature_delta", "signature": "proof"},
+                ],
+            ),
+            ({"type": "redacted_thinking", "data": "opaque"}, []),
+            (
+                {"type": "text", "text": ""},
+                [{"type": "text_delta", "text": "Checking."}],
+            ),
+            (
+                {"type": "tool_use", "id": "tc1", "name": "list_skills", "input": {}},
+                [
+                    {"type": "input_json_delta", "partial_json": arguments},
+                ],
+            ),
+        ],
+        stop_reason=stop_reason,
+    )
+
+
+def _text_response(text="Done.", stop_reason="end_turn"):
+    return _anthropic_events(
+        [
+            ({"type": "text", "text": ""}, [{"type": "text_delta", "text": text}]),
+        ],
+        stop_reason=stop_reason,
+    )
+
+
+def _anthropic_provider(handler):
+    client = anthropic.AsyncAnthropic(
+        api_key="test",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    with patch(
+        "make_agent.provider.anthropic.anthropic.AsyncAnthropic", return_value=client
+    ):
+        return AnthropicProvider()
+
+
+def _openai_events(
+    *,
+    reasoning="secret",
+    text="Done.",
+    finish_reason="stop",
+    tool=False,
+    arguments="{}",
+):
+    deltas = [{"role": "assistant", "reasoning_content": reasoning}, {"content": text}]
+    if tool:
+        deltas.append(
+            {
+                "tool_calls": [
+                    {
+                        "index": 0,
+                        "id": "tc1",
+                        "type": "function",
+                        "function": {"name": "list_skills", "arguments": arguments},
+                    }
+                ]
+            }
+        )
+    chunks = [
+        {
+            "id": "test",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "gpt-oss-120b",
+            "choices": [{"index": 0, "delta": delta, "finish_reason": None}],
+        }
+        for delta in deltas
+    ]
+    chunks.append(
+        {
+            "id": "test",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "gpt-oss-120b",
+            "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
+        }
+    )
+    return (
+        "".join(f"data: {json.dumps(chunk)}\n\n" for chunk in chunks)
+        + "data: [DONE]\n\n"
+    )
+
+
+def _openai_provider(handler):
+    client = openai.AsyncOpenAI(
+        api_key="test",
+        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    with patch("make_agent.provider.openai.openai.AsyncOpenAI", return_value=client):
+        return OpenAIProvider()
+
+
+@pytest.mark.parametrize("effort", ["auto", "low", "medium", "high", "xhigh", "max"])
+async def test_anthropic_real_sdk_payload_and_signed_state(effort):
+    requests = []
+
+    def handle(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            text=_thinking_tool_response(),
+        )
+
+    provider = _anthropic_provider(handle)
+    try:
+        chunks = [
+            chunk
+            async for chunk in provider.astream(
+                "anthropic/claude-haiku-5-5",
+                [{"role": "user", "content": "hello"}],
+                [],
+                4096,
+                reasoning_effort=effort,
+            )
+        ]
+    finally:
+        await provider._client.close()
+    payload = requests[0]
+    assert payload["model"] == "claude-haiku-5-5"
+    assert payload["max_tokens"] == 4096
+    if effort == "auto":
+        assert "output_config" not in payload and "thinking" not in payload
+    else:
+        assert payload["output_config"] == {"effort": effort}
+        assert payload["thinking"] == {"type": "adaptive"}
+    assert [chunk.text for chunk in chunks if isinstance(chunk, TextDelta)] == [
+        "Checking."
+    ]
+    state = next(chunk for chunk in chunks if isinstance(chunk, AssistantState))
+    assert state.data["content"] == [
+        {
+            "type": "thinking",
+            "thinking": "hidden reasoning",
+            "signature": "signed-proof",
+        },
+        {"type": "redacted_thinking", "data": "opaque"},
+        {"type": "text", "text": "Checking."},
+        {"type": "tool_use", "id": "tc1", "name": "list_skills", "input": {}},
+    ]
+    assert any(isinstance(chunk, ToolCallStart) for chunk in chunks)
+    assert StreamEnd("tool_use") in chunks
+
+
+@pytest.mark.parametrize("effort", ["auto", "low", "medium", "high"])
+async def test_openai_real_sdk_payload_and_hidden_state(effort):
+    requests = []
+
+    def handle(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=_openai_events()
+        )
+
+    provider = _openai_provider(handle)
+    try:
+        chunks = [
+            chunk
+            async for chunk in provider.astream(
+                "openai/gpt-oss-120b",
+                [{"role": "user", "content": "hi"}],
+                [],
+                4096,
+                reasoning_effort=effort,
+            )
+        ]
+    finally:
+        await provider._client.close()
+    assert requests[0]["max_tokens"] == 4096
+    assert requests[0]["model"] == "gpt-oss-120b"
+    if effort == "auto":
+        assert "reasoning_effort" not in requests[0]
+    else:
+        assert requests[0]["reasoning_effort"] == effort
+    assert [chunk.text for chunk in chunks if isinstance(chunk, TextDelta)] == ["Done."]
+    assert AssistantState("openai", {"reasoning_content": "secret"}) in chunks
+
+
+@pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
+async def test_invalid_effort_fails_before_network(provider_name):
+    create = AsyncMock()
+    provider = (
+        _anthropic_provider(lambda _: pytest.fail("unexpected network"))
+        if provider_name == "anthropic"
+        else _openai_provider(lambda _: pytest.fail("unexpected network"))
+    )
+    model = "claude-haiku-5-5" if provider_name == "anthropic" else "gpt-oss-120b"
+    try:
+        with patch.object(provider, "_create_with_retry", create):
+            with pytest.raises(ValueError, match="Unsupported reasoning effort"):
+                [
+                    chunk
+                    async for chunk in provider.astream(
+                        model, [], [], 4096, reasoning_effort="minimal"
+                    )
+                ]
+        create.assert_not_awaited()
+    finally:
+        await provider._client.close()
+
+
+@pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
+async def test_tool_continuation_checkpoint_resume_and_no_thinking_leak(
+    tmp_path, provider_name
+):
+    requests = []
+
+    def handle(request):
+        requests.append(json.loads(request.content))
+        if provider_name == "anthropic":
+            response = (
+                _thinking_tool_response() if len(requests) == 1 else _text_response()
+            )
+        else:
+            response = (
+                _openai_events(tool=True, finish_reason="tool_calls")
+                if len(requests) == 1
+                else _openai_events(reasoning="", text="Done.")
+            )
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=response
+        )
+
+    provider = (
+        _anthropic_provider(handle)
+        if provider_name == "anthropic"
+        else _openai_provider(handle)
+    )
+    model = (
+        "claude-haiku-5-5" if provider_name == "anthropic" else "openai/gpt-oss-120b"
+    )
+    memory = Memory(tmp_path / "memory.db")
+    handler = ToolHandler(str(tmp_path / "skills"), memory, base_dir=tmp_path)
+    config = AgentConfig(
+        "Be useful.", model, provider=provider, reasoning_effort="high"
+    )
+    manager = AgentManager(handler, [SessionMiddleware(memory)])
+    sid = manager.create_session(config)
+    try:
+        events = [event async for event in manager.astream_events(sid, "List skills.")]
+        continuation = requests[1]["messages"]
+        assistant = next(
+            message for message in continuation if message["role"] == "assistant"
+        )
+        if provider_name == "anthropic":
+            assert assistant["content"][0]["signature"] == "signed-proof"
+            assert assistant["content"][1] == {
+                "type": "redacted_thinking",
+                "data": "opaque",
+            }
+        else:
+            assert assistant["reasoning_content"] == "secret"
+        assert "hidden reasoning" not in str(events)
+        assert "secret" not in str(events)
+        saved = memory.load_conversation(sid)
+        assert saved["messages"] == manager.get_agent(sid).messages
+        assert memory.search_agent("hidden reasoning") == "No results found."
+        assert memory.search_agent("secret") == "No results found."
+        assert "signed-proof" not in _render_html(saved["messages"], model)
+        memory.close()
+
+        # A new manager and SQLite connection must retain the exact signed history.
+        restored_memory = Memory(tmp_path / "memory.db")
+        restored = AgentManager(handler, [SessionMiddleware(restored_memory)])
+        assert restored.create_session(config._replace(session_id=sid)) == sid
+        assert restored.get_agent(sid).messages == saved["messages"]
+        assert await restored.arun_agent(sid, "Continue.") == "Done."
+        resumed_assistant = next(
+            message
+            for message in requests[2]["messages"]
+            if message["role"] == "assistant"
+        )
+        assert resumed_assistant == assistant
+        with pytest.raises(ValueError, match="different model"):
+            AgentManager(handler, [SessionMiddleware(restored_memory)]).create_session(
+                config._replace(session_id=sid, model="other")
+            )
+        restored_memory.close()
+    finally:
+        memory.close()
+        await provider._client.close()
+
+
+@pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
+async def test_output_limit_is_failure_and_never_executes_partial_tools(
+    tmp_path, provider_name
+):
+    response = (
+        _thinking_tool_response(arguments='{"unfinished":', stop_reason="max_tokens")
+        if provider_name == "anthropic"
+        else _openai_events(
+            tool=True, finish_reason="length", arguments='{"unfinished":'
+        )
+    )
+
+    def handle(_):
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=response
+        )
+
+    provider = (
+        _anthropic_provider(handle)
+        if provider_name == "anthropic"
+        else _openai_provider(handle)
+    )
+    model = "claude-haiku-5-5" if provider_name == "anthropic" else "gpt-oss-120b"
+    memory = Memory(tmp_path / "memory.db")
+    handler = ToolHandler(str(tmp_path), memory, base_dir=tmp_path)
+    handler.execute = AsyncMock()
+    loop = AgenticLoop(AgentConfig("", model, provider=provider), handler)
+    try:
+        with pytest.raises(RuntimeError, match="--max-tokens"):
+            await loop.arun("hello")
+        handler.execute.assert_not_awaited()
+        assert not any(message["role"] == "assistant" for message in loop.messages)
+    finally:
+        memory.close()
+        await provider._client.close()
+
+
+@pytest.mark.parametrize("limited", [False, True])
+async def test_compaction_sends_low_effort_and_keeps_its_fixed_budget(
+    tmp_path, limited
+):
+    requests = []
+
+    def handle(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            text=_text_response(
+                "A summary.", stop_reason="max_tokens" if limited else "end_turn"
+            ),
+        )
+
+    provider = _anthropic_provider(handle)
+    memory = Memory(tmp_path / "memory.db")
+    loop = AgenticLoop(
+        AgentConfig("", "claude-haiku-5-5", provider=provider, reasoning_effort="max"),
+        ToolHandler(str(tmp_path), memory, base_dir=tmp_path),
+    )
+    try:
+        if limited:
+            loop._messages = [
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "Done."},
+                {"role": "user", "content": "Continue."},
+            ]
+            original = copy.deepcopy(loop.messages)
+            with pytest.raises(RuntimeError, match="history was not replaced"):
+                await loop._smart_compact()
+            assert loop.messages == original
+        else:
+            assert (
+                await loop._summarize_turn([{"role": "user", "content": "hello"}])
+                == "A summary."
+            )
+        assert requests[0]["output_config"] == {"effort": "low"}
+        assert requests[0]["max_tokens"] == 512
+    finally:
+        memory.close()
+        await provider._client.close()
+
+
+def test_private_state_is_only_replayed_by_its_own_provider():
+    message = {
+        "role": "assistant",
+        "content": "Hello",
+        "_provider_state": {
+            "provider": "anthropic",
+            "data": {
+                "content": [
+                    {"type": "thinking", "thinking": "private", "signature": "proof"}
+                ]
+            },
+        },
+    }
+    assert _wire_messages([message]) == [{"role": "assistant", "content": "Hello"}]
+    other = copy.deepcopy(message)
+    other["_provider_state"] = {
+        "provider": "openai",
+        "data": {"reasoning_content": "private"},
+    }
+    assert _openai_messages_to_anthropic([other])[1] == [
+        {"role": "assistant", "content": "Hello"}
+    ]
+
+
+@pytest.mark.e2e
+async def test_local_gpt_oss_native_efforts_and_tool_continuation(
+    tmp_path, monkeypatch
+):
+    """Run explicitly with OPENAI_BASE_URL=http://localhost:8080 pytest --e2e.
+
+    Uses a read-only list_skills tool in an empty temporary skill directory.
+    """
+    base_url = os.environ.get("OPENAI_BASE_URL", "")
+    if base_url not in ("http://localhost:8080", "http://localhost:8080/v1"):
+        pytest.skip("set OPENAI_BASE_URL to the local llama.cpp server")
+    monkeypatch.setenv("OPENAI_API_KEY", "dummy")
+    provider = OpenAIProvider()
+    memory = Memory(tmp_path / "memory.db")
+    handler = ToolHandler(str(tmp_path / "skills"), memory, base_dir=tmp_path)
+    handler._schemas = [
+        schema
+        for schema in handler.schemas
+        if schema["function"]["name"] == "list_skills"
+    ]
+    payloads = []
+
+    async def capture(request):
+        payloads.append(json.loads(request.content))
+
+    provider._client._client.event_hooks["request"].append(capture)
+    try:
+        for effort in ("auto", "low", "medium", "high"):
+            chunks = [
+                chunk
+                async for chunk in provider.astream(
+                    "openai/gpt-oss-120b",
+                    [
+                        {
+                            "role": "user",
+                            "content": "What is 2 + 2? Reply with only the number.",
+                        }
+                    ],
+                    [],
+                    4096,
+                    reasoning_effort=effort,
+                )
+            ]
+            assert "4" in "".join(
+                chunk.text for chunk in chunks if isinstance(chunk, TextDelta)
+            )
+            assert not any(
+                isinstance(chunk, StreamEnd) and chunk.reason == "length"
+                for chunk in chunks
+            )
+            # The actual SDK payload must render the requested level into the
+            # model prompt, not merely be accepted and ignored by the server.
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    "http://localhost:8080/apply-template", json=payloads[-1]
+                )
+                response.raise_for_status()
+            expected = "medium" if effort == "auto" else effort
+            assert f"Reasoning: {expected}" in response.json()["prompt"]
+        config = AgentConfig(
+            "Call list_skills before answering the user.",
+            "openai/gpt-oss-120b",
+            provider=provider,
+            reasoning_effort="low",
+        )
+        manager = AgentManager(handler, [SessionMiddleware(memory)])
+        sid = manager.create_session(config)
+        answer = await manager.arun_agent(
+            sid,
+            "List available skills using the tool, then report whether there are any.",
+        )
+        assert answer
+        loop = manager.get_agent(sid)
+        tool_assistant = next(
+            message for message in loop.messages if message.get("tool_calls")
+        )
+        assert tool_assistant["tool_calls"][0]["function"]["name"] == "list_skills"
+        assert any(message["role"] == "tool" for message in loop.messages)
+        restored = AgentManager(handler, [SessionMiddleware(memory)])
+        restored.create_session(config._replace(session_id=sid))
+        assert restored.get_agent(sid).messages == loop.messages
+        assert await restored.arun_agent(sid, "Check the available skills once more.")
+    finally:
+        memory.close()
+        await provider._client.close()
