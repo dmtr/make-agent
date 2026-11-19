@@ -13,6 +13,7 @@ wheels/
 .agents
 .skills
 *.log
-docs/
+/docs/*
+!/docs/backlog/
 .todo_config.json
 conversation-*.html

@@ -27,3 +27,9 @@ All tests live in `tests/`. End-to-end tests are marked `@pytest.mark.e2e` and s
 - Ruff is the linter and formatter. Rule `E741` (ambiguous variable names) is ignored.
 - Always run `uv run pytest` and `uv run ruff check make_agent/` before finishing a change.
 - Always use CONSTANTS name with ALL_CAPS for global constants, no underscores at the constant beginning or end. For example: `MAX_RETRIES = 5`.
+
+## Backlog
+
+- Keep open issues in `docs/backlog/` with one Markdown file per issue.
+- For new issues, include a priority, relevant code references, and the expected outcome.
+- When an issue is resolved, move its Markdown file to `docs/backlog/done/`.
