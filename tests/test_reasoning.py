@@ -43,6 +43,7 @@ from make_agent.provider.reasoning import (
     reasoning_kwargs,
 )
 from make_agent.tool_handler import ToolHandler
+from make_agent.tool_handler.runner import get_tool_result
 
 
 @pytest.mark.parametrize("provider,model", REASONING_CAPABILITIES)
@@ -454,6 +455,81 @@ async def test_invalid_effort_fails_before_network(monkeypatch, provider_name):
                 ]
         create.assert_not_awaited()
     finally:
+        await provider._client.close()
+
+
+async def test_anthropic_compaction_removes_invalidated_thinking_only(tmp_path):
+    requests = []
+
+    def handle(request):
+        payload = json.loads(request.content)
+        requests.append(payload)
+        request_number = len(requests)
+        if request_number == 2:
+            return httpx.Response(
+                400,
+                json={
+                    "error": {
+                        "type": "invalid_request_error",
+                        "message": "Context window exceeded",
+                    }
+                },
+            )
+
+        if request_number == 1:
+            response = _thinking_tool_response()
+        elif request_number == 3:
+            response = _text_response("A summary.")
+        else:
+            response = _text_response()
+
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=response
+        )
+
+    provider = _anthropic_provider(handle)
+    memory = Memory(tmp_path / "memory.db")
+    handler = ToolHandler(str(tmp_path / "skills"), memory, base_dir=tmp_path)
+    handler.execute = AsyncMock(return_value=get_tool_result("Tool output.", "", 0))
+    loop = AgenticLoop(
+        AgentConfig("Be useful.", "claude-haiku-5-5", provider=provider), handler
+    )
+    loop._messages.extend(
+        [
+            {"role": "user", "content": "An earlier question."},
+            {"role": "assistant", "content": "An earlier reply."},
+        ]
+    )
+    try:
+        assert await loop.arun("List skills.") == "Done."
+        handler.execute.assert_awaited_once()
+        initial, continuation, summary, retry = requests
+        assistant, tool_result = continuation["messages"][-2:]
+        assert continuation["system"] == initial["system"]
+        assert continuation["messages"][:-2] == initial["messages"]
+        assert assistant["content"][:2] == [
+            {
+                "type": "thinking",
+                "thinking": "hidden reasoning",
+                "signature": "signed-proof",
+            },
+            {"type": "redacted_thinking", "data": "opaque"},
+        ]
+
+        assert "An earlier question." in summary["messages"][0]["content"]
+        assert (
+            retry["system"]
+            == "Be useful.\n\nPrior conversation summary:\nTurn 1: A summary."
+        )
+        assert tool_result["content"][0]["content"] == "Tool output."
+        assert retry["messages"] == [
+            initial["messages"][-1],
+            {"role": "assistant", "content": assistant["content"][2:]},
+            tool_result,
+        ]
+        assert _openai_messages_to_anthropic(loop.messages)[1][:-1] == retry["messages"]
+    finally:
+        memory.close()
         await provider._client.close()
 
 
