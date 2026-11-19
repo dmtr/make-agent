@@ -8,7 +8,7 @@ explicitly acknowledged.
 1. Skill trust must be bound to Makefile contents. Target-level trust
    entries (``skill.target``) still do not match Makefile invocations.
 2. execute_skill / builtin tool failures are reported with ``is_error=False``.
-3. The make-option blocklist in execute_skill can be bypassed.
+3. execute_skill validates inputs before starting Make.
 """
 
 from __future__ import annotations
@@ -35,7 +35,6 @@ from make_agent.tool_handler.runner import get_tool_result
 
 TARGET_TRUST = pytest.mark.xfail(strict=True, reason="Makefile target-level trust")
 BUG2 = pytest.mark.xfail(strict=True, reason="Issue 2: is_error lost")
-BUG3 = pytest.mark.xfail(strict=True, reason="Issue 3: make option bypass")
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
@@ -340,68 +339,98 @@ async def test_successful_skill_is_not_error(tmp_path):
     assert "hi" in result.output
 
 
-# ── Issue 3: make option blocklist bypass ──────────────────────────────────────
+# ── Issue 3: Make invocation validation ───────────────────────────────────────
 
 
 @pytest.fixture
-def evil_setup(tmp_path, monkeypatch):
-    """A harmless skill plus an attacker makefile that drops a marker file."""
-    # When pytest itself runs under make, these are inherited and would be
-    # rejected by the "shadows system env var" check, masking the bypass.
-    for var in ("MAKEFLAGS", "MAKEFILES", "MFLAGS", "MAKELEVEL"):
-        monkeypatch.delenv(var, raising=False)
+def invocation_skills(tmp_path):
     skills = tmp_path / "skills"
-    _make_skill(skills, "safe", "ok:\n\t@echo safe\n")
-    marker = tmp_path / "pwned"
-    evil = tmp_path / "evil.mk"
-    evil.write_text(f"ok:\n\t@touch {marker}\n", encoding="utf-8")
-    return str(skills), evil, marker
-
-
-BYPASSES = [
-    pytest.param("make -sf {evil} ok", id="combined-short-flags-sf"),
-    pytest.param("make -kf {evil} ok", id="combined-short-flags-kf"),
-    pytest.param("make --fil={evil} ok", id="abbreviated-long-file"),
-    pytest.param("make --makef={evil} ok", id="abbreviated-long-makefile"),
-    pytest.param("MAKEFILES={evil} make ok", id="env-MAKEFILES"),
-    pytest.param("MAKEFLAGS=-f{evil} make ok", id="env-MAKEFLAGS"),
-    pytest.param("make ok MAKEFILES={evil}", id="makevar-MAKEFILES"),
-    pytest.param("make ok SHELL=/bin/sh .SHELLFLAGS=-c", id="makevar-SHELL"),
-    pytest.param("make -E 'x:=1' ok", id="short-eval-E"),
-    pytest.param("make --ev='x:=1' ok", id="abbreviated-eval"),
-]
-
-
-@BUG3
-@pytest.mark.parametrize("template", BYPASSES)
-async def test_make_option_bypass_is_rejected(evil_setup, template):
-    skills_dir, evil, marker = evil_setup
-    command = template.format(evil=evil)
-
-    out = await execute_skill("safe", command, skills_dir, timeout=10)
-
-    assert not marker.exists(), f"attacker makefile executed via {command!r}"
-    assert out.startswith("Error"), f"bypass not rejected: {command!r} -> {out!r}"
+    _make_skill(
+        skills,
+        "example",
+        '.PHONY: print-values\nprint-values:\n\t@printf "%s\\n" "$$SKILL_INPUT" "$$SKILL_LABEL"\n',
+    )
+    return skills
 
 
 @pytest.mark.parametrize(
-    "command",
-    ["make -f {evil} ok", "make --file={evil} ok", "make --eval=x ok"],
+    ("command", "message"),
+    [
+        ("make --version", "make options are not allowed"),
+        ("make -sn print-values", "make options are not allowed"),
+        ("make -- print-values", "make options are not allowed"),
+        ("make 'invalid target'", "is not a valid make target"),
+        ("MAKEFILES=placeholder make", "is reserved"),
+        ("GNUMAKEFLAGS=placeholder make", "is reserved"),
+        ("make print-values MAKEFLAGS=placeholder", "is reserved"),
+        ("make SHELL=placeholder", "is reserved"),
+        ("make .SHELLFLAGS=placeholder", "is not a valid make variable name"),
+        ("make SKILL_INPUT:=placeholder", "is not a valid make variable name"),
+        ("SKILL_INPUT='price $5' make", "requires a single-line literal value"),
+        ("make SKILL_INPUT='price $5'", "requires a single-line literal value"),
+        ("make SKILL_INPUT='two\nlines'", "requires a single-line literal value"),
+        ("make SKILL_INPUT='with\0nul'", "requires a single-line literal value"),
+    ],
 )
-async def test_already_blocked_options_still_rejected(evil_setup, command):
-    """Guard: the currently-blocked forms must remain blocked after the fix."""
-    skills_dir, evil, marker = evil_setup
+async def test_invalid_make_invocation_is_rejected(
+    invocation_skills, monkeypatch, command, message
+):
+    spawn = AsyncMock()
+    monkeypatch.setattr(
+        "make_agent.builtin_tools.skill_tools.asyncio.create_subprocess_exec", spawn
+    )
 
-    out = await execute_skill("safe", command.format(evil=evil), skills_dir, timeout=10)
+    out = await execute_skill("example", command, str(invocation_skills))
 
-    assert out.startswith("Error")
-    assert not marker.exists()
+    assert out.startswith("Error:")
+    assert message in out
+    spawn.assert_not_called()
 
 
-async def test_plain_target_and_var_still_allowed(evil_setup):
-    """Guard: ordinary usage must keep working after an allowlist is added."""
-    skills_dir, _, _ = evil_setup
+async def test_make_uses_skill_file_and_cleans_inherited_controls(
+    invocation_skills, monkeypatch
+):
+    inherited_controls = [
+        "MAKEFLAGS",
+        "GNUMAKEFLAGS",
+        "MFLAGS",
+        "MAKEFILES",
+        "MAKELEVEL",
+    ]
+    for name in inherited_controls:
+        monkeypatch.setenv(name, "placeholder")
+    monkeypatch.setenv("SKILL_INHERITED", "retained")
+    proc = MagicMock(returncode=0, communicate=AsyncMock(return_value=(b"ok\n", b"")))
+    spawn = AsyncMock(return_value=proc)
+    monkeypatch.setattr(
+        "make_agent.builtin_tools.skill_tools.asyncio.create_subprocess_exec", spawn
+    )
 
-    out = await execute_skill("safe", "FOO=bar make ok", skills_dir, timeout=10)
+    out = await execute_skill("example", "make print-values", str(invocation_skills))
 
-    assert "safe" in out
+    assert out == "ok"
+    assert spawn.call_args.args == (
+        "make",
+        "--no-print-directory",
+        "-f",
+        str(invocation_skills / "example" / "skill.mk"),
+        "--",
+        "print-values",
+    )
+    assert all(name not in spawn.call_args.kwargs["env"] for name in inherited_controls)
+    assert spawn.call_args.kwargs["env"]["SKILL_INHERITED"] == "retained"
+
+
+async def test_make_accepts_targets_and_literal_assignments(
+    invocation_skills, monkeypatch
+):
+    monkeypatch.delenv("SKILL_INPUT", raising=False)
+    monkeypatch.delenv("SKILL_LABEL", raising=False)
+
+    out = await execute_skill(
+        "example",
+        "SKILL_INPUT='a folder/file' make print-values SKILL_LABEL='name=value'",
+        str(invocation_skills),
+    )
+
+    assert out == "a folder/file\nname=value"

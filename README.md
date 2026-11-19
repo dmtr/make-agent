@@ -189,7 +189,7 @@ Use `--disable-builtin-tools` to turn off specific tools (or `all`).
 Safety constraints:
 
 - `write_file` and `edit_file` are sandboxed to paths inside the current working directory.
-- `execute_skill` blocks dangerous make options (`-f/--file`, `-C/--directory`, `-I/--include-dir`, `--eval`).
+- `execute_skill` accepts target names and simple `KEY=VALUE` assignments and rejects Make options. Leading assignments set environment variables. Assignments after `make` set Make command-line variables. Variable names use letters, digits, and underscores and begin with a letter or underscore. Values are single-line literals without dollar signs or NUL bytes. Make and shell control variables and names already in the process environment are reserved.
 
 ## Memory
 
