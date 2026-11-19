@@ -563,46 +563,97 @@ async def test_output_limit_is_failure_and_never_executes_partial_tools(
         await provider._client.close()
 
 
-@pytest.mark.parametrize("limited", [False, True])
-async def test_compaction_sends_low_effort_and_keeps_its_fixed_budget(
-    tmp_path, limited
+@pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
+@pytest.mark.parametrize(
+    ("outcome", "expected_budgets"),
+    [
+        ("success", [512]),
+        ("retry", [512, 4096]),
+        ("exhausted", [512, 4096]),
+        ("empty", [512]),
+        ("interrupted", [512]),
+    ],
+)
+async def test_compaction_retries_truncated_summaries_at_low_effort(
+    tmp_path, provider_name, outcome, expected_budgets
 ):
-    requests = []
+    requests = {"earlier": [], "details": []}
+    original = [
+        {"role": "user", "content": "Earlier."},
+        {"role": "assistant", "content": "Done."},
+        {"role": "user", "content": "Details."},
+        {"role": "assistant", "content": "More."},
+        {"role": "user", "content": "Continue."},
+    ]
 
     def handle(request):
-        requests.append(json.loads(request.content))
+        assert loop.messages == original
+        payload = json.loads(request.content)
+        prompt = payload["messages"][0]["content"]
+        turn = "earlier" if "User: Earlier." in prompt else "details"
+        requests[turn].append(payload)
+        truncated = turn == "details" and (
+            outcome == "exhausted" or (outcome == "retry" and len(requests[turn]) == 1)
+        )
+        summary = f"Summary of {turn}."
+        if truncated:
+            summary = "An incomplete summary."
+        elif turn == "details" and outcome == "empty":
+            summary = " "
+        interrupted = turn == "details" and outcome == "interrupted"
+        if provider_name == "anthropic":
+            stop_reason = "max_tokens" if truncated else "end_turn"
+            if interrupted:
+                stop_reason = "refusal"
+            response = _text_response(summary, stop_reason=stop_reason)
+        else:
+            finish_reason = "length" if truncated else "stop"
+            if interrupted:
+                finish_reason = "content_filter"
+            response = _openai_events(text=summary, finish_reason=finish_reason)
         return httpx.Response(
-            200,
-            headers={"content-type": "text/event-stream"},
-            text=_text_response(
-                "A summary.", stop_reason="max_tokens" if limited else "end_turn"
-            ),
+            200, headers={"content-type": "text/event-stream"}, text=response
         )
 
-    provider = _anthropic_provider(handle)
+    if provider_name == "anthropic":
+        provider = _anthropic_provider(handle)
+        model = "claude-haiku-5-5"
+    else:
+        provider = _openai_provider(handle)
+        model = "gpt-oss-120b"
     memory = Memory(tmp_path / "memory.db")
     loop = AgenticLoop(
-        AgentConfig("", "claude-haiku-5-5", provider=provider, reasoning_effort="max"),
+        AgentConfig("", model, provider=provider, reasoning_effort="high"),
         ToolHandler(str(tmp_path), memory, base_dir=tmp_path),
     )
+    loop._messages = copy.deepcopy(original)
     try:
-        if limited:
-            loop._messages = [
-                {"role": "user", "content": "hello"},
-                {"role": "assistant", "content": "Done."},
-                {"role": "user", "content": "Continue."},
-            ]
-            original = copy.deepcopy(loop.messages)
+        if outcome in ("empty", "exhausted", "interrupted"):
             with pytest.raises(RuntimeError, match="history was not replaced"):
                 await loop._smart_compact()
             assert loop.messages == original
         else:
-            assert (
-                await loop._summarize_turn([{"role": "user", "content": "hello"}])
-                == "A summary."
-            )
-        assert requests[0]["output_config"] == {"effort": "low"}
-        assert requests[0]["max_tokens"] == 512
+            assert await loop._smart_compact() == (3, 2)
+            assert loop.messages == [
+                {
+                    "role": "system",
+                    "content": (
+                        "Prior conversation summary:\n"
+                        "Turn 1: Summary of earlier.\n"
+                        "Turn 2: Summary of details."
+                    ),
+                },
+                original[-1],
+            ]
+        assert [request["max_tokens"] for request in requests["earlier"]] == [512]
+        assert [
+            request["max_tokens"] for request in requests["details"]
+        ] == expected_budgets
+        for request in requests["earlier"] + requests["details"]:
+            if provider_name == "anthropic":
+                assert request["output_config"] == {"effort": "low"}
+            else:
+                assert request["reasoning_effort"] == "low"
     finally:
         memory.close()
         await provider._client.close()

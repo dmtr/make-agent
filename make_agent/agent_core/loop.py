@@ -30,7 +30,7 @@ from make_agent.provider.reasoning import (
 )
 
 from .constants import (
-    COMPACT_SUMMARY_MAX_TOKENS,
+    COMPACT_SUMMARY_TOKEN_BUDGETS,
     DEFAULT_MAX_RETRIES,
     DEFAULT_MAX_TOKENS,
     DEFAULT_MAX_TOOL_OUTPUT,
@@ -559,27 +559,46 @@ class AgenticLoop:
             "Focus on what was asked, what actions were taken, and any key outcomes or decisions.\n\n"
             + "\n".join(lines)
         )
-        parts: list[str] = []
-        async for chunk in self._provider.astream(
-            self._model,
-            [{"role": "user", "content": prompt}],
-            [],
-            COMPACT_SUMMARY_MAX_TOKENS,
-            use_prompt_cache=False,
-            reasoning_effort=self._compaction_effort,
-        ):
-            if isinstance(chunk, TextDelta):
-                parts.append(chunk.text)
-            elif isinstance(chunk, StreamEnd) and chunk.reason in (
-                "length",
-                "max_tokens",
+        for max_tokens in COMPACT_SUMMARY_TOKEN_BUDGETS:
+            parts: list[str] = []
+            stop_reason = None
+            async for chunk in self._provider.astream(
+                self._model,
+                [{"role": "user", "content": prompt}],
+                [],
+                max_tokens,
+                use_prompt_cache=False,
+                reasoning_effort=self._compaction_effort,
             ):
+                if isinstance(chunk, TextDelta):
+                    parts.append(chunk.text)
+                elif isinstance(chunk, StreamEnd):
+                    stop_reason = chunk.reason
+                elif isinstance(chunk, ContextExceededChunk):
+                    raise RuntimeError(
+                        "Compaction summary exceeded the context window; "
+                        "history was not replaced."
+                    )
+
+            if stop_reason in ("length", "max_tokens"):
+                continue
+            if stop_reason not in (None, "end_turn", "stop_sequence", "stop"):
                 raise RuntimeError(
-                    "Compaction summary exceeded its output-token limit; history was not replaced."
+                    f"Compaction summary stopped with reason {stop_reason!r}; "
+                    "history was not replaced."
                 )
-        res = "".join(parts).strip()
-        logger.debug("[summarize_turn] %s", res)
-        return res
+
+            summary = "".join(parts).strip()
+            if not summary:
+                raise RuntimeError(
+                    "Compaction summary was empty; history was not replaced."
+                )
+            logger.debug("[summarize_turn] %s", summary)
+            return summary
+
+        raise RuntimeError(
+            "Compaction summary exceeded its output-token limit; history was not replaced."
+        )
 
     # Sentinel prefix used to identify injected compact summaries.
     _COMPACT_SUMMARY_PREFIX = ("Prior conversation summary:", "Prior work summary:")
