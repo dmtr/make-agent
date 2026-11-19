@@ -23,6 +23,7 @@ from make_agent.provider import (
     provider_for,
     provider_name_for,
 )
+from make_agent.provider.anthropic import strip_invalidated_thinking
 from make_agent.provider.reasoning import (
     compaction_reasoning_effort,
     uses_effort_passthrough,
@@ -531,7 +532,7 @@ class AgenticLoop:
         keep = 2 if len(turns) > 2 else 1
         kept = [m for turn in turns[-keep:] for m in turn]
         old_len = len(self._messages)
-        self._messages = system + kept
+        self._messages = system + strip_invalidated_thinking(kept)
         return old_len - len(self._messages), keep
 
     async def _summarize_turn(self, msgs: list[dict]) -> str:
@@ -586,7 +587,8 @@ class AgenticLoop:
 
     async def _smart_compact(self) -> tuple[int, int]:
         """Summarize prior turns in parallel and replace them with a combined summary
-        system message. The last (current) turn is always preserved wholesale.
+        system message. Keep the current turn's text and tool exchanges,
+        dropping Anthropic thinking invalidated by the new prefix.
 
         Special case: when only one turn exists but it has accumulated tool calls,
         summarize it in-place and restart from just the user message so the agent
@@ -654,7 +656,9 @@ class AgenticLoop:
         }
 
         old_len = len(self._messages)
-        self._messages = system + [summary_msg] + current_turn
+        self._messages = (
+            system + [summary_msg] + strip_invalidated_thinking(current_turn)
+        )
         return old_len - len(self._messages), len(prior_turns)
 
     async def arun(self, user_input: str) -> str:

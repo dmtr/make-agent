@@ -70,6 +70,28 @@ def _openai_tools_to_anthropic(tools: list[dict]) -> list[dict]:
     return result
 
 
+def strip_invalidated_thinking(messages: list[dict]) -> list[dict]:
+    """Remove Anthropic thinking after a history rewrite changes its prefix."""
+    result: list[dict] = []
+    for message in messages:
+        state = message.get("_provider_state", {})
+        if message.get("role") == "assistant" and state.get("provider") == "anthropic":
+            blocks = state["data"]["content"]
+            kept_blocks = [
+                block
+                for block in blocks
+                if block["type"] not in ("thinking", "redacted_thinking")
+            ]
+            if len(kept_blocks) != len(blocks):
+                if not kept_blocks:
+                    # A thinking-only message has nothing left for the API to replay.
+                    continue
+                state = {**state, "data": {**state["data"], "content": kept_blocks}}
+                message = {**message, "_provider_state": state}
+        result.append(message)
+    return result
+
+
 def _openai_messages_to_anthropic(messages: list[dict]) -> tuple[str, list[dict]]:
     """Convert OpenAI-style messages to ``(system_text, anthropic_messages)``.
 
