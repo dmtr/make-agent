@@ -48,6 +48,18 @@ from .constants import (
 logger = logging.getLogger(__name__)
 
 
+class OutputLimitError(RuntimeError):
+    """The model reached its output limit, with any usable partial reply."""
+
+    def __init__(self, partial_content: str) -> None:
+        super().__init__(
+            "Model response was truncated at --max-tokens. "
+            "Increase --max-tokens or lower --reasoning-effort. "
+            "Tool calls from this response were discarded."
+        )
+        self.partial_content = partial_content
+
+
 @dataclass
 class _Function:
     name: str
@@ -365,13 +377,6 @@ class AgenticLoop:
                 )
                 continue
 
-            if output_limited:
-                raise RuntimeError(
-                    "Model output reached --max-tokens before completing the response. "
-                    "Increase --max-tokens or lower --reasoning-effort; no tools from "
-                    "this incomplete response were executed."
-                )
-
             content = "".join(content_parts)
             model_turns += 1
 
@@ -387,6 +392,14 @@ class AgenticLoop:
                     input_tokens=input_tokens,
                     output_tokens=output_tokens,
                 )
+
+            if output_limited:
+                partial_content = content if content.strip() else ""
+                if partial_content:
+                    self._messages.append(
+                        {"role": "assistant", "content": partial_content}
+                    )
+                raise OutputLimitError(partial_content)
 
             if tool_call_acc:
                 # Missing, empty, or whitespace-only deltas mean no arguments.

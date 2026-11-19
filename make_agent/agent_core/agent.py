@@ -47,6 +47,7 @@ from .loop import (
     AgenticLoop,
     CompactCallback,
     MessageCallback,
+    OutputLimitError,
     TokenCallback,
     ToolCallback,
     UsageCallback,
@@ -213,8 +214,9 @@ class AgentManager:
         Yields :class:`ConfirmEvent` for untrusted skills — the consumer must
         call :meth:`~ConfirmEvent.allow` or :meth:`~ConfirmEvent.deny` to
         unblock the generator.
-        After the stream is exhausted, ``after_response`` is called on each
-        middleware in order (innermost first).
+        After the stream is exhausted or the response is truncated, ``after_response``
+        is called on each middleware in order (innermost first). The caller then
+        receives :class:`OutputLimitError` if the response was truncated.
         """
         request = Request(session_id=session_id, message=message)
 
@@ -223,14 +225,19 @@ class AgentManager:
         output_tokens = 0
         model = ""
 
-        async for event in self._build_chain()(request):
-            if isinstance(event, DoneEvent):
-                content = event.content
-            elif isinstance(event, UsageEvent):
-                input_tokens += event.input_tokens
-                output_tokens += event.output_tokens
-                model = event.model
-            yield event
+        truncation: OutputLimitError | None = None
+        try:
+            async for event in self._build_chain()(request):
+                if isinstance(event, DoneEvent):
+                    content = event.content
+                elif isinstance(event, UsageEvent):
+                    input_tokens += event.input_tokens
+                    output_tokens += event.output_tokens
+                    model = event.model
+                yield event
+        except OutputLimitError as exc:
+            truncation = exc
+            content = exc.partial_content
 
         state = None
         if any(isinstance(mw, SessionMiddleware) for mw in self._middlewares):
@@ -245,6 +252,8 @@ class AgentManager:
         )
         for mw in self._middlewares:
             await mw.after_response(request, response)
+        if truncation is not None:
+            raise truncation
 
     def export_conversation(self, session_id: str) -> Path | None:
         loop = self.get_agent(session_id)

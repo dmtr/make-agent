@@ -815,17 +815,21 @@ class MakeAgentShell:
                     )
                 self._refresh()
 
-            elif isinstance(event, TurnFinished):
+            elif isinstance(event, (TurnFinished, ManagerError)):
                 stats = self._agent_manager.get_token_stats(self._session_id)
                 if stats:
                     turn.tokens = stats["total_tokens"] - self._state.total_tokens
                     self._state.total_tokens = stats["total_tokens"]
-                self._state.finish_turn(turn)
-                if (
-                    self._state.current_alert
-                    and self._state.current_alert.level == "COMPACT"
-                ):
-                    self._state.current_alert = None
+                if isinstance(event, ManagerError):
+                    self._state.add_alert("ERROR", event.message)
+                    self._state.finish_turn(turn, failed=True)
+                else:
+                    self._state.finish_turn(turn)
+                    if (
+                        self._state.current_alert
+                        and self._state.current_alert.level == "COMPACT"
+                    ):
+                        self._state.current_alert = None
                 self._refresh()
                 break
 
@@ -843,12 +847,6 @@ class MakeAgentShell:
                 # Keep the streaming status active when context is compacted during a turn
                 self._state.status = AgentStatus.STREAMING
                 self._refresh()
-
-            elif isinstance(event, ManagerError):
-                self._state.add_alert("ERROR", event.message)
-                self._state.finish_turn(turn, failed=True)
-                self._refresh()
-                break
 
             elif isinstance(event, TurnStarted):
                 self._state.status = AgentStatus.STREAMING
