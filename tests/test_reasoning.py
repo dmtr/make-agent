@@ -16,7 +16,10 @@ from make_agent.agent_core import (
     AgentConfig,
     AgenticLoop,
     AgentManager,
+    OutputLimitError,
     SessionMiddleware,
+    TokenEvent,
+    UsageEvent,
 )
 from make_agent.agent_core.export import _render_html
 from make_agent.memory import Memory
@@ -172,7 +175,7 @@ def _anthropic_events(blocks, stop_reason="end_turn"):
     )
 
 
-def _thinking_tool_response(arguments="{}", stop_reason="tool_use"):
+def _thinking_tool_response(arguments="{}", stop_reason="tool_use", text="Checking."):
     return _anthropic_events(
         [
             (
@@ -186,7 +189,7 @@ def _thinking_tool_response(arguments="{}", stop_reason="tool_use"):
             ({"type": "redacted_thinking", "data": "opaque"}, []),
             (
                 {"type": "text", "text": ""},
-                [{"type": "text_delta", "text": "Checking."}],
+                [{"type": "text_delta", "text": text}] if text else [],
             ),
             (
                 {"type": "tool_use", "id": "tc1", "name": "list_skills", "input": {}},
@@ -258,6 +261,16 @@ def _openai_events(
             "created": 0,
             "model": "gpt-oss-120b",
             "choices": [{"index": 0, "delta": {}, "finish_reason": finish_reason}],
+        }
+    )
+    chunks.append(
+        {
+            "id": "test",
+            "object": "chat.completion.chunk",
+            "created": 0,
+            "model": "gpt-oss-120b",
+            "choices": [],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 15, "total_tokens": 25},
         }
     )
     return (
@@ -527,37 +540,81 @@ async def test_tool_continuation_checkpoint_resume_and_no_thinking_leak(
 
 
 @pytest.mark.parametrize("provider_name", ["anthropic", "openai"])
-async def test_output_limit_is_failure_and_never_executes_partial_tools(
-    tmp_path, provider_name
+@pytest.mark.parametrize("partial_text", ["Partial reply.", ""])
+async def test_output_limit_preserves_text_and_usage_without_replaying_partial_tools(
+    tmp_path, provider_name, partial_text
 ):
-    response = (
-        _thinking_tool_response(arguments='{"unfinished":', stop_reason="max_tokens")
-        if provider_name == "anthropic"
-        else _openai_events(
-            tool=True, finish_reason="length", arguments='{"unfinished":'
-        )
-    )
+    requests = []
+    if provider_name == "anthropic":
+        responses = [
+            _thinking_tool_response(
+                arguments='{"unfinished":', stop_reason="max_tokens", text=partial_text
+            ),
+            _text_response(),
+        ]
+        provider_factory = _anthropic_provider
+        model = "claude-haiku-5-5"
+    else:
+        responses = [
+            _openai_events(
+                text=partial_text,
+                tool=True,
+                finish_reason="length",
+                arguments='{"unfinished":',
+            ),
+            _openai_events(reasoning=""),
+        ]
+        provider_factory = _openai_provider
+        model = "gpt-oss-120b"
 
-    def handle(_):
+    def handle(request):
+        requests.append(json.loads(request.content))
         return httpx.Response(
-            200, headers={"content-type": "text/event-stream"}, text=response
+            200,
+            headers={"content-type": "text/event-stream"},
+            text=responses[len(requests) - 1],
         )
 
-    provider = (
-        _anthropic_provider(handle)
-        if provider_name == "anthropic"
-        else _openai_provider(handle)
-    )
-    model = "claude-haiku-5-5" if provider_name == "anthropic" else "gpt-oss-120b"
+    provider = provider_factory(handle)
     memory = Memory(tmp_path / "memory.db")
     handler = ToolHandler(str(tmp_path), memory, base_dir=tmp_path)
     handler.execute = AsyncMock()
-    loop = AgenticLoop(AgentConfig("", model, provider=provider), handler)
+    config = AgentConfig("", model, provider=provider)
+    manager = AgentManager(handler, [SessionMiddleware(memory)])
+    sid = manager.create_session(config)
     try:
-        with pytest.raises(RuntimeError, match="--max-tokens"):
-            await loop.arun("hello")
+        events = []
+        with pytest.raises(
+            OutputLimitError, match="truncated at --max-tokens"
+        ) as error:
+            async for event in manager.astream_events(sid, "hello"):
+                events.append(event)
+        assert error.value.partial_content == partial_text
+        assert events == (
+            ([TokenEvent(partial_text)] if partial_text else [])
+            + [UsageEvent(model, 10, 15)]
+        )
+        assert manager.get_token_stats(sid) == {
+            "input_tokens": 10,
+            "output_tokens": 15,
+            "total_tokens": 25,
+            "models": [model],
+        }
+
+        expected_history = [{"role": "user", "content": "hello"}]
+        if partial_text:
+            expected_history.append({"role": "assistant", "content": partial_text})
+            assert partial_text in memory.search_agent("Partial")
+        assert manager.get_agent(sid).messages == expected_history
+        assert memory.load_conversation(sid)["messages"] == expected_history
+
+        restored = AgentManager(handler, [SessionMiddleware(memory)])
+        restored.create_session(config._replace(session_id=sid))
+        assert await restored.arun_agent(sid, "Continue.") == "Done."
+        assert requests[1]["messages"] == expected_history + [
+            {"role": "user", "content": "Continue."}
+        ]
         handler.execute.assert_not_awaited()
-        assert not any(message["role"] == "assistant" for message in loop.messages)
     finally:
         memory.close()
         await provider._client.close()

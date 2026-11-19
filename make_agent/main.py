@@ -13,6 +13,7 @@ from make_agent.agent_core import (
     DEFAULT_MAX_TOOL_OUTPUT,
     DEFAULT_REASONING_EFFORT,
     DEFAULT_USE_PROMPT_CACHE,
+    OutputLimitError,
 )
 from make_agent.agent_shell import run
 from make_agent.app_dirs import (
@@ -293,6 +294,10 @@ def _cmd_run(args: argparse.Namespace) -> None:
                 use_prompt_cache=args.prompt_cache,
             )
         )
+    except OutputLimitError as exc:
+        if exc.partial_content:
+            print(exc.partial_content)
+        sys.exit(f"make-agent: {exc}")
     except CustomEndpointEffortError as exc:
         sys.exit(f"make-agent: {exc}")
     except KeyboardInterrupt:
