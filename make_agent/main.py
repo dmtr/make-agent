@@ -28,6 +28,7 @@ from make_agent.provider import provider_name_for
 from make_agent.provider.reasoning import (
     CustomEndpointEffortError,
     REASONING_EFFORT_VALUES,
+    check_reasoning_config,
     model_id,
     uses_effort_passthrough,
     validate_reasoning_effort,
@@ -193,6 +194,11 @@ def _resolve_saved_effort(model: str, sessions: UserSessionManager) -> str:
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
+    try:
+        check_reasoning_config()
+    except ValueError as exc:
+        sys.exit(f"make-agent: {exc}")
+
     db_path = mode_memory_path(_SKILL_MODE)
     session_mgr = UserSessionManager(db_path)
 

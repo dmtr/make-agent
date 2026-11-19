@@ -1,0 +1,13 @@
+{
+  "anthropic/claude-haiku-5-5": {
+    "efforts": ["low", "medium", "high", "xhigh", "max"],
+    "thinking_type": "adaptive"
+  },
+  "anthropic/claude-opus-5-5": {
+    "efforts": ["low", "medium", "high", "xhigh", "max"],
+    "thinking_type": "adaptive"
+  },
+  "openai/gpt-oss-120b": {
+    "efforts": ["low", "medium", "high"]
+  }
+}

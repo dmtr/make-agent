@@ -48,12 +48,31 @@ charge. It does **not** mean high effort or no thinking. Explicit effort names
 are sent unchanged; unsupported levels fail before the request instead of being
 silently mapped to another level.
 
-The initial explicitly supported models are:
+The [bundled reasoning.json](make_agent/provider/reasoning.json) defines these models.
 
 | Model | Explicit native effort levels |
 |---|---|
 | `claude-haiku-5-5` (optionally `anthropic/` prefixed) | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-opus-5-5` (optionally `anthropic/` prefixed) | `low`, `medium`, `high`, `xhigh`, `max` |
 | `gpt-oss-120b` (optionally `openai/` prefixed) | `low`, `medium`, `high` |
+
+Add or replace model entries in
+`~/.make-agent/<project-slug>/makefile/reasoning.json`, then restart the agent.
+Each key is a provider-prefixed model ID. List the supported native efforts
+from lowest to highest, since compaction uses the first entry. Anthropic entries
+may specify `"thinking_type": "adaptive"` to send that thinking configuration.
+
+```json
+{
+  "anthropic/claude-opus-5-5": {
+    "efforts": ["low", "medium", "high", "xhigh", "max"],
+    "thinking_type": "adaptive"
+  }
+}
+```
+
+Model capability references include [Anthropic's effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort)
+and the [GPT-OSS 120B model card](https://huggingface.co/openai/gpt-oss-120b).
 
 Other models can run with `auto`. To try an explicit effort with an unregistered
 model, use the `anthropic/` or `openai/` model prefix and set the corresponding
@@ -106,6 +125,7 @@ All per-project data lives under `~/.make-agent/`:
     ├── makefile/
     │   ├── SYSTEM.md        # default system prompt (copied from template on first run)
     │   ├── skills/          # skill directories
+    │   ├── reasoning.json   # optional reasoning capability overrides
     │   └── memory.db        # conversation history
     └── logs/
         └── make-agent.log

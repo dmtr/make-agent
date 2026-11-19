@@ -63,6 +63,11 @@ def mode_memory_path(mode: str, cwd: str | None = None) -> Path:
     return mode_dir(mode, cwd) / "memory.db"
 
 
+def reasoning_config_path() -> Path:
+    """Locate the optional project reasoning config without creating directories."""
+    return _APP_HOME / project_slug() / "makefile" / "reasoning.json"
+
+
 def ensure_mode_system_prompt(mode: str, cwd: str | None = None) -> None:
     """Copy the bundled SYSTEM.md template into the mode dir if it does not exist yet."""
     dest = mode_dir(mode, cwd) / "SYSTEM.md"

@@ -98,6 +98,35 @@ def test_compaction_has_independent_lowest_native_effort():
     )
 
 
+def test_project_reasoning_config_adds_and_replaces_model_entries(
+    monkeypatch, tmp_path
+):
+    path = tmp_path / "reasoning.json"
+    path.write_text(
+        json.dumps(
+            {
+                "anthropic/claude-local": {"efforts": ["medium", "high"]},
+                "openai/gpt-oss-120b": {"efforts": ["high"]},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        "make_agent.provider.reasoning.reasoning_config_path", lambda: path
+    )
+
+    assert reasoning_kwargs("anthropic/claude-local", "anthropic", "high") == {
+        "output_config": {"effort": "high"}
+    }
+    assert compaction_reasoning_effort("claude-local", "anthropic") == "medium"
+    with pytest.raises(ValueError, match="Supported choices: auto, high"):
+        reasoning_kwargs("gpt-oss-120b", "openai", "low")
+    assert reasoning_kwargs("anthropic/claude-opus-5-5", "anthropic", "low") == {
+        "output_config": {"effort": "low"},
+        "thinking": {"type": "adaptive"},
+    }
+
+
 def test_explicit_provider_prefix_wins_over_model_name():
     assert provider_name_for("anthropic/gpt-alias") == "anthropic"
     assert provider_name_for("openai/claude-alias") == "openai"

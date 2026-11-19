@@ -6,9 +6,15 @@ for OpenAI's complete set of effort levels. No level is approximated or mapped.
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass
+from functools import cache
+from importlib.resources import files
+from pathlib import Path
 from urllib.parse import urlsplit
+
+from make_agent.app_dirs import reasoning_config_path
 
 DEFAULT_REASONING_EFFORT = "auto"
 REASONING_EFFORT_VALUES = (
@@ -44,15 +50,74 @@ class ReasoningCapabilities:
     thinking_type: str | None = None
 
 
-# Sources:
-# https://platform.claude.com/docs/en/build-with-claude/effort
-# https://huggingface.co/openai/gpt-oss-120b (low / medium / high)
-REASONING_CAPABILITIES = {
-    ("anthropic", "claude-haiku-5-5"): ReasoningCapabilities(
-        ("low", "medium", "high", "xhigh", "max"), thinking_type="adaptive"
-    ),
-    ("openai", "gpt-oss-120b"): ReasoningCapabilities(("low", "medium", "high")),
-}
+def _parse_capabilities(
+    content: str, source: str
+) -> dict[tuple[str, str], ReasoningCapabilities]:
+    try:
+        entries = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid reasoning config {source}: {exc}") from exc
+    if not isinstance(entries, dict):
+        raise ValueError(f"Invalid reasoning config {source}: expected a JSON object")
+
+    registry = {}
+    for key, entry in entries.items():
+        provider, _, model = key.partition("/")
+        prefix = f"Invalid reasoning config {source}, entry {key!r}"
+        if provider not in DEFAULT_ENDPOINT_HOSTS or not model.strip():
+            raise ValueError(f"{prefix}: expected a provider/model key")
+        if not isinstance(entry, dict) or entry.keys() - {"efforts", "thinking_type"}:
+            raise ValueError(
+                f"{prefix}: expected an object with efforts and optional thinking_type"
+            )
+        efforts = entry.get("efforts")
+        if (
+            not isinstance(efforts, list)
+            or not efforts
+            or any(effort not in REASONING_EFFORT_VALUES[1:] for effort in efforts)
+            or len(set(efforts)) != len(efforts)
+        ):
+            raise ValueError(
+                f"{prefix}: efforts must list distinct native effort levels"
+            )
+        thinking_type = entry.get("thinking_type")
+        if thinking_type is not None and (
+            provider != "anthropic" or thinking_type != "adaptive"
+        ):
+            raise ValueError(
+                f"{prefix}: thinking_type can only be adaptive for Anthropic"
+            )
+        registry[provider, model] = ReasoningCapabilities(tuple(efforts), thinking_type)
+    return registry
+
+
+REASONING_CAPABILITIES = _parse_capabilities(
+    files("make_agent.provider").joinpath("reasoning.json").read_text(encoding="utf-8"),
+    "bundled reasoning.json",
+)
+
+
+@cache
+def _project_capabilities(path: Path) -> dict[tuple[str, str], ReasoningCapabilities]:
+    try:
+        content = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Could not read reasoning config {path}: {exc}") from exc
+    return _parse_capabilities(content, str(path))
+
+
+def check_reasoning_config() -> None:
+    """Load the project config before opening a CLI session."""
+    _project_capabilities(reasoning_config_path())
+
+
+def _capabilities(model: str, provider: str) -> ReasoningCapabilities | None:
+    key = provider, model_id(model, provider)
+    return _project_capabilities(reasoning_config_path()).get(
+        key, REASONING_CAPABILITIES.get(key)
+    )
 
 
 def model_id(model: str, provider: str) -> str:
@@ -66,7 +131,7 @@ def uses_effort_passthrough(
     """Allow unknown models only with explicit routing to a custom endpoint."""
     if (
         not model.startswith(f"{provider}/")
-        or (provider, model_id(model, provider)) in REASONING_CAPABILITIES
+        or _capabilities(model, provider) is not None
     ):
         return False
     if base_url is None:
@@ -89,13 +154,14 @@ def validate_reasoning_effort(
     """Return the native effort, or ``auto`` for omitted/legacy-empty values."""
     if effort in ("", DEFAULT_REASONING_EFFORT):
         return DEFAULT_REASONING_EFFORT
-    capabilities = REASONING_CAPABILITIES.get((provider, model_id(model, provider)))
+    capabilities = _capabilities(model, provider)
     if capabilities is None:
         if passthrough and effort in REASONING_EFFORT_VALUES:
             return effort
         raise ValueError(
             f"Reasoning capabilities unknown for model {model!r} ({provider}); "
-            "use --reasoning-effort auto or add documented model capabilities."
+            f"use --reasoning-effort auto or add {provider}/{model_id(model, provider)} "
+            f"to {reasoning_config_path()}."
         )
     if effort not in capabilities.efforts:
         choices = ", ".join((DEFAULT_REASONING_EFFORT, *capabilities.efforts))
@@ -115,7 +181,7 @@ def reasoning_kwargs(
         return {}
     if provider == "openai":
         return {"reasoning_effort": effort}
-    capabilities = REASONING_CAPABILITIES.get((provider, model_id(model, provider)))
+    capabilities = _capabilities(model, provider)
     kwargs = {"output_config": {"effort": effort}}
     if capabilities and capabilities.thinking_type:
         kwargs["thinking"] = {"type": capabilities.thinking_type}
@@ -128,5 +194,5 @@ def compaction_reasoning_effort(model: str, provider: str) -> str:
     Unknown models keep their defaults; inventing a level would violate strict
     validation. Compaction still has its own fixed output-token allowance.
     """
-    capabilities = REASONING_CAPABILITIES.get((provider, model_id(model, provider)))
+    capabilities = _capabilities(model, provider)
     return capabilities.efforts[0] if capabilities else DEFAULT_REASONING_EFFORT

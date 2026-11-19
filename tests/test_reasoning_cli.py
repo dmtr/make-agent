@@ -196,3 +196,23 @@ def test_cli_custom_endpoint_effort(
         assert sessions.get_last_session_params()["reasoning_effort_explicit"] is False
     finally:
         sessions.close()
+
+
+def test_cli_reports_invalid_reasoning_config(monkeypatch, tmp_path):
+    path = tmp_path / "reasoning.json"
+    path.write_text(
+        '{"anthropic/claude-local": {"efforts": ["auto"]}}', encoding="utf-8"
+    )
+    monkeypatch.setattr(
+        "make_agent.provider.reasoning.reasoning_config_path", lambda: path
+    )
+    monkeypatch.setattr(
+        sys, "argv", ["make_agent", "--model", "anthropic/claude-local"]
+    )
+    with (
+        patch.object(cli, "_init_logging"),
+        patch.object(cli, "mode_memory_path") as memory_path,
+        pytest.raises(SystemExit, match="reasoning.json.*efforts must list distinct"),
+    ):
+        cli.main()
+    memory_path.assert_not_called()
