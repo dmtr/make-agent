@@ -12,46 +12,63 @@ from typing import Any
 from make_agent.parser import parse, parse_file
 
 _VALID_SKILL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
-_VALID_MAKE_VAR_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_FORBIDDEN_MAKE_OPTIONS = frozenset(
+VALID_MAKE_VAR_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+VALID_MAKE_TARGET_RE = re.compile(r"[A-Za-z0-9_./][A-Za-z0-9_./+@-]*")
+INHERITED_MAKE_CONTROLS = frozenset(
     {
-        "-f",
-        "--file",
-        "--makefile",
-        "-C",
-        "--directory",
-        "-I",
-        "--include-dir",
-        "--eval",
+        "GNUMAKEFLAGS",
+        "MAKEFILES",
+        "MAKEFLAGS",
+        "MAKELEVEL",
+        "MAKEOVERRIDES",
+        "MAKE_RESTARTS",
+        "MFLAGS",
     }
 )
-
-
-def _is_valid_make_var_name(name: str) -> bool:
-    return bool(_VALID_MAKE_VAR_NAME_RE.fullmatch(name))
+RESERVED_MAKE_VARIABLES = INHERITED_MAKE_CONTROLS | {
+    "BASH_ENV",
+    "BASHOPTS",
+    "CDPATH",
+    "COMSPEC",
+    "CURDIR",
+    "ENV",
+    "GCONV_PATH",
+    "IFS",
+    "MAKE",
+    "MAKECMDGOALS",
+    "MAKEFILE_LIST",
+    "MAKESHELL",
+    "MAKE_COMMAND",
+    "MAKE_HOST",
+    "MAKE_TMPDIR",
+    "MAKE_VERSION",
+    "PATH",
+    "PATHEXT",
+    "SHELL",
+    "SHELLOPTS",
+    "VPATH",
+}
+RESERVED_MAKE_VARIABLE_PREFIXES = ("BASH_FUNC_", "DYLD_", "LD_", "_RLD_")
 
 
 def _valid_skill_name(name: str) -> bool:
     return bool(_VALID_SKILL_NAME_RE.fullmatch(name))
 
 
-def _find_forbidden_make_option(tokens: list[str]) -> str | None:
-    """Return the first blocked make option found in *tokens*, if any."""
-    for token in tokens:
-        if token in _FORBIDDEN_MAKE_OPTIONS:
-            return token
-        if token.startswith("--file=") or token.startswith("--makefile="):
-            return token
-        if token.startswith("--directory=") or token.startswith("--include-dir="):
-            return token
-        if token.startswith("--eval="):
-            return token
-        if token.startswith("-f") and token != "-f":
-            return token
-        if token.startswith("-C") and token != "-C":
-            return token
-        if token.startswith("-I") and token != "-I":
-            return token
+def _make_variable_error(name: str, value: str) -> str | None:
+    if not VALID_MAKE_VAR_NAME_RE.fullmatch(name):
+        return f"Error: {name!r} is not a valid make variable name"
+    if name in RESERVED_MAKE_VARIABLES or name.startswith(
+        RESERVED_MAKE_VARIABLE_PREFIXES
+    ):
+        return f"Error: make variable {name!r} is reserved"
+    if name in os.environ:
+        return f"Error: parameter {name!r} shadows the system environment variable {name!r}"
+    if any(char in value for char in ("$", "\0", "\n", "\r")):
+        return (
+            f"Error: make variable {name!r} requires a single-line literal value "
+            "without dollar signs or NUL bytes"
+        )
     return None
 
 
@@ -178,10 +195,9 @@ async def execute_skill(
 ) -> str:
     """Run a make command against a skill's skill.mk.
 
-    *command* is a shell-style string such as ``make``, ``make target``, or
-    ``VAR=val make target``.  Leading ``KEY=VAL`` tokens (before ``make``) are
-    injected as environment variables; tokens after ``make`` are passed as make
-    arguments (targets and/or make-style variable assignments).
+    *command* accepts targets and literal ``KEY=VALUE`` assignments with an
+    optional ``make`` keyword. Leading assignments are environment variables.
+    Assignments after the keyword or a target are Make command-line variables.
     """
 
     if not _valid_skill_name(name):
@@ -202,33 +218,34 @@ async def execute_skill(
 
     env_vars: dict[str, str] = {}
     idx = 0
-    while (
-        idx < len(tokens) and "=" in tokens[idx] and not tokens[idx].startswith("make")
-    ):
-        token = tokens[idx]
-        k, _, v = token.partition("=")
-        if not _is_valid_make_var_name(k):
-            return f"Error: {k!r} is not a valid make variable name"
-        if k in os.environ:
-            return (
-                f"Error: parameter {k!r} shadows the system environment variable {k!r}"
-            )
-        env_vars[k] = v
+    while idx < len(tokens) and "=" in tokens[idx] and not tokens[idx].startswith("-"):
+        name_arg, _, value = tokens[idx].partition("=")
+        if error := _make_variable_error(name_arg, value):
+            return error
+        env_vars[name_arg] = value
         idx += 1
 
     if idx < len(tokens) and tokens[idx] == "make":
         idx += 1
 
     make_args = tokens[idx:]
-    if forbidden := _find_forbidden_make_option(make_args):
-        return (
-            f"Error: make option {forbidden!r} is not allowed in execute_skill. "
-            "Blocked options: -f/--file/--makefile, -C/--directory, "
-            "-I/--include-dir, --eval."
-        )
+    for arg in make_args:
+        if arg.startswith("-"):
+            return "Error: make options are not allowed in execute_skill"
+        key, separator, value = arg.partition("=")
+        if separator:
+            if error := _make_variable_error(key, value):
+                return error
+        elif not VALID_MAKE_TARGET_RE.fullmatch(arg):
+            return f"Error: {arg!r} is not a valid make target"
 
-    env = {**os.environ, **env_vars}
-    cmd = ["make", "--no-print-directory", "-f", str(mk), *make_args]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in INHERITED_MAKE_CONTROLS
+    }
+    env.update(env_vars)
+    cmd = ["make", "--no-print-directory", "-f", str(mk), "--", *make_args]
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -367,7 +384,10 @@ SKILL_SCHEMAS: list[dict[str, Any]] = [
                         "type": "string",
                         "description": (
                             "The make command to run, e.g. 'make', 'make target', or 'VAR=val make target'. "
-                            "Leading KEY=VAL tokens are passed as environment variables."
+                            "Leading KEY=VALUE assignments set environment variables. "
+                            "After 'make', provide targets and KEY=VALUE assignments. "
+                            "Use single-line literal values without dollar signs. "
+                            "Make options and reserved variables are rejected."
                         ),
                     },
                 },

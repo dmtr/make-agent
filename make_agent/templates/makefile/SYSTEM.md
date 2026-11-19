@@ -24,6 +24,8 @@ Use the built-in skill tools to discover and run them.
 - `name`    — skill name (directory name)
 - `command` — a shell-style string such as `make`, `make target`, or `VAR=val make target`
 
+Pass target names and simple `KEY=VALUE` assignments. Use single-line literal values without dollar signs. Make options and reserved variables are rejected.
+
 Examples:
 - `execute_skill("file-explorer", "make")` — run the default target
 - `execute_skill("file-explorer", "make list-files")` — run a named target
