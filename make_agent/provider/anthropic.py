@@ -277,9 +277,13 @@ class AnthropicProvider:
                     yield UsageDelta(
                         input_tokens=0, output_tokens=event.usage.output_tokens
                     )
-                    if event.delta.stop_reason:
-                        yield StreamEnd(reason=event.delta.stop_reason)
-                        if event.delta.stop_reason == "max_tokens":
+                    stop_reason = event.delta.stop_reason
+                    if stop_reason == "model_context_window_exceeded":
+                        yield ContextExceededChunk()
+                        return
+                    if stop_reason:
+                        yield StreamEnd(reason=stop_reason)
+                        if stop_reason == "max_tokens":
                             return
             for index, arguments in tool_json.items():
                 # Empty deltas are valid for no-argument tools. Keep the input
