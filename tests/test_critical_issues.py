@@ -1,13 +1,10 @@
 """Regression tests for three critical issues found in code review.
 
-Each test describes the *correct* behaviour and is marked ``xfail(strict=True)``
-while the bug exists. When a bug is fixed the test starts passing, strict xfail
-turns that into a failure, and the marker must be removed — so fixes are
-explicitly acknowledged.
+Tests for the remaining target-level trust issue use strict xfail.
 
 1. Skill trust must be bound to Makefile contents. Target-level trust
    entries (``skill.target``) still do not match Makefile invocations.
-2. execute_skill / builtin tool failures are reported with ``is_error=False``.
+2. execute_skill / builtin tool failures must report ``is_error=True``.
 3. execute_skill validates inputs before starting Make.
 """
 
@@ -34,7 +31,6 @@ from make_agent.tool_handler.handler import ToolHandler
 from make_agent.tool_handler.runner import get_tool_result
 
 TARGET_TRUST = pytest.mark.xfail(strict=True, reason="Makefile target-level trust")
-BUG2 = pytest.mark.xfail(strict=True, reason="Issue 2: is_error lost")
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
@@ -270,19 +266,23 @@ async def test_target_level_trust_does_not_cover_other_targets(tmp_path):
 # ── Issue 2: failures reported as success ──────────────────────────────────────
 
 
-@BUG2
 async def test_failing_skill_reports_is_error(tmp_path):
     handler = _real_handler(tmp_path, frozenset())
-    _make_skill(tmp_path / "skills", "boom", "fail:\n\t@exit 3\n")
+    _make_skill(
+        tmp_path / "skills",
+        "boom",
+        "fail:\n\t@echo partial output; echo recipe failed >&2; exit 3\n",
+    )
 
     result = await handler.execute(
         "execute_skill", {"name": "boom", "command": "make fail"}
     )
 
     assert result.is_error, f"non-zero make exit reported as success: {result}"
+    assert "partial output" in result.output
+    assert "recipe failed" in result.output
 
 
-@BUG2
 async def test_missing_target_reports_is_error(tmp_path):
     handler = _real_handler(tmp_path, frozenset())
     _make_skill(tmp_path / "skills", "s", "ok:\n\t@echo hi\n")
@@ -292,32 +292,39 @@ async def test_missing_target_reports_is_error(tmp_path):
     )
 
     assert result.is_error
+    assert "no-such-target" in result.output
 
 
-@BUG2
-async def test_unknown_skill_reports_is_error(tmp_path):
+@pytest.mark.parametrize("tool", ["execute_skill", "read_skill", "validate_skill"])
+async def test_unknown_skill_reports_is_error(tmp_path, tool):
     handler = _real_handler(tmp_path, frozenset())
+    arguments = {"name": "missing"}
+    if tool == "execute_skill":
+        arguments["command"] = "make"
 
-    result = await handler.execute(
-        "execute_skill", {"name": "missing", "command": "make"}
-    )
+    result = await handler.execute(tool, arguments)
 
     assert result.is_error
+    assert "Skill 'missing' not found" in result.output
 
 
-@BUG2
-async def test_write_file_path_escape_reports_is_error(tmp_path):
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("write_file", {"content": "x"}),
+        ("edit_file", {"old_text": "x", "new_text": "y"}),
+    ],
+)
+async def test_file_path_escape_reports_is_error(tmp_path, tool, arguments):
     handler = _real_handler(tmp_path, frozenset())
 
-    result = await handler.execute(
-        "write_file", {"path": "../outside.txt", "content": "x"}
-    )
+    result = await handler.execute(tool, {"path": "../outside.txt", **arguments})
 
     assert result.is_error
+    assert "escapes the working directory" in result.output
     assert not (tmp_path.parent / "outside.txt").exists()
 
 
-@BUG2
 async def test_create_skill_invalid_reports_is_error(tmp_path):
     handler = _real_handler(tmp_path, frozenset())
 
@@ -326,17 +333,46 @@ async def test_create_skill_invalid_reports_is_error(tmp_path):
     )
 
     assert result.is_error
+    assert "define DESCRIPTION" in result.output
 
 
-async def test_successful_skill_is_not_error(tmp_path):
-    """Guard for the fix: success must stay is_error=False."""
+async def test_validate_skill_invalid_reports_is_error(tmp_path):
     handler = _real_handler(tmp_path, frozenset())
-    _make_skill(tmp_path / "skills", "s", "ok:\n\t@echo hi\n")
+    skill_dir = tmp_path / "skills" / "bad"
+    skill_dir.mkdir()
+    (skill_dir / "skill.mk").write_text("all:\n\t@echo no description\n")
+
+    result = await handler.execute("validate_skill", {"name": "bad"})
+
+    assert result.is_error
+    assert "define DESCRIPTION" in result.output
+
+
+async def test_successful_skill_with_stderr_is_not_error(tmp_path):
+    handler = _real_handler(tmp_path, frozenset())
+    _make_skill(
+        tmp_path / "skills",
+        "s",
+        "ok:\n\t@echo 'Error: example text'; echo recipe warning >&2\n",
+    )
 
     result = await handler.execute("execute_skill", {"name": "s", "command": "make ok"})
 
     assert not result.is_error
-    assert "hi" in result.output
+    assert result.output == "Error: example text\nrecipe warning"
+
+
+async def test_truncating_builtin_failure_preserves_status(tmp_path):
+    handler = _real_handler(tmp_path, frozenset())
+
+    result = await handler.execute(
+        "read_skill", {"name": "missing-" + "x" * 100}, max_output=60
+    )
+
+    assert result.is_error
+    assert len(result.output) == 60
+    assert result.output.startswith("Skill 'missing-")
+    assert "omitted_chars" in result.output
 
 
 # ── Issue 3: Make invocation validation ───────────────────────────────────────

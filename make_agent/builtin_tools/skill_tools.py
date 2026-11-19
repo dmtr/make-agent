@@ -10,9 +10,14 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from make_agent.builtin_tools import ToolFailure
 from make_agent.parser import parse, parse_file
 
 _VALID_SKILL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+INVALID_SKILL_NAME = (
+    "Error: invalid skill name {name!r}. Use letters, numbers, hyphens, underscores, "
+    "and dots only."
+)
 VALID_MAKE_VAR_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 VALID_MAKE_TARGET_RE = re.compile(r"[A-Za-z0-9_./][A-Za-z0-9_./+@-]*")
 INHERITED_MAKE_CONTROLS = frozenset(
@@ -56,17 +61,19 @@ def _valid_skill_name(name: str) -> bool:
     return bool(_VALID_SKILL_NAME_RE.fullmatch(name))
 
 
-def _make_variable_error(name: str, value: str) -> str | None:
+def _make_variable_error(name: str, value: str) -> ToolFailure | None:
     if not VALID_MAKE_VAR_NAME_RE.fullmatch(name):
-        return f"Error: {name!r} is not a valid make variable name"
+        return ToolFailure(f"Error: {name!r} is not a valid make variable name")
     if name in RESERVED_MAKE_VARIABLES or name.startswith(
         RESERVED_MAKE_VARIABLE_PREFIXES
     ):
-        return f"Error: make variable {name!r} is reserved"
+        return ToolFailure(f"Error: make variable {name!r} is reserved")
     if name in os.environ:
-        return f"Error: parameter {name!r} shadows the system environment variable {name!r}"
+        return ToolFailure(
+            f"Error: parameter {name!r} shadows the system environment variable {name!r}"
+        )
     if any(char in value for char in ("$", "\0", "\n", "\r")):
-        return (
+        return ToolFailure(
             f"Error: make variable {name!r} requires a single-line literal value "
             "without dollar signs or NUL bytes"
         )
@@ -79,49 +86,61 @@ def _resolve_safe_skill_path(
     filename: str,
     *,
     create_dirs: bool = False,
-) -> tuple[Path, Path] | str:
+) -> tuple[Path, Path] | ToolFailure:
     """Return ``(skill_dir, file_path)`` while enforcing symlink and containment rules."""
     skills_root = Path(skills_dir)
     if skills_root.exists():
         if skills_root.is_symlink():
-            return f"Error: refusing to use symlinked skills directory: {skills_root}"
+            return ToolFailure(
+                f"Error: refusing to use symlinked skills directory: {skills_root}"
+            )
         if not skills_root.is_dir():
-            return f"Error: skills directory is not a directory: {skills_root}"
+            return ToolFailure(
+                f"Error: skills directory is not a directory: {skills_root}"
+            )
     if create_dirs:
         try:
             skills_root.mkdir(parents=True, exist_ok=True)
         except OSError as e:
-            return f"Error: could not create skills directory: {e}"
+            return ToolFailure(f"Error: could not create skills directory: {e}")
         if skills_root.is_symlink():
-            return f"Error: refusing to use symlinked skills directory: {skills_root}"
+            return ToolFailure(
+                f"Error: refusing to use symlinked skills directory: {skills_root}"
+            )
 
     skill_dir = skills_root / name
     if skill_dir.exists():
         if skill_dir.is_symlink():
-            return f"Error: refusing to use symlinked skill directory: {skill_dir}"
+            return ToolFailure(
+                f"Error: refusing to use symlinked skill directory: {skill_dir}"
+            )
         if not skill_dir.is_dir():
-            return f"Error: skill path is not a directory: {skill_dir}"
+            return ToolFailure(f"Error: skill path is not a directory: {skill_dir}")
     if create_dirs:
         try:
             skill_dir.mkdir(parents=True, exist_ok=True)
         except OSError as e:
-            return f"Error: could not create skill directory: {e}"
+            return ToolFailure(f"Error: could not create skill directory: {e}")
         if skill_dir.is_symlink():
-            return f"Error: refusing to use symlinked skill directory: {skill_dir}"
+            return ToolFailure(
+                f"Error: refusing to use symlinked skill directory: {skill_dir}"
+            )
 
     file_path = skill_dir / filename
     if file_path.exists() and file_path.is_symlink():
-        return f"Error: refusing to use symlinked path: {file_path}"
+        return ToolFailure(f"Error: refusing to use symlinked path: {file_path}")
 
     try:
         resolved_root = skills_root.resolve(strict=False)
         resolved_skill = skill_dir.resolve(strict=False)
     except OSError as e:
-        return f"Error: could not resolve skill path: {e}"
+        return ToolFailure(f"Error: could not resolve skill path: {e}")
     try:
         resolved_skill.relative_to(resolved_root)
     except ValueError:
-        return f"Error: skill path escapes the skills directory: {skill_dir}"
+        return ToolFailure(
+            f"Error: skill path escapes the skills directory: {skill_dir}"
+        )
 
     return skill_dir, file_path
 
@@ -173,19 +192,19 @@ def list_skills(skills_dir: str, enabled_skills: frozenset[str] | None = None) -
 def read_skill(name: str, skills_dir: str) -> str:
     """Read a skill's full definition by returning the raw skill.mk content."""
     if not _valid_skill_name(name):
-        return f"Error: invalid skill name {name!r}. Use letters, numbers, hyphens, underscores, and dots only."
+        return ToolFailure(INVALID_SKILL_NAME.format(name=name))
     safe_paths = _resolve_safe_skill_path(skills_dir, name, "skill.mk")
-    if isinstance(safe_paths, str):
+    if isinstance(safe_paths, ToolFailure):
         return safe_paths
     skill_dir, mk = safe_paths
     if not skill_dir.exists():
-        return f"Skill '{name}' not found in {skills_dir}"
+        return ToolFailure(f"Skill '{name}' not found in {skills_dir}")
     if not mk.exists():
-        return f"Skill '{name}' is missing skill.mk"
+        return ToolFailure(f"Skill '{name}' is missing skill.mk")
     try:
         return mk.read_text(encoding="utf-8")
     except OSError as e:
-        return f"Error: could not read skill.mk: {e}"
+        return ToolFailure(f"Error: could not read skill.mk: {e}")
 
 
 def skill_fingerprint(name: str, skills_dir: str) -> bytes | None:
@@ -194,7 +213,7 @@ def skill_fingerprint(name: str, skills_dir: str) -> bytes | None:
         return None
     try:
         safe_paths = _resolve_safe_skill_path(skills_dir, name, "skill.mk")
-        if isinstance(safe_paths, str):
+        if isinstance(safe_paths, ToolFailure):
             return None
         _, mk = safe_paths
         if not mk.is_file():
@@ -219,20 +238,20 @@ async def execute_skill(
     """
 
     if not _valid_skill_name(name):
-        return f"Error: invalid skill name {name!r}. Use letters, numbers, hyphens, underscores, and dots only."
+        return ToolFailure(INVALID_SKILL_NAME.format(name=name))
     safe_paths = _resolve_safe_skill_path(skills_dir, name, "skill.mk")
-    if isinstance(safe_paths, str):
+    if isinstance(safe_paths, ToolFailure):
         return safe_paths
     skill_dir, mk = safe_paths
     if not skill_dir.exists() or not mk.exists():
-        return f"Skill '{name}' not found in {skills_dir}"
+        return ToolFailure(f"Skill '{name}' not found in {skills_dir}")
 
     try:
         tokens = shlex.split(command)
     except ValueError as e:
-        return f"Error: could not parse command {command!r}: {e}"
+        return ToolFailure(f"Error: could not parse command {command!r}: {e}")
     if not tokens:
-        return "Error: command is empty"
+        return ToolFailure("Error: command is empty")
 
     env_vars: dict[str, str] = {}
     idx = 0
@@ -249,13 +268,13 @@ async def execute_skill(
     make_args = tokens[idx:]
     for arg in make_args:
         if arg.startswith("-"):
-            return "Error: make options are not allowed in execute_skill"
+            return ToolFailure("Error: make options are not allowed in execute_skill")
         key, separator, value = arg.partition("=")
         if separator:
             if error := _make_variable_error(key, value):
                 return error
         elif not VALID_MAKE_TARGET_RE.fullmatch(arg):
-            return f"Error: {arg!r} is not a valid make target"
+            return ToolFailure(f"Error: {arg!r} is not a valid make target")
 
     env = {
         key: value
@@ -273,14 +292,14 @@ async def execute_skill(
             stdin=asyncio.subprocess.DEVNULL,
         )
     except OSError as e:
-        return f"Error: failed to run make: {e}"
+        return ToolFailure(f"Error: failed to run make: {e}")
 
     try:
         stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
     except asyncio.TimeoutError:
         proc.kill()
         await proc.wait()
-        return f"Error: execute_skill '{name}' exceeded {timeout}s timeout"
+        return ToolFailure(f"Error: execute_skill '{name}' exceeded {timeout}s timeout")
     except asyncio.CancelledError:
         proc.kill()
         await proc.wait()
@@ -290,7 +309,8 @@ async def execute_skill(
     stderr = stderr_b.decode(errors="replace")
     from make_agent.tool_handler.runner import get_tool_result  # avoids circular import
 
-    return get_tool_result(stdout, stderr, proc.returncode).output
+    result = get_tool_result(stdout, stderr, proc.returncode)
+    return ToolFailure(result.output) if result.is_error else result.output
 
 
 def _write_no_symlink(path: Path, content: str) -> None:
@@ -310,27 +330,29 @@ def create_skill(
     *mk_content* must contain a ``define DESCRIPTION … endef`` block.
     """
     if not _valid_skill_name(name):
-        return f"Error: invalid skill name {name!r}. Use letters, numbers, hyphens, underscores, and dots only."
+        return ToolFailure(INVALID_SKILL_NAME.format(name=name))
 
     try:
         parsed_mk = parse(mk_content)
     except Exception as e:
-        return f"Error: could not parse skill.mk: {e}"
+        return ToolFailure(f"Error: could not parse skill.mk: {e}")
 
     if not parsed_mk.description:
-        return "Error: skill.mk must contain a 'define DESCRIPTION … endef' block"
+        return ToolFailure(
+            "Error: skill.mk must contain a 'define DESCRIPTION … endef' block"
+        )
 
     safe_paths = _resolve_safe_skill_path(
         skills_dir, name, "skill.mk", create_dirs=True
     )
-    if isinstance(safe_paths, str):
+    if isinstance(safe_paths, ToolFailure):
         return safe_paths
     skill_dir, mk = safe_paths
 
     try:
         _write_no_symlink(mk, mk_content)
     except (OSError, ValueError) as e:
-        return f"Error: could not write skill.mk: {e}"
+        return ToolFailure(f"Error: could not write skill.mk: {e}")
 
     return f"Created skill '{name}' at {skill_dir}"
 
@@ -338,21 +360,23 @@ def create_skill(
 def validate_skill(name: str, skills_dir: str) -> str:
     """Validate a skill: checks skill.mk exists, parses cleanly, and has a DESCRIPTION block."""
     if not _valid_skill_name(name):
-        return f"Error: invalid skill name {name!r}. Use letters, numbers, hyphens, underscores, and dots only."
+        return ToolFailure(INVALID_SKILL_NAME.format(name=name))
     safe_paths = _resolve_safe_skill_path(skills_dir, name, "skill.mk")
-    if isinstance(safe_paths, str):
+    if isinstance(safe_paths, ToolFailure):
         return safe_paths
     skill_dir, mk = safe_paths
     if not skill_dir.exists():
-        return f"Skill '{name}' not found in {skills_dir}"
+        return ToolFailure(f"Skill '{name}' not found in {skills_dir}")
     if not mk.exists():
-        return f"Skill '{name}' is missing skill.mk"
+        return ToolFailure(f"Skill '{name}' is missing skill.mk")
     try:
         mf = parse_file(mk)
     except OSError as e:
-        return f"Error: could not read {mk}: {e}"
+        return ToolFailure(f"Error: could not read {mk}: {e}")
     if not mf.description:
-        return "Validation error: skill.mk must contain a 'define DESCRIPTION … endef' block"
+        return ToolFailure(
+            "Validation error: skill.mk must contain a 'define DESCRIPTION … endef' block"
+        )
     return f"OK — {skill_dir}"
 
 

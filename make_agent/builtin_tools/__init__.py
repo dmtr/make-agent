@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+
+class ToolFailure(str):
+    """Mark a tool's output as a failure while retaining its string interface."""
+
+
 _BUILTIN_TOOL_NAMES: frozenset[str] = frozenset(
     {
         "list_skills",

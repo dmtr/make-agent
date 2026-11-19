@@ -5,18 +5,22 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from make_agent.builtin_tools import ToolFailure
 
-def _resolve_safe(path: str, base_dir: Path) -> Path | str:
+
+def _resolve_safe(path: str, base_dir: Path) -> Path | ToolFailure:
     """Resolve *path* relative to *base_dir*, rejecting directory traversal.
 
-    Returns the resolved :class:`Path` on success, or an error string if the
+    Returns the resolved :class:`Path` on success, or a failure if the
     resolved path escapes *base_dir*.
     """
     resolved = (base_dir / path).resolve()
     try:
         resolved.relative_to(base_dir.resolve())
     except ValueError:
-        return f"Error: path '{path}' escapes the working directory '{base_dir.resolve()}'."
+        return ToolFailure(
+            f"Error: path '{path}' escapes the working directory '{base_dir.resolve()}'."
+        )
     return resolved
 
 
@@ -28,7 +32,7 @@ def write_file(path: str, content: str, base_dir: Path) -> str:
     :param base_dir: Sandbox root directory.
     """
     result = _resolve_safe(path, base_dir)
-    if isinstance(result, str):
+    if isinstance(result, ToolFailure):
         return result
     resolved = result
     try:
@@ -36,9 +40,9 @@ def write_file(path: str, content: str, base_dir: Path) -> str:
         resolved.write_text(content, encoding="utf-8")
         return f"Successfully wrote {len(content)} characters to '{path}'."
     except PermissionError:
-        return f"Error: permission denied writing '{path}'."
+        return ToolFailure(f"Error: permission denied writing '{path}'.")
     except OSError as e:
-        return f"Error: could not write '{path}': {e}"
+        return ToolFailure(f"Error: could not write '{path}': {e}")
 
 
 def edit_file(path: str, old_text: str, new_text: str, base_dir: Path) -> str:
@@ -50,26 +54,26 @@ def edit_file(path: str, old_text: str, new_text: str, base_dir: Path) -> str:
     :param base_dir: Sandbox root directory.
     """
     result = _resolve_safe(path, base_dir)
-    if isinstance(result, str):
+    if isinstance(result, ToolFailure):
         return result
     resolved = result
     if not resolved.is_file():
-        return f"Error: file '{path}' does not exist."
+        return ToolFailure(f"Error: file '{path}' does not exist.")
     try:
         content = resolved.read_text(encoding="utf-8")
     except PermissionError:
-        return f"Error: permission denied reading '{path}'."
+        return ToolFailure(f"Error: permission denied reading '{path}'.")
     except OSError as e:
-        return f"Error: could not read '{path}': {e}"
+        return ToolFailure(f"Error: could not read '{path}': {e}")
     if old_text not in content:
-        return f"Error: text not found in '{path}'."
+        return ToolFailure(f"Error: text not found in '{path}'.")
     try:
         resolved.write_text(content.replace(old_text, new_text, 1), encoding="utf-8")
         return f"Successfully replaced text in '{path}'."
     except PermissionError:
-        return f"Error: permission denied writing '{path}'."
+        return ToolFailure(f"Error: permission denied writing '{path}'.")
     except OSError as e:
-        return f"Error: could not write '{path}': {e}"
+        return ToolFailure(f"Error: could not write '{path}': {e}")
 
 
 FILE_SCHEMAS: list[dict[str, Any]] = [

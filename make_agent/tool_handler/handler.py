@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from make_agent.builtin_tools import ToolFailure
 from make_agent.builtin_tools.file_tools import FILE_SCHEMAS, edit_file, write_file
 from make_agent.builtin_tools.skill_tools import SKILL_SCHEMAS as MAKEFILE_SKILL_SCHEMAS
 from make_agent.builtin_tools.skill_tools import create_skill as create_makefile_skill
@@ -138,6 +139,10 @@ class ToolHandler:
             raw = self._executors[name](**arguments)
             if asyncio.iscoroutine(raw):
                 raw = await raw
+            if isinstance(raw, ToolFailure):
+                return ToolExecutionResult(is_error=True, output=raw.strip()).truncate(
+                    max_output
+                )
             return get_tool_result(str(raw), "", 0, max_output)
         except TypeError as e:
             logger.error("argument type error when running tool %s: %s", name, e)
