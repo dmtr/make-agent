@@ -234,6 +234,7 @@ class AnthropicProvider:
 
         blocks: dict[int, dict] = {}
         tool_json: dict[int, str] = {}
+        blank_prefix: dict[int, str] = {}
         stream = None
         try:
             stream = await self._create_with_retry(kwargs)
@@ -245,13 +246,12 @@ class AnthropicProvider:
                     block = event.content_block
                     blocks[event.index] = block.model_dump(exclude_none=True)
                     if block.type == "tool_use":
+                        # Streamed JSON deltas are authoritative; the initial
+                        # input is emitted as a fallback only if the stream
+                        # ends without arguments (see fixup below).
                         yield ToolCallStart(
                             index=event.index, id=block.id, name=block.name
                         )
-                        if block.input:
-                            yield ToolCallDelta(
-                                index=event.index, args_delta=json.dumps(block.input)
-                            )
                     elif block.type == "text" and block.text:
                         yield TextDelta(text=block.text)
                 elif event.type == "content_block_delta":
@@ -270,9 +270,26 @@ class AnthropicProvider:
                         tool_json[event.index] = (
                             tool_json.get(event.index, "") + delta.partial_json
                         )
-                        yield ToolCallDelta(
-                            index=event.index, args_delta=delta.partial_json
-                        )
+                        if tool_json[event.index].strip():
+                            held = blank_prefix.pop(event.index, "")
+                            if held:
+                                # Real arguments arrived: forward the withheld
+                                # blank prefix unchanged so the loop sees
+                                # exactly what the wire sent.
+                                yield ToolCallDelta(index=event.index, args_delta=held)
+                            yield ToolCallDelta(
+                                index=event.index, args_delta=delta.partial_json
+                            )
+                        else:
+                            # Leading blank fragments (including non-JSON
+                            # whitespace like NBSP) are withheld until the
+                            # argument source is known: discarded if the whole
+                            # stream stays blank (the initial input from
+                            # content_block_start is the fallback), forwarded
+                            # unchanged once real content arrives.
+                            blank_prefix[event.index] = (
+                                blank_prefix.get(event.index, "") + delta.partial_json
+                            )
                 elif event.type == "message_delta":
                     yield UsageDelta(
                         input_tokens=0, output_tokens=event.usage.output_tokens
@@ -285,18 +302,34 @@ class AnthropicProvider:
                         yield StreamEnd(reason=stop_reason)
                         if stop_reason == "max_tokens":
                             return
-            for index, arguments in tool_json.items():
-                # Empty deltas are valid for no-argument tools. Keep the input
-                # from content_block_start, including any populated object.
-                if not arguments.strip():
-                    continue
-                try:
-                    blocks[index]["input"] = json.loads(arguments)
-                except json.JSONDecodeError:
-                    # Raw deltas still reach the loop, which rejects malformed
-                    # arguments without executing the tool. Keep native history
-                    # replayable so the model can receive that error and retry.
-                    blocks[index]["input"] = {}
+            for index in sorted(blocks):
+                block = blocks[index]
+                arguments = tool_json.get(index, "")
+                if arguments.strip():
+                    try:
+                        # Streamed JSON is authoritative when present; the
+                        # initial input is never concatenated with it. Any
+                        # block type that streams input JSON (client tool_use
+                        # and server_tool_use) keeps the parsed input for
+                        # replay.
+                        block["input"] = json.loads(arguments)
+                    except json.JSONDecodeError:
+                        # Raw deltas still reach the loop, which rejects
+                        # malformed arguments without executing the tool. Keep
+                        # native history replayable so the model can receive
+                        # that error and retry.
+                        block["input"] = {}
+                elif block.get("type") == "tool_use" and block.get("input"):
+                    # No deltas, or the whole stream was blank (withheld and
+                    # discarded above): fall back to the input captured at
+                    # content_block_start, but only for client tool calls —
+                    # server tool blocks never execute locally. Empty input
+                    # stays empty so no-argument tools keep sending only a
+                    # ToolCallStart and the loop normalizes blank accumulated
+                    # arguments to "{}".
+                    yield ToolCallDelta(
+                        index=index, args_delta=json.dumps(block["input"])
+                    )
             if blocks:
                 yield AssistantState(
                     provider="anthropic",

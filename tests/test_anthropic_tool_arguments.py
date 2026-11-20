@@ -10,6 +10,7 @@ import pytest
 
 from make_agent.agent_core import AgentConfig, AgenticLoop
 from make_agent.memory import Memory
+from make_agent.provider import AssistantState, ToolCallDelta, ToolCallStart
 from make_agent.tool_handler import ToolHandler
 from tests.test_reasoning import _anthropic_events, _anthropic_provider, _text_response
 
@@ -26,6 +27,16 @@ from tests.test_reasoning import _anthropic_events, _anthropic_provider, _text_r
         ([], {"name": "initial"}, {"name": "initial"}),
         ([""], {"name": "initial"}, {"name": "initial"}),
         (["", " \n"], {"name": "initial"}, {"name": "initial"}),
+        # Streamed JSON is authoritative when present; the populated initial
+        # input must not be concatenated with it.
+        (['{"name": "streamed"}'], {"name": "initial"}, {"name": "streamed"}),
+        (['{"name": ', '"streamed"}'], {"name": "initial"}, {"name": "streamed"}),
+        (["", '{"name": "streamed"}', ""], {"name": "initial"}, {"name": "streamed"}),
+        # Non-JSON whitespace is blank for str.strip: withheld from the loop
+        # and discarded, so the initial input is the sole fallback.
+        (["\u00a0"], {"name": "initial"}, {"name": "initial"}),
+        # Explicit JSON null values survive identically to execution and replay.
+        (['{"name": null}'], {}, {"name": None}),
     ],
 )
 async def test_tool_input_fragments_execute_and_replay_without_losing_thinking(
@@ -34,11 +45,117 @@ async def test_tool_input_fragments_execute_and_replay_without_losing_thinking(
     await _run_tool_response(tmp_path, fragments, initial_input, expected_input)
 
 
-@pytest.mark.parametrize("arguments", ["{", "not json", '{"name":'])
+@pytest.mark.parametrize(
+    "fragments,initial_input",
+    [
+        (["{"], {}),
+        (["not json"], {}),
+        (['{"name":'], {}),
+        # A leading NBSP fragment is blank for str.strip but not for
+        # json.loads; it is forwarded unchanged before real content, so the
+        # streamed JSON stays malformed and execution is still blocked.
+        (["\u00a0", '{"name": "streamed"}'], {"name": "initial"}),
+    ],
+)
 async def test_malformed_tool_input_returns_error_to_model_without_execution(
-    tmp_path, arguments
+    tmp_path, fragments, initial_input
 ):
-    await _run_tool_response(tmp_path, [arguments], {}, None)
+    await _run_tool_response(tmp_path, fragments, initial_input, None)
+
+
+async def test_server_tool_block_keeps_streamed_input_without_client_tool_call():
+    """A server_tool_use block is replayed, never executed as a tool call.
+
+    The SDK tracks input_json_delta for server tool blocks too; their streamed
+    JSON must be parsed into the replayed AssistantState while no
+    ToolCallStart is emitted for them.
+    """
+    response = _anthropic_events(
+        [
+            (
+                {
+                    "type": "server_tool_use",
+                    "id": "servertoolu_1",
+                    "name": "web_search",
+                    "input": {},
+                },
+                [
+                    {
+                        "type": "input_json_delta",
+                        "partial_json": '{"query": "hello"}',
+                    }
+                ],
+            ),
+            ({"type": "text", "text": ""}, [{"type": "text_delta", "text": "Done."}]),
+        ],
+        stop_reason="end_turn",
+    )
+
+    def handle(request):
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=response
+        )
+
+    provider = _anthropic_provider(handle)
+    chunks = []
+    try:
+        async for chunk in provider.astream(
+            "claude-haiku-5-5", [{"role": "user", "content": "Search."}], [], 32000
+        ):
+            chunks.append(chunk)
+    finally:
+        await provider._client.close()
+    assert not any(isinstance(chunk, ToolCallStart) for chunk in chunks)
+    state = next(chunk for chunk in chunks if isinstance(chunk, AssistantState))
+    server_block = state.data["content"][0]
+    assert server_block["type"] == "server_tool_use"
+    assert server_block["input"] == {"query": "hello"}
+
+
+async def test_nbsp_only_fragment_withheld_and_fallback_emitted_alone():
+    """A blank-only argument stream never reaches the loop unchanged.
+
+    The withheld NBSP fragment is discarded and only the initial input from
+    content_block_start is emitted, so the loop's accumulated arguments parse
+    cleanly. The fallback delta must precede AssistantState.
+    """
+    response = _anthropic_events(
+        [
+            (
+                {
+                    "type": "tool_use",
+                    "id": "tc1",
+                    "name": "list_skills",
+                    "input": {"name": "initial"},
+                },
+                [{"type": "input_json_delta", "partial_json": "\u00a0"}],
+            ),
+        ],
+        stop_reason="tool_use",
+    )
+
+    def handle(request):
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text=response
+        )
+
+    provider = _anthropic_provider(handle)
+    arg_deltas = []
+    saw_assistant_state = False
+    try:
+        async for chunk in provider.astream(
+            "claude-haiku-5-5", [{"role": "user", "content": "List."}], [], 32000
+        ):
+            if isinstance(chunk, ToolCallDelta):
+                assert not saw_assistant_state
+                arg_deltas.append(chunk.args_delta)
+            elif isinstance(chunk, AssistantState):
+                saw_assistant_state = True
+    finally:
+        await provider._client.close()
+    accumulated = "".join(arg_deltas)
+    assert accumulated == json.dumps({"name": "initial"})
+    assert "\u00a0" not in accumulated
 
 
 async def _run_tool_response(tmp_path, fragments, initial_input, expected_input):
