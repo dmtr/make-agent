@@ -12,6 +12,8 @@ wheels/
 .claude
 .agents
 .skills
+/.pi/
+/workflows/
 *.log
 /docs/*
 !/docs/backlog/
