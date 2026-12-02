@@ -1,9 +1,6 @@
-"""Regression tests for three critical issues found in code review.
+"""Regression tests for critical issues found in code review.
 
-Tests for the remaining target-level trust issue use strict xfail.
-
-1. Skill trust must be bound to Makefile contents. Target-level trust
-   entries (``skill.target``) still do not match Makefile invocations.
+1. Skill trust must be bound to Makefile contents and covers whole skills.
 2. execute_skill / builtin tool failures must report ``is_error=True``.
 3. execute_skill validates inputs before starting Make.
 """
@@ -29,8 +26,6 @@ from make_agent.builtin_tools.skill_tools import execute_skill
 from make_agent.memory import Memory
 from make_agent.tool_handler.handler import ToolHandler
 from make_agent.tool_handler.runner import get_tool_result
-
-TARGET_TRUST = pytest.mark.xfail(strict=True, reason="Makefile target-level trust")
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
@@ -212,7 +207,7 @@ async def test_concurrent_tool_write_waits_for_running_skill(tmp_path):
 
     assert not confirms
     assert skill_file.read_text() == updated
-    assert not handler.is_skill_trusted("demo", "show")
+    assert not handler.is_skill_trusted("demo")
 
 
 async def test_missing_skill_at_approval_cannot_execute(tmp_path):
@@ -231,36 +226,60 @@ async def test_missing_skill_at_approval_cannot_execute(tmp_path):
     run_skill.assert_not_awaited()
 
 
-@TARGET_TRUST
-async def test_target_level_trust_matches_real_execute_skill_args(tmp_path):
-    """Trusting 'run.cmd' must cover the args the LLM actually sends:
-    {'name': 'run', 'command': 'make cmd'} (the schema has no 'target')."""
+async def test_dotted_entry_does_not_trust_a_target(tmp_path):
+    """'run.cmd' is not target-level trust; 'make cmd' on skill 'run' prompts."""
+    _make_skill(tmp_path / "skills", "run", "cmd:\n\t@echo cmd\n")
     handler = _real_handler(tmp_path, frozenset(["run.cmd"]))
     handler.execute = AsyncMock(return_value=get_tool_result("ok", "", 0))
-
     cbs = [
         _tool_cb("execute_skill", {"name": "run", "command": "make cmd"}),
         MessageCallback("done"),
     ]
     manager, sid = _manager(cbs, handler)
+
     confirms = await _confirm_events(manager, sid)
+    assert [(event.skill_name, event.target) for event in confirms] == [
+        ("run", "make cmd")
+    ]
+    handler.execute.assert_not_awaited()
 
-    assert not confirms, f"trusted target still prompted: {confirms[0].target!r}"
 
-
-async def test_target_level_trust_does_not_cover_other_targets(tmp_path):
-    """Guard for the fix above: 'run.cmd' must not trust 'make other'."""
-    handler = _real_handler(tmp_path, frozenset(["run.cmd"]))
+@pytest.mark.parametrize("command", ["make", "make cmd", "make other VALUE=x"])
+async def test_trusted_skill_covers_every_invocation(tmp_path, command, monkeypatch):
+    monkeypatch.delenv("VALUE", raising=False)
+    _make_skill(
+        tmp_path / "skills", "run", "cmd:\n\t@echo cmd\nother:\n\t@echo other\n"
+    )
+    handler = _real_handler(tmp_path, frozenset(["run"]))
     handler.execute = AsyncMock(return_value=get_tool_result("ok", "", 0))
-
     cbs = [
-        _tool_cb("execute_skill", {"name": "run", "command": "make other"}),
+        _tool_cb("execute_skill", {"name": "run", "command": command}),
         MessageCallback("done"),
     ]
     manager, sid = _manager(cbs, handler)
-    confirms = await _confirm_events(manager, sid)
 
-    assert confirms
+    assert not await _confirm_events(manager, sid)
+    handler.execute.assert_awaited_once()
+
+
+async def test_confirmation_shows_executed_command_not_legacy_target(tmp_path):
+    """An extra legacy 'target' arg must not mask the command that will run."""
+    _make_skill(tmp_path / "skills", "run", "other:\n\t@echo other\n")
+    handler = _real_handler(tmp_path, frozenset())
+    handler.execute = AsyncMock(return_value=get_tool_result("ok", "", 0))
+    cbs = [
+        _tool_cb(
+            "execute_skill",
+            {"name": "run", "target": "cmd", "command": "make other"},
+        ),
+        MessageCallback("done"),
+    ]
+    manager, sid = _manager(cbs, handler)
+
+    confirms = await _confirm_events(manager, sid)
+    assert [(event.skill_name, event.target) for event in confirms] == [
+        ("run", "make other")
+    ]
 
 
 # ── Issue 2: failures reported as success ──────────────────────────────────────

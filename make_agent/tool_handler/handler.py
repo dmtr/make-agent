@@ -77,27 +77,39 @@ class ToolHandler:
         self._trusted_fingerprints: dict[str, bytes] = {}
         if trusted_skills:
             try:
-                for entry in Path(skills_dir).iterdir():
-                    name = entry.name
-                    if (
-                        "*" in trusted_skills
-                        or name in trusted_skills
-                        or any(key.startswith(f"{name}.") for key in trusted_skills)
-                    ):
-                        fingerprint = self.get_skill_fingerprint(name)
-                        if fingerprint is not None:
-                            self._trusted_fingerprints[name] = fingerprint
+                known_names = {
+                    entry.name
+                    for entry in Path(skills_dir).iterdir()
+                    if entry.is_dir() and (entry / "skill.mk").is_file()
+                }
             except FileNotFoundError:
-                pass
+                known_names = set()
             except OSError:
                 logger.warning("Could not enumerate trusted skills in %s", skills_dir)
+                known_names = set()
+            for name in known_names:
+                if "*" in trusted_skills or name in trusted_skills:
+                    fingerprint = self.get_skill_fingerprint(name)
+                    if fingerprint is not None:
+                        self._trusted_fingerprints[name] = fingerprint
+            for entry in sorted(trusted_skills - known_names - {"*"}):
+                logger.warning(
+                    "Trusted skill %r was not found in %s; ignoring it. "
+                    "Trust applies to whole skills only.",
+                    entry,
+                    skills_dir,
+                )
 
     get_tool_result = staticmethod(get_tool_result)
 
-    def is_skill_trusted(self, skill_name: str, target: str) -> bool:
-        """Return True if *skill_name*/*target* may execute without user confirmation."""
+    def is_skill_trusted(self, skill_name: str) -> bool:
+        """Return True if *skill_name* may execute without user confirmation.
+
+        Trust always covers a whole skill: every target and parameter. It is
+        bound to the skill.mk contents seen at launch.
+        """
         if not isinstance(skill_name, str) or self._trusted_skills.isdisjoint(
-            ("*", skill_name, f"{skill_name}.{target}")
+            ("*", skill_name)
         ):
             return False
         fingerprint = self._trusted_fingerprints.get(skill_name)

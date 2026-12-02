@@ -52,7 +52,7 @@ def _make_manager(
     """Return an AgentManager backed by a fake AgenticLoop that yields *cbs*."""
     tool_handler = MagicMock()
     tool_handler.is_skill_trusted = MagicMock(
-        side_effect=lambda skill, target: (
+        side_effect=lambda skill: (
             "*" in trusted_skills or skill in trusted_skills
         )
     )

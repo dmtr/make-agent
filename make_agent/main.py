@@ -414,7 +414,7 @@ def main() -> None:
         default=None,
         metavar="SKILLS",
         help="Comma-separated skill names that run without confirmation, or 'all'. "
-        "Use 'skill.target' to trust a specific target (Python mode only). "
+        "Trust covers every target in a skill. "
         "Unspecified skills prompt the user before each execution.",
     )
     run_p.add_argument(

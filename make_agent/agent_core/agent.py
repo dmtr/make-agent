@@ -164,24 +164,25 @@ class AgentManager:
                 requested_fingerprint = None
                 if is_skill:
                     skill_name = cb.tool_args.get("name", "")
-                    target = cb.tool_args.get("target") or cb.tool_args.get(
-                        "command", ""
-                    )
+                    # Show the exact command that execute_skill will run, not
+                    # a separate legacy "target" argument.
+                    command = cb.tool_args.get("command", "")
                     needs_confirmation = not self._tool_handler.is_skill_trusted(
-                        skill_name, target
+                        skill_name
                     )
                     if needs_confirmation:
                         if self._get_skill_fingerprint is not None:
                             requested_fingerprint = self._get_skill_fingerprint(
                                 skill_name
                             )
-                        kwargs = cb.tool_args.get("kwargs") or {}
                         confirm = ConfirmEvent(
-                            skill_name=skill_name, target=target, kwargs=kwargs
+                            skill_name=skill_name, target=command, kwargs={}
                         )
                         yield confirm
                         if not await confirm.wait():
-                            denial = f"User denied execution of '{skill_name}/{target}'"
+                            denial = (
+                                f"User denied execution of '{skill_name}/{command}'"
+                            )
                             cb.set_response(denial)
                             continue
                 yield ToolStartEvent(
@@ -202,7 +203,7 @@ class AgentManager:
                 async with lock:
                     approval_error = None
                     if is_skill and not needs_confirmation:
-                        if not self._tool_handler.is_skill_trusted(skill_name, target):
+                        if not self._tool_handler.is_skill_trusted(skill_name):
                             approval_error = (
                                 f"Skill '{skill_name}' changed before execution."
                             )
