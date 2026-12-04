@@ -7,12 +7,14 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from make_agent.builtin_tools import ToolFailure
 from make_agent.builtin_tools.file_tools import FILE_SCHEMAS, edit_file, write_file
 from make_agent.builtin_tools.skill_tools import SKILL_SCHEMAS as MAKEFILE_SKILL_SCHEMAS
 from make_agent.builtin_tools.skill_tools import create_skill as create_makefile_skill
 from make_agent.builtin_tools.skill_tools import execute_skill as execute_makefile_skill
 from make_agent.builtin_tools.skill_tools import list_skills as list_makefile_skills
 from make_agent.builtin_tools.skill_tools import read_skill as read_makefile_skill
+from make_agent.builtin_tools.skill_tools import skill_fingerprint
 from make_agent.builtin_tools.skill_tools import (
     validate_skill as validate_makefile_skill,
 )
@@ -37,7 +39,6 @@ class ToolHandler:
         trusted_skills: frozenset[str] = frozenset(),
     ) -> None:
         _base_dir = base_dir if base_dir is not None else Path.cwd()
-        self._skills_dir = skills_dir
 
         skill_executors: dict[str, Any] = {
             "list_skills": lambda **_kw: list_makefile_skills(
@@ -72,16 +73,53 @@ class ToolHandler:
             if name not in disabled
         }
         self._trusted_skills = trusted_skills
+        self._skills_dir = skills_dir
+        self._trusted_fingerprints: dict[str, bytes] = {}
+        if trusted_skills:
+            try:
+                known_names = {
+                    entry.name
+                    for entry in Path(skills_dir).iterdir()
+                    if entry.is_dir() and (entry / "skill.mk").is_file()
+                }
+            except FileNotFoundError:
+                known_names = set()
+            except OSError:
+                logger.warning("Could not enumerate trusted skills in %s", skills_dir)
+                known_names = set()
+            for name in known_names:
+                if "*" in trusted_skills or name in trusted_skills:
+                    fingerprint = self.get_skill_fingerprint(name)
+                    if fingerprint is not None:
+                        self._trusted_fingerprints[name] = fingerprint
+            for entry in sorted(trusted_skills - known_names - {"*"}):
+                logger.warning(
+                    "Trusted skill %r was not found in %s; ignoring it. "
+                    "Trust applies to whole skills only.",
+                    entry,
+                    skills_dir,
+                )
 
     get_tool_result = staticmethod(get_tool_result)
 
-    def is_skill_trusted(self, skill_name: str, target: str) -> bool:
-        """Return True if *skill_name*/*target* may execute without user confirmation."""
-        if "*" in self._trusted_skills:
-            return True
-        if f"{skill_name}.{target}" in self._trusted_skills:
-            return True
-        return skill_name in self._trusted_skills
+    def is_skill_trusted(self, skill_name: str) -> bool:
+        """Return True if *skill_name* may execute without user confirmation.
+
+        Trust always covers a whole skill: every target and parameter. It is
+        bound to the skill.mk contents seen at launch.
+        """
+        if not isinstance(skill_name, str) or self._trusted_skills.isdisjoint(
+            ("*", skill_name)
+        ):
+            return False
+        fingerprint = self._trusted_fingerprints.get(skill_name)
+        return fingerprint is not None and fingerprint == self.get_skill_fingerprint(
+            skill_name
+        )
+
+    def get_skill_fingerprint(self, skill_name: str) -> bytes | None:
+        """Identify the current version of a skill's Makefile."""
+        return skill_fingerprint(skill_name, self._skills_dir)
 
     @property
     def schemas(self) -> list[dict]:
@@ -113,6 +151,10 @@ class ToolHandler:
             raw = self._executors[name](**arguments)
             if asyncio.iscoroutine(raw):
                 raw = await raw
+            if isinstance(raw, ToolFailure):
+                return ToolExecutionResult(is_error=True, output=raw.strip()).truncate(
+                    max_output
+                )
             return get_tool_result(str(raw), "", 0, max_output)
         except TypeError as e:
             logger.error("argument type error when running tool %s: %s", name, e)

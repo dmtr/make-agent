@@ -28,9 +28,8 @@ make_agent [run] --model MODEL [--prompt PROMPT | --prompt-file FILE]
 | `--trusted-skills SKILLS` | — | Comma-separated trusted skills or `all`; trusted skills run without confirmation |
 | `--max-tool-output CHARS` | 32000 | Truncate tool output; `0` = unlimited |
 | `--max-tokens N` | 4096 | Max tokens in the model response |
-| `--reasoning-effort EFFORT` | `medium` | `none\|minimal\|low\|medium\|high\|xhigh` |
+| `-e EFFORT`, `--reasoning-effort EFFORT` | Saved preference or `auto` | Native effort level. Explicit levels are model-specific. |
 | `--prompt-cache` | disabled | Enable Anthropic system-prompt caching |
-| `--compact-mode MODE` | `drop` | Context compaction strategy when context window is exceeded: `drop` removes oldest turns; `summarize` replaces turns with LLM-generated summaries |
 | `--max-retries N` | 5 | Max retries on rate-limit errors |
 | `--tool-timeout SECONDS` | 600 | Timeout per tool call |
 | `--loglevel LEVEL` | `INFO` | `DEBUG\|INFO\|WARNING\|ERROR\|CRITICAL` |
@@ -41,6 +40,78 @@ Interactive commands: `/help`, `/export` (save conversation to HTML), `/stats` (
 
 Useful keys: `Alt+Enter` inserts a newline, `Ctrl-C` cancels an in-flight turn, `Ctrl-T` focuses transcript view, then `Ctrl-P`/`Ctrl-N` moves between turns.
 
+### Reasoning effort
+
+`auto` omits explicit reasoning controls and leaves the model/server defaults in
+charge. It does **not** mean high effort or no thinking. Explicit effort names
+are sent unchanged; unsupported levels fail before the request instead of being
+silently mapped to another level.
+
+The [bundled reasoning.json](make_agent/provider/reasoning.json) defines these models.
+
+| Model | Explicit native effort levels |
+|---|---|
+| `claude-haiku-5-5` (optionally `anthropic/` prefixed) | `low`, `medium`, `high`, `xhigh`, `max` |
+| `claude-opus-5-5` (optionally `anthropic/` prefixed) | `low`, `medium`, `high`, `xhigh`, `max` |
+| `gpt-oss-120b` (optionally `openai/` prefixed) | `low`, `medium`, `high` |
+
+Add or replace model entries in
+`~/.make-agent/<project-slug>/makefile/reasoning.json`, then restart the agent.
+Each key is a provider-prefixed model ID. List the supported native efforts
+from lowest to highest, since compaction uses the first entry. Anthropic entries
+may specify `"thinking_type": "adaptive"` to send that thinking configuration.
+
+```json
+{
+  "anthropic/claude-opus-5-5": {
+    "efforts": ["low", "medium", "high", "xhigh", "max"],
+    "thinking_type": "adaptive"
+  }
+}
+```
+
+Model capability references include [Anthropic's effort documentation](https://platform.claude.com/docs/en/build-with-claude/effort)
+and the [GPT-OSS 120B model card](https://huggingface.co/openai/gpt-oss-120b).
+
+Other models can run with `auto`. To try an explicit effort with an unregistered
+model, use the `anthropic/` or `openai/` model prefix and set the corresponding
+`ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL` to a custom endpoint. The agent sends the
+effort to that endpoint for validation without adding adaptive thinking. Supply
+`-e` on each launch to use this passthrough. GPT-OSS support targets llama.cpp's
+OpenAI-compatible Chat Completions endpoint.
+
+```bash
+ANTHROPIC_BASE_URL="http://localhost:9931" ANTHROPIC_API_KEY=dummy \
+  uv run make_agent --model anthropic/qwen3-6 -e high
+```
+
+For example, with your local llama.cpp server:
+
+```bash
+OPENAI_BASE_URL="http://localhost:8080" OPENAI_API_KEY=dummy \
+  uv run make_agent --model openai/gpt-oss-120b --reasoning-effort high
+```
+
+Reasoning effort never increases `--max-tokens`: thinking and the visible reply
+can share that allowance. Output-budget exhaustion is reported as a failure;
+tools from an incomplete response are not executed. Compaction uses its own
+lowest supported effort (`low` for the initial models), not the main turn's
+effort, and uses its own summary token budgets (512, escalating to 4096 only if
+a summary is truncated). For unknown models, compaction leaves reasoning
+controls unset.
+
+An explicit effort applies to the selected model and is saved per project. When
+you omit `-e`, the CLI looks for a compatible saved choice for that model, then
+the most recent compatible explicit level from another model of the same provider,
+and finally falls back to `auto`. For example, pass `-e high` to request high effort
+or `-e auto` to retain the provider default for that model on future launches.
+
+Thinking is not displayed or included in searchable message memory or HTML
+exports. Each CLI launch starts a new conversation. Searchable user messages,
+agent replies, and token usage are stored locally under the same internal session
+ID as the run’s settings. The CLI does not save full-history checkpoints or
+restore earlier conversations.
+
 ## Project data
 
 All per-project data lives under `~/.make-agent/`:
@@ -48,11 +119,11 @@ All per-project data lives under `~/.make-agent/`:
 ```
 ~/.make-agent/
 └── <project-slug>/          # e.g. Users_alice_proj_myapp
-    ├── history              # shell input history
     ├── makefile/
     │   ├── SYSTEM.md        # default system prompt (copied from template on first run)
     │   ├── skills/          # skill directories
-    │   └── memory.db        # conversation history
+    │   ├── reasoning.json   # optional reasoning capability overrides
+    │   └── memory.db        # messages, token usage, session preferences
     └── logs/
         └── make-agent.log
 ```
@@ -65,7 +136,8 @@ Priority order (first match wins):
 
 1. `--system PROMPT` flag
 2. `--system-file FILE` flag
-3. `~/.make-agent/<project>/makefile/SYSTEM.md` (created from a bundled template on first run)
+3. `SYSTEM.md` in the current working directory
+4. `~/.make-agent/<project>/makefile/SYSTEM.md` (created from a bundled template on first run)
 
 ## Skills
 
@@ -93,6 +165,11 @@ Trust sources:
 - `--trusted-skills all` trusts all skills.
 - `--trusted-skills skill_name` trusts all targets in that skill.
 
+These flags trust the contents of each matching `skill.mk` at launch. A new
+or edited Makefile requires confirmation before each execution. The agent
+checks the contents again when starting Make and coordinates writes from its
+built-in tools. External processes can still change the file after this check.
+
 ## Built-in tools
 
 | Tool | What it does |
@@ -110,7 +187,7 @@ Use `--disable-builtin-tools` to turn off specific tools (or `all`).
 Safety constraints:
 
 - `write_file` and `edit_file` are sandboxed to paths inside the current working directory.
-- `execute_skill` blocks dangerous make options (`-f/--file`, `-C/--directory`, `-I/--include-dir`, `--eval`).
+- `execute_skill` accepts target names and simple `KEY=VALUE` assignments and rejects Make options. Leading assignments set environment variables. Assignments after `make` set Make command-line variables. Variable names use letters, digits, and underscores and begin with a letter or underscore. Values are single-line literals without dollar signs or NUL bytes. Make and shell control variables and names already in the process environment are reserved.
 
 ## Memory
 
@@ -135,12 +212,17 @@ Three additional built-in tools are available:
 
 ## Context compaction
 
-When the context window is exceeded the agent automatically compacts conversation history and retries. Two strategies are available via `--compact-mode`:
+When the context window is exceeded the agent automatically compacts conversation
+history and retries. Compaction is summarize-based: all turns except the current
+one are replaced by a single LLM-generated summary message, while the current turn
+is kept verbatim. When a single turn has grown too large, it is summarized in
+place and the request restarts from its original user message, so the agent can
+retry with context of the work already done. Repeated compactions replace the
+previous summary instead of stacking nested ones.
 
-- **`drop`** (default) — removes the oldest turns, keeping the most recent two.
-- **`summarize`** — replaces prior turns with LLM-generated summaries, preserving more context at the cost of an extra API call.
-
-Up to 3 compaction attempts are made before the request is aborted.
+Up to 3 compaction attempts are made before the request is aborted. A failed
+summary (empty or truncated beyond the retry budget) never replaces the history —
+the request fails instead of corrupting the conversation.
 
 ## Development checks
 
@@ -149,3 +231,14 @@ uv run pytest
 uv run ruff check make_agent/
 uv run ruff format make_agent/
 ```
+
+Reasoning contracts are tested with mocked SDK transports, including signed
+thinking replay, tool continuation, output limits, and checkpoint resume. To run
+the opt-in local GPT-OSS integration test (no Anthropic credentials required):
+
+```bash
+OPENAI_BASE_URL="http://localhost:8080" OPENAI_API_KEY=dummy \
+  uv run pytest tests/test_reasoning.py --e2e -k local_gpt_oss -v
+```
+
+Real Claude API verification is separate and requires Anthropic credentials.

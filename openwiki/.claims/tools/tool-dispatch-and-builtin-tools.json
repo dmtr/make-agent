@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6d4bb01746c8b704a6ab35048bc6f21d35781b0a31a8113028ea0810d408a586",
+  "claims": [
+    {
+      "id": "claim_5872f694bea943149c4d3155abdd197e",
+      "statement": "ToolHandler assembles one session's tool surface from three groups — skill tools (SKILL_SCHEMAS bound to skills_dir, enabled_skills, and tool_timeout), file tools (FILE_SCHEMAS bound to the base_dir sandbox root), and memory tools (MEMORY_SCHEMAS plus get_memory_executors) — filtering both schemas and executors by the --disable-builtin-tools set, and capturing launch-time skill fingerprints for trusted skills.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/tool_handler/handler.py#L28-L76",
+          "version": "repo-lines-v1:sha256:1a297d1b5c2e99cfae7af83ee17e423b655ff8e981cd6838702a6efd509e1faa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwN2M2NWZiZTM0YTJhZTI0MzIzZGM2ZGI3MzE3MzdhZTcxMzA1Mjg2OGRmZTk2NTU4NGQ5MzZmY2I1YjdmMTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YzIyZDZhMjYzODU3NWExNGY2Yzg3YjgxOGJiNTJlNjVlNWU4NTgxZWQ4YTEyYmFjODIzYjM4YTdjYzVmYWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyMDA5N2U0YWE1MDA2OGJhMTU3ZjlhMjczOWZhZDg2OTk1ZTFlMGNkY2NkYWRjNTg5N2MyMDM0Yzc0ZDNlZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1Y2FiZDQ2ZGQwYzY0ODllNTdiMmZiNWI5YWQxZDdhOWRjNzkyZmY4YTY3MmM3YmZjZmU5OTkzNzJiOTIwZWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_37827fdc4b7f429b870da3e7a9099e39",
+      "statement": "Dispatch is crash-proof and string-oriented: llm_tool_kwargs returns {'tools': schemas, 'tool_choice': 'auto'} when tools remain (else {}), execute routes **arguments to the executor (awaiting coroutine results), converts ToolFailure returns to is_error=True outputs, and turns unknown tools, argument TypeErrors, and unexpected exceptions into error tool results rather than failing the turn.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/tool_handler/handler.py#L125-L139",
+          "version": "repo-lines-v1:sha256:da66dc17a96ec2197618aa07c21917ec6a72d0ceb74f14f363e5c124dab60dda:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ODhmNWE3YTE0NTM2ZjcyNjJjMTI4NTQxZGE0ZTI0Zjk5MmE2NDQ4NTAwMzMwYzBlNzY1NDM2NzI1ZTAyZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhlMTA2Y2I3M2E4NDJmZjhlMDg4MzA4MzdkNTIwZjk1NWI0YzA5NGE5NzBkMGU2M2Y0MDUyNWMxOGZjMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExNWRiZWFmMThjNWE5YTM5YWU2NzY4N2M0YzRlYmQ4ZjQ2YWY0YjJmYzQ4MDYxZWFkM2ZhMjQyNWJhZDYyZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1ZmVmYTQ3ODI0OTQ0YjU5MzAzMmE2NDcyZDMyYmRlYTMwODJhN2JmNzUzMWRlYTg5ZDgwOWFiZjNmZjU0N2IifQ"
+        },
+        {
+          "resource": "repo://make_agent/tool_handler/handler.py#L141-L163",
+          "version": "repo-lines-v1:sha256:f84c4f665cc5f246050dd3eb6c9c7b6f39d431fcb086100a1b1a85b479133b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMzlmY2Y3MTA5MjE4YTc0NWUzNWY1MmRmYTAwMThhNzI1ZDdkYmY4YTY5NTI4NzRjYjVlMTI2ZDhmNTRmOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMmU1ZTg1YjlhMTI1YWQ1MzA3N2MxZjliZGMwMTdmNWE5NDJkMWRiNzk5NDg1YTIxZGVkODgzYzMxOTJhNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3ZTkxZmY5ZDdjNDcxYzBjNjU2ZDY5ZGQzMDIxYmEyMjgyNWM5ZGUwYmEyYzhiZDEzMTMwM2NlNGE3YzNhNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzMGJkNzc1NWE0ZmRiZTVkZWY0YzE4NGQ3ZjczNjllYzcxN2RlMTcwMWQyYzEyMDc0OTQ1ZjY1ZWVmNjZmYjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_16536cbbea7243a8a4ef07a64a2e2304",
+      "statement": "ToolExecutionResult.truncate applies --max-tool-output (default 32000 chars, 0 = unlimited) with the truncation notice included within the limit, and get_tool_result formats subprocess results: stdout plus stderr, ERROR-prefixed on non-zero exit, and an explicit 'OK. Execution succeeded with no output.' for silent success.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/tool_handler/runner.py#L17-L35",
+          "version": "repo-lines-v1:sha256:a7c0301c97b3be586d9e75b26bd99eb60b97c415fc13ec447abc07330ac01961:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhM2Y2ZTc5OTk4NjAyMGU2YTQ4YzUwZjQyNjlkODdmYmI5NDI1ZGE1ZmQ5OWQ5NTIwNzdhM2ZiODlhMzlhZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNGMwMGI3MTY5NzQ5MTYwMWJhY2YyNzlmMzAyMGFhMzFiOGEyYzhjMjUzODFkMjAwMWZlYWY3NjliODRmZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNjhkMmFlODdkMTkwMWZkYjJkMjlkYzE1OTRmM2JkOTA4NWI0YWEzMjJiNjkyOWY2N2U4NWZlZThhNjJmZjEifQ"
+        },
+        {
+          "resource": "repo://make_agent/tool_handler/runner.py#L62-L88",
+          "version": "repo-lines-v1:sha256:08bd77b7775bc68cf7b0a83ff7562fe4f0e4322bd2eca512c1a15f391618b21e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNzFiM2I3YjgyYjg3Yzc0OTZjMWRjNDk3NDk5ZmU4OWY2MmE4M2ZlYmRlMDFhY2Q5ODA1YTQ5NmZkNTc4NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MmMwNjQyMDQzMzI5MTZkOGU5NzM1MjViN2E1NGU2YTkyMGM2MzgwMzFjZGVlZDNmNzVmNzQ4M2VjNjQ2M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ae0b58061114208b05ff4a43df533ad",
+      "statement": "write_file and edit_file are sandboxed to the current working directory via _resolve_safe: paths resolve under base_dir.resolve() with directory traversal rejected as ToolFailure; write_file creates parent directories and overwrites whole files, edit_file performs exactly one exact-text replacement (failing when the text is absent), and permission/OS errors surface as tool failures.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/file_tools.py#L11-L77",
+          "version": "repo-lines-v1:sha256:37ca6b267c78dcba15b77a9db0e074a13928991ec722dc1e77aed72b3cdf78ca:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZmQ5YTRiNDA4NDFmMTU0NTE2NWNkMTVjY2I3N2I5ZmJhMzZmMWE0ZjJkNTRkZjcwNzFhMWU5YTFiOTljYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NGNlNGMzMjk4ZmNjOTM0ZDA4NGRhYzExMGJkYzcxNzQxNGY5YTU3NjA3NTg0ZDM4ODhmZWZjZGFiZDdiZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzYjkyZjczNDAwYzc0Y2Q0MjVmYzBhZjA3NWQ1NWU2MDIyNDIzNjNmYjNlYzQ5MDA2OTAwMGIwYjIyYmMwM2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d7312fec75ad4daba59829ac8993d5be",
+      "statement": "The full built-in catalog for the makefile mode is list_skills, read_skill, execute_skill, create_skill, validate_skill, write_file, edit_file, get_recent_messages, search_user_memory, and search_agent_memory; builtin_tool_names gates the mode (only 'makefile' is valid) and --disable-builtin-tools validates names at startup, with 'all' as the disable-everything shortcut.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/__init__.py#L10-L35",
+          "version": "repo-lines-v1:sha256:7c9ad810f09e6c428bce93f03990f10909de4c39c8cfe432828b5bd6415cf1a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYjgwNjA3ZjAxMDg4MzlmYTcyZWQ0YjQ5OWNhYWUxYjEyNGFhZjBkODQxOWY5Y2Q0YjEwNTliNDk1ZjYzYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1YzgxNjQyNTQwY2I0YWY3ZjEwYmJhYzg0YmE3NDliOGI4MGRlMzZmNDYwNDFkM2EyZTc5OTEzY2ZmMzNiZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NDRjZWQ5ZDhkMDU3MTExZTk4MGNiY2U0YTIwMDM3MzgzYWZlYWRlMmI3YTgzODk1OTI1MzdiZTNhM2Q4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L81-L96",
+          "version": "repo-lines-v1:sha256:3020b9ccf785aa2ef60b17ecec3b4be480627bec2a54849bd4b658ac763dc428:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzMzE4NmUwZTczZDc4ZjQ2ZGNiNzBiM2ZjY2ZmZmFlZDdlMGEzYjIzYjNmOTBkN2IyMDM2Y2JhNDVhMzVlOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlNGQ1YTY2MTVmMzczNGRjOGI5OTk5OWI3NGI2ODIyMmQxZWE4MWUwN2FhMTUxNWVlNTNkOGJlNDExNGI4YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiNzk5NDY5YTgyODA3MzFkMjViZTlkZmQxY2EwMjNjODA1M2I4MzBjMDljNWViY2QwOGM2Nzc3NWMwZTFmMjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7039c8b69134e3d8c2ee5cdf3ee2498",
+      "statement": "AgentManager serializes execute_skill, create_skill, write_file, and edit_file behind _skill_files_lock and rechecks skill trust/fingerprints at dispatch, so the built-in tools cannot race a make subprocess reading a skill file.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L204-L231",
+          "version": "repo-lines-v1:sha256:e2d7843c10e12cf2801216c2fff468fc6323d23c0f51c48b3e56941eeb2297df:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMzk0YWZiMzdiMWVmMjMwMjlkOTNiYTdhNjljOTU2ZjhhNjE0MjY5MWMzZDMxNmUxYWFjYjFiZjRmYWNkYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNGM1NDNhZDI3YzMzODFhNTAzMjMxOTk2Y2Y2MjIyNjVkMWQzOTMzMzUxMGEyZGEzZjFjZDBjMTBhZTdmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5MjU5MWU5NzIwODQ2OGE2NWYyODE2NTNjN2Q3OWJhNzZiZjBkMWI3NjUwNTNmZDFhOTZiZWI4Zjc2YTBmMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZWQzODk0NjlkYWZmZjBiZjE5OTZkNjVhNWI2MDk1Y2NjMGRlNTRmYTIyY2FiMzA1YzFiNzczNjY2ODZmMTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

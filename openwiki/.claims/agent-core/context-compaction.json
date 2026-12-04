@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5bca7f313044a56d66e8d36f55efb1d97578dc1b336a6473de83f9dd8573a4f4",
+  "claims": [
+    {
+      "id": "claim_b56fdc8c950f4966b4a2c9f9ad5861f6",
+      "statement": "When the provider stream emits ContextExceededChunk, AgenticLoop restores the pre-call message snapshot, compacts history, and retries the request, aborting with RuntimeError after MAX_COMPACT_RETRIES (3) attempts or when compaction drops no messages.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/constants.py#L13-L13",
+          "version": "repo-lines-v1:sha256:733bd5fa36d411c7d05a642686473864d91864649338ec9529a879f9ae534287:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzMzYmQ1ZmEzNmQ0MTFjN2QwNWE2NDI2ODY0NzM4NjRkOTE4NjQ2NDkzMzhlYzk1MjlhODc5ZjlhZTUzNDI4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzMzYmQ1ZmEzNmQ0MTFjN2QwNWE2NDI2ODY0NzM4NjRkOTE4NjQ2NDkzMzhlYzk1MjlhODc5ZjlhZTUzNDI4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWNmNmIzODM2ZGJkMTBlM2JiYWMwNzQ0Mzc2OTkyYzJlYzJlYWQ3MzQ1OTUyMDczMTI0NDI3YTIzYTMzMTA1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmIwMjczMmNjM2E3Y2M4ZDFjNzk0YTIyNDUxMTI4YzMwYWY3NDcyMjAzNDkwMjc1MjhhOTdhMDRiYzNhOTI5YSJ9"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L315-L378",
+          "version": "repo-lines-v1:sha256:5bc16f881b2316ef4dfda3d11f738ac764e5855e6f2594327f7ec31a8518d003:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNjVjM2UxM2E4OWY0OGQ4NzQyNGU0MWIxNmE5MmQ1NGJjZTg4MTY0N2NlYTc5NTE3YTBjMWI3YWE3MTEwNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxMDM0ODFjNTdkMGYwZGMwZjc2Y2QyY2M4YjM2MDRjNGU4Mjk2ZGE0MTIyYWRkMTllODE3NDVkYzdlMzMxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4ZGZkZjY3ZTBjMjBiM2Q0OTdiYmI0Mzg4MWNjOGI3OWU4MmNmMTM2Nzc3OTQwY2Y0Y2Y0NmY4NGNiOWEyZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNGMzZmFkZWNiNTU2YTdmZTA0MzIxZGFlMTBjNjhhNTRmZTUzMGE1OGQ1ZjEzN2Y3N2FiZTgzOTgwM2Y2ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_52c470e181c441239fa6e86f77fd0e0d",
+      "statement": "The live compaction strategy is summarize-based (_smart_compact): prior turns are summarized concurrently (capped at MAX_COMPACT_PARALLEL_SUMMARIES = 4) into a single 'Prior conversation summary:' system message while the current turn is kept verbatim; a single turn with tool calls is summarized as 'Prior work summary:' and the history restarts from its user message.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/constants.py#L14-L14",
+          "version": "repo-lines-v1:sha256:b5c3cbc497a12daf226c504b459fe2d07ef41a4f734ea085f92408e6e6f57454:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVjM2NiYzQ5N2ExMmRhZjIyNmM1MDRiNDU5ZmUyZDA3ZWY0MWE0ZjczNGVhMDg1ZjkyNDA4ZTZlNmY1NzQ1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVjM2NiYzQ5N2ExMmRhZjIyNmM1MDRiNDU5ZmUyZDA3ZWY0MWE0ZjczNGVhMDg1ZjkyNDA4ZTZlNmY1NzQ1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWYxMWI3Mjk5NmI1ZjFmZGZjNDFiODFhODg3MzBjZDQxZjQ0NmJkZGZkOTkzNjIwNjRhZmQ4ZDk2MzU1NWE4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE0ZDRiODk0NjZjOTc3MTIyYTZkMTgyMjE5YTkzNmQ2ZmIxNWE4MWZiZmM3MTIxNzdiM2I5Njk5MWY4ZjNmNiJ9"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L620-L693",
+          "version": "repo-lines-v1:sha256:f5166ce589bc3d455511c23b1861f6f20a7243ad2e4fe0f2818b6178c744c813:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkOWQ0M2Q4ZmZlZWU2MDQyOGQ2ZTI1NTllMDZlNDAwYzNhMGJhYzEwZjdlZDUwZDQyNzY5YzQ0YTQxZjczYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjYmVjYTEzNzg4ZGY2MzU0MjRkMmVhNTNhYmUwZWZiODI5MzY1OWI4N2FhM2QxODVmMmY5OGU2YzQ0NTRlMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3ZTFhMjVhZjQ2MTM3NzIzZWRhNTIzZTY2ZDdjMzZmNTIwNDE0YjRkY2Q1ZDI1YmViMWI4ZmJlN2FmZTU3OGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d0aa180b8a3d406d98f56efe6297de2f",
+      "statement": "Repeated compactions are idempotent: previously injected summary messages are detected by the sentinel prefixes 'Prior conversation summary:' and 'Prior work summary:' and stripped before each compaction, so summaries replace rather than stack.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L618-L639",
+          "version": "repo-lines-v1:sha256:b1793f957aea744963a7d40a3dcda841ab0f5456c056da20ba1e18d501621665:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYjNhNjZmMTc0ODA5ZDZiZDZiMWQ5OTY0MjgwZDcwOGM3Nzk0ZGRiMDA5MGUwZTQ1OTJhYjNjNDAzNzgyYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1NjQ2OTkxNmMyOTE4ZTg1MDQwZDQzNmFiYTRkMWU3MWI0ZmY2YzExN2I3NzQ0YzJkNjA4YmYxYjliNGZmMTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwN2Y0ZGRiZjM5Zjk3Mjk3MDQyYTIyMjZmMjZlY2Y5NjBjNTQ0MDk1ZjAwOWMwZTBlZDgzZDE1M2NhZGI2ZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3N2EyYTM0YTcxNWY2NGMwNDAwNGMwZDE5NTc2NmE4MWE2YTgyNzVkZWE3NzBkYjYzYjhiYmY3YmY5NThmNGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_efdc1fb256e04b249bc30f49f0dd1b0f",
+      "statement": "Compaction summaries are generated with the escalating token budgets COMPACT_SUMMARY_TOKEN_BUDGETS = (512, 4096), and a failed summary (empty output, unexpected stop reason, or context overflow during the call) raises RuntimeError without replacing the history.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/constants.py#L10-L11",
+          "version": "repo-lines-v1:sha256:7ffcc74379c0c7ab7bd1c20570bcee1d6fff31517a3fd56e33baebb320db3889:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZkNDk3YWY5NzFmZmU4ZmI4NWMzZGMwMjAyNDRlYWNlNmY1ODAyZThmODM4ZGQxMjI4NjgwMTk1NDBlZTM5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVlM2I2NjRhMWYzOWRjNTE0NWFmNDcyYzdkYTUwMWUwNWJiMmE3NTkzYmMyMGU3ODA5ZjVjOGUwZGZhMGVhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM1NDI2MGNkYmNkMWZhOWFjZDQyZTQ4ZjgyZTVkZjFlYTA2NGY0YThhZjZmYTJjNTM4MzY1Nzg2MDYxNDc2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjU1ZDJmYTRjNGYyM2Y3YzgxNzg4ZWQzMDg2NDJmNzc4ODQ5MDMwOTRiZWU2ZjdjNmRmOTRiNjYxNjUyNjVkMSJ9"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L551-L615",
+          "version": "repo-lines-v1:sha256:007a6b091a65dda97fdba95a6c647ee35a03d6b94d0eed9c0e4709440627bbb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiOGQ4OWZlZGMxNjIwMjA5ZTk2ZjM3OGE5NWE3YWI2N2RiYTZhOGJkNWZlN2M4OWQ4ZmI4ZDBlOGRhMzM5Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhY2NlOWM3OTAzYTA2NzZlNzkzNjJlYmJmN2Y0MmE1NTgxY2VhMmM4ZjI4Zjg1MjlmZTdjZjA2MmQxODNjNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlMTZlYmY5MjQ5NzJiZmFhMjZmMGZkMTkyYzNhNWQyMjg5ZDEzM2JiNmUxMDQ5NmJlNGVhOGY1YzVjYzg1MGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_82270f62302d4edf9fdc1f9fb4f76901",
+      "statement": "Compaction uses the lowest native reasoning effort registered for the model (compaction_reasoning_effort) rather than the main turn's effort; unknown models keep reasoning controls unset.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L167-L175",
+          "version": "repo-lines-v1:sha256:9cbc7dfc7f0893ab86a18295af9fa94bc8ed4bfeb79897e61b3f515cc7452f06:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTAxMTZiOTgzZDM1MmZhODQzYTQzN2ExNmZjODY0ZmFhNzk1YWI1YjliMTBjMDY2Yjc1NmI4MzM2OWZiNzZhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFiODE1OGZiYzUzNmM2YWExOWVjMTA3M2ZlOWVhN2RlNzgyMjMyYWNlZWRmZjMyZmI1MTVmNWUyMTU4ODQ1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmExOWM5MjQ0NjZjNTM2Y2Y0YTAyNDFhMzM1YzE5Mjk0MTE1OGUxYjc0ZjVjNDFjMTZiNGQ3ZDJkMzhiMTgwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGVkZDg3NjY5M2YzYjgwYjIwNTFkOTlkMjgzNWVkMzEzYjRlMGZkYzY0NzJkYjIzMDI3MmJhNGNmNzg4ZmViNCJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L191-L198",
+          "version": "repo-lines-v1:sha256:2f826e70937047be9e7983d212c17803d9bb40205886a39c63371bb0bafc0ed6:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDlmMDI5MWFlMmNiZDBkYzY2ZDA3OTlkODI1MzJkZWNlMDZlZGQ4NTk0MmZkMTY4YjQ3YWVkMWI5YTc1NDJjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5OGU1MjhiOTU5MjdkMjU0MDhjYTViYmFjOGVjZGEzM2UxZmUzZWJjNmZlMDQzYWVhMDkwMDk0Mzk3YjlhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjVmNWQ5NTU1NDQ1NmM0N2FkM2MzZWE4NmU4YTAwNzdiYjEzOWY4ZWI4Nzc4NmEwYmNhNDcwOWY5YjFiMjBiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_70ec7286eded4cdabc32da5c1e0770f9",
+      "statement": "The drop policy survives only as AgenticLoop.compact_history(), which keeps the last two turns (or one when only two exist), never touches system messages, and is no longer called from the context-overflow path.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L525-L548",
+          "version": "repo-lines-v1:sha256:6d0e96fc8137a3e3a6934f426f2ba732c9440f53a783b8aff898ea174a660c31:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyNWYwNWNkYTAzNDhhZTJkYzQ2NDAwZTU0MjEwM2RmMGZhMjZhYzYyZTc5NzA5MWZmZmFjOTM5NTRjZDAyODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMTlmZTY2OWEzMjI5MWE2ZTBiMzZiMGM3ZmI4NjNjZGM5Y2UzZTY3ZWI2ZTNmYzc4MGU4MDI0ZDE2ZDZmYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwOTdjZmZlOTEwYTI3ZTg2Y2U2MjAyYjgwM2QyYTcwMGEzODczOTI4YTBlZWZlMzdkYzI4MDBkMjY5YWRmMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmZDQxMmY5ZjI5NDkyOTJjMzUyNWNkM2E1ZjAxOWU2NWJhY2JkNDBmZjkxYzljM2ExNjg1NThhYzA1ZGY5YzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_68a2e2fa173a456fbc6f93449b8a4493",
+      "statement": "After a history rewrite, retained Anthropic thinking blocks are removed via strip_invalidated_thinking because their signature is invalidated by the changed prefix; thinking-only assistant messages are dropped entirely.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L691-L692",
+          "version": "repo-lines-v1:sha256:14bf0dc565b6db1952afd586827a75c75827482c18a3b8f9562fe80649580fcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODdlZmI3MjYwYzQ1ODRmODM0YzkzMzY5ZGQyN2NjZjNkZWFiZDE0MzQxNGIxZGIzNDk1MmU2YzJiZTEzOWRhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM5NDVlMGY5YjEzNWM5NTk5NjE4OWM4YjQ1ZmRlOWJlYzU0NDMxYjhhODgzZTZiMzZkZGY0N2MzNmUyMzJjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0MDZkYjE5OTMxZDE3N2Q3NGQ0ZDgyZTc5ZmQ4OWQ5MjVhOWNhZDhjZGYyM2ZmOTRjNTFmMjc4M2U0OTM1MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFiNGNjYmRlZjhlZDI0NTZhYjczNmFlODExMGY3ODZmYWQ2M2M4ZTMxMDE1ZDI3YzVmZTRlMDNkZjBiMzAyYyJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L73-L92",
+          "version": "repo-lines-v1:sha256:736c506dff706fa091d699e933df3cef702dc74d443c17aef5db80623d1bf23c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YjVjMzc2ZmNjZWU2NzgyYTA2ODU5YmUwY2E3NjUxZTU2ODI4NzkyNzJlYWU1NmE5YjVjMWRhMjdjMDBkZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMTFjMDU2N2QwYTVmOWU5YjEzNWY2NWNkMjUzNzJkZmQ2Mjg3NzVmN2MxZWQyNTNmOGJhZDQyZGQyZDY2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MjIzMTA2ZmQ4NzQyYjcwZWEyMzNmOWRjMzU5ZjRiMDJiYmIwNjliNzI4M2VlZjc2MjQ5OTUxNmJkN2I5YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0MzJkYmNlYzBkNjU4NDQ0N2Q4MTcwYzk1NjVhZGE1ZjMyZTkzYTAyMWQ0YmI1ZmU4MzQzYmQwZGZmNjM1MTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1dd99b545d14dffb00af1b6999807f8",
+      "statement": "The README's --compact-mode flag (drop vs summarize) does not exist in the current CLI; the overflow path always invokes _smart_compact.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L357-L364",
+          "version": "repo-lines-v1:sha256:9895d66726df62eb865c5f959042043f38afc489e8a88f0a3cd87711f6bac957:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFhNDFhYzAyNzJhZGM2ODUyMzczNTI1YzcwNzEzNGFkYWNlYzkxMmJlYmQ2MmViZGY1MzBjNjVkMWZhYzY2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTliMjZmZThhYThjYjg5ODBmOWUzMzVkYWZiMmEyNDNjMWIzN2UwZjlhOWFjZmU4YzhiMTliZjY2OWMyN2FlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTBiZDA2MGY3MjNmNTcwNWY2MzIzOGM5ODA0OTJlNzdiNWI4YjkzYTIzOTM1ZDVkNzY5NDMyMDA5NjJjMzI4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzMxNjU2ZDRiYmVlNDc2ZTZhNzcyZDM2YjQzNjFmOGU3YjA0OTUyNzlkOWE5ZTEwMzA2OGEwMTRhYzlhM2ExNSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

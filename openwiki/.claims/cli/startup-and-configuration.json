@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1052945fb57915bc0c9ba12a3320f7669f5da7dc699b9c2f1a5bdbafc063be68",
+  "claims": [
+    {
+      "id": "claim_2baeadd6ab7b48ca8a955c8f414646cf",
+      "statement": "The CLI has a single subcommand 'run', injected as the default when the first CLI token is not 'run' or a help request, so bare 'make_agent --model X' behaves as 'make_agent run --model X'.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/main.py#L311-L436",
+          "version": "repo-lines-v1:sha256:42518809c6d02adf493796ea895980635fee152e085c50433267bf957f3c2f49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MGJjNTEyNjVkYTNjNDk0YmRkMjk0MDhjMGUxNzc2NjViZmVhZDZmZDI3OTM2ZjA1OWQyYzU1N2IxOWEzY2UxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxOGU5OTIzMmNkM2EzMDlmNTBjYmQ2ZjY2MjEyN2VlYWFmY2UxZjczNjI5MmRlZmIxMTNkOTgxYTIwYzdkODUyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OGJiMDkwYzNjODEzMDhlZjYxMGQ5ZjI2NzE3NmVhNmViODk4MzBlNzE4MjYzN2EzZjM0ZDY5YTg4NzhmOTE2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_c99a21b4569f4b9781e40957c62d45b6",
+      "statement": "System-prompt discovery priority is: --system flag, then --system-file flag, then ./SYSTEM.md in the current working directory, then the mode-dir SYSTEM.md (copied from the bundled template on first run via ensure_mode_system_prompt), and finally an empty string — one step (cwd SYSTEM.md) beyond what README.md documents.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/app_dirs.py#L71-L79",
+          "version": "repo-lines-v1:sha256:6f0a7327b0693718ad1066e7e4f69e0e7328db65d27af765f8fcdc6be0d441bb:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODMwZTVhY2ZjM2Y1MDA3MWYxYjI2MGVkMjkyMWU3Yzc0OTdmMmE4N2IwMGEzNTEzYzA2NmIyMTBlNThlMGRjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDliMGNiZWFlNGVhZGY1MTM4OTA1NDUwMGM4ZGY5MzA2ODBjMjM1ZTZjMDRjYTRiOGIzMzk5YzlkMDVlODY4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFhZmFiOTYyMmRkNDAyYjY2ZGNkNjQ0NzY2NjNlZjIxYTZiYzYyYThmZTA4ZmUzM2U5ODNjZDQ4Yzc0ZDgxYiJ9"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L55-L79",
+          "version": "repo-lines-v1:sha256:c8c7a4a13da1bac8c6c22c2d7e538853f3a7dccee1d3401bbc3fe0a5bc6c555f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmYmMxNDFkMTk0MTAzMGRjOGY1ZTVjMWFjM2QwZTBjYWIxNzM3MTY2ZTMyYjYzN2JhMjM0OWRiOWYzZWZiYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmNmZjNWU3YWVjZTc0YmRjMzY2NTYxM2M1NzM0ZTViMWZlZjE1NTcyODA5MzFkYWRiYTk5OTM5NmIwN2UyNTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c726772f4e44992a4d3c185e12d3d71",
+      "statement": "Startup parameters (model, reasoning effort, max-tokens, max_tool_output, tool_timeout, prompt cache) are recalled from the last saved session when the user did not pass the corresponding CLI flag — detected by inspecting sys.argv option tokens via _dest_from_option — and --model itself falls back to the last session's model, exiting with an error only when no previous session exists.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/main.py#L150-L172",
+          "version": "repo-lines-v1:sha256:9b0d07fbf57ed2eec05184c43eeba8d09215ec5fb6012c9e7fde38e14c6212a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlODE2ZmU4ZTA5NGZhMGI1NDFiMjMzZTE2NzBlNTE2MGNkMTlmNDJlNjdkNDdiODg0YzM4NzQxZGFiMmVjYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmNjg3YmQyMTU3YTA2ODQxNjBhMzUyODU3ZWQyOGZjZTlhNzgxZmQzZWQ3OGJhNjI2NWFiN2Y2MTZlM2ZhMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMTRlZjI5YjRmYTFjNTZiODBiOGRlMmIyNGJlN2ZiM2ZlYTJkODc0MWU3ZTQ3ZGRkZDA2ZjlhMTczMmQwZGQifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L197-L232",
+          "version": "repo-lines-v1:sha256:84ea77e165bf96a40b9f1f63a613025e85ff9f2e4d21f17b08506dcf31f0e1a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MjdhMDllYWEyMDQyMjk4YmY5MDQ4ZjhmMjg2NDQ1N2Y4MTI4NmM5ZjVhZTM4YzAzMTE2MWQ4MGExZjVmMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNDIwM2RlMDk2MjY5ODMwMjYwMDQ0OGRhNWI3ZGQwMzEwZTA3MDgxZGY2OTYyZTc5NDFjOWJiMjBjMmFjNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MzFmODNkYWM1MDJhMzdiZTdlYmJhODAwMmExZWIwNTQ0Nzk1ZWU5ZWU0M2EzOTJmOWIwOWE1ZGFkNDNlOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxODZkNDZjMGU2MDZlOTAxNWU3ZmQ2YmJiZWY4ZTk0MWFmYWFhNThiMDhkMTI2NzQ1MTdlN2E5NDIzMjIyNWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3d1102aef8374bc7be766277ff5914c9",
+      "statement": "All per-project runtime data lives under ~/.make-agent/<project-slug>/ where the slug is the absolute working directory with the leading '/' stripped and remaining '/' replaced by '_'; the layout includes makefile/SYSTEM.md, makefile/skills/, makefile/memory.db, optional makefile/reasoning.json, shell history, and logs/make-agent.log — never the repository itself.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/app_dirs.py#L13-L85",
+          "version": "repo-lines-v1:sha256:8b0ab04ccb4f1702eb2a3f2e326c1b78c0e374acd5e2f13d5bc4d58ab8b80b1a:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMDYxMjhiMzY0YWMwMjQyYjAzM2QzYTFjMzgzMTE3OTZhODIxMWI3ZjgyNGYyMDgwMGVjZWU0NDQ2OWI0ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYTk0M2M3OWMwNzRiZGI0ZDNjMTQ3MWEzM2VmNDA3OTRmZGY2MTM3MzNkZWQ1NTViZmU4OTMzZDljODUwMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_850f6d850370419f9fed755f956ccd74",
+      "statement": "Logging is file-only: _init_logging strips existing root handlers and installs basicConfig writing to ~/.make-agent/<slug>/logs/make-agent.log at the --loglevel level (default INFO).",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/app_dirs.py#L81-L85",
+          "version": "repo-lines-v1:sha256:ce7996ef17237f63fc51d8ac6508c4317062d9fc722c16ce83eb6c69ca6b0f4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNiMWZmNjQyYTAyMTkyNjRhODAxNzk1ZTUwNTFmMjhiOWJjODUyMmUzZjhhOWI0YzE1NTJmMzE5ZWI1YjNiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMwNjEyOGIzNjRhYzAyNDJiMDMzZDNhMWMzODMxMTc5NmE4MjExYjdmODI0ZjIwODAwZWNlZTQ0NDY5YjRlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVlYmY1MzAzOTc2OTg4NWI3Y2ExMGVkYWY5ZTIzNGI4Y2Q3MmY2YjIyYzUwOGQ3NDM2ZDc0NTk4MjVkY2M4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L45-L52",
+          "version": "repo-lines-v1:sha256:7b4a2dcedebfee5cc6097105350353fb1f9e202a627c2b31bd27af82caf3cbf8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFkMzVjNTU2YTJkODJhNDMzMjA5YjNiZTVjMTMwM2Y1ZmNiYzEwZjljMmI2Y2Q5ZmQ2NWNiMDA4NWI5NTg5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTk3YmQwYjU4OTRhZjk1OGJkMDBjZmViYjBhNGY0ZGI2MjJlNjYzOTQ5MmVmMGZlNmIwZGQ0N2VhZDMwOGM1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2NjZWVhMTI3MmRlYmFlN2JiM2Q4NTNhOTMxYjllZDU5MmUzOTJhZDg0ZGQxMzYxNWYxOWRlNmFhOTM5MzQ3NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ddbfccd1995046b88977db79723a05f1",
+      "statement": "Tool/skill flag validation is strict: --disable-builtin-tools names are checked against builtin_tool_names (only the 'makefile' mode is valid, and unknown tool names exit with the valid list), --enabled-skills names are checked against discovered skill directories (those containing skill.mk), and --trusted-skills 'all' maps to the '*' trust-everything sentinel.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/__init__.py#L10-L35",
+          "version": "repo-lines-v1:sha256:7c9ad810f09e6c428bce93f03990f10909de4c39c8cfe432828b5bd6415cf1a2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYjgwNjA3ZjAxMDg4MzlmYTcyZWQ0YjQ5OWNhYWUxYjEyNGFhZjBkODQxOWY5Y2Q0YjEwNTliNDk1ZjYzYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1YzgxNjQyNTQwY2I0YWY3ZjEwYmJhYzg0YmE3NDliOGI4MGRlMzZmNDYwNDFkM2EyZTc5OTEzY2ZmMzNiZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NDRjZWQ5ZDhkMDU3MTExZTk4MGNiY2U0YTIwMDM3MzgzYWZlYWRlMmI3YTgzODk1OTI1MzdiZTNhM2Q4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L81-L128",
+          "version": "repo-lines-v1:sha256:13095cb6cf8b7e8d27fb215f610e58399898cc04061c71cddfefc4cf06ad9730:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzMzE4NmUwZTczZDc4ZjQ2ZGNiNzBiM2ZjY2ZmZmFlZDdlMGEzYjIzYjNmOTBkN2IyMDM2Y2JhNDVhMzVlOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlNGQ1YTY2MTVmMzczNGRjOGI5OTk5OWI3NGI2ODIyMmQxZWE4MWUwN2FhMTUxNWVlNTNkOGJlNDExNGI4YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkMjRiNzcyM2M3NGU5Y2M1MjhiNTRjMjNkZjFjNzJjYmUyZDUyZWUyMWJjYjg5ZDE0YTBiNDljMWU2MmRiNDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d8d97e9f80c44ee9d3db27a2331c87e",
+      "statement": "The CLI's --compact-mode flag documented in README.md does not exist in main.py's argparse; no compaction strategy flag is parsed, and the resolved startup parameters (with a fresh per-launch UUID session ID) are persisted via UserSessionManager.save_session_params with update_session_ended recorded in a finally block.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/main.py#L232-L305",
+          "version": "repo-lines-v1:sha256:54dbb7afe0a5a078b6051a2d7619bec8a252f55332cfef7cf2b4fa30446bedd8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNDIwM2RlMDk2MjY5ODMwMjYwMDQ0OGRhNWI3ZGQwMzEwZTA3MDgxZGY2OTYyZTc5NDFjOWJiMjBjMmFjNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwNjJlNThlYTBiMGZkMTk1YmEwNzY2MTNiNjMwZDU5ZTY3YmQ0NzBiYjE5ZTk3YTIwYzkwMjM2NmU1YmEwZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxNzc1NjIzNDg2ODI3YTcwZDM2MDMyMGE3N2Q0YjQ0ODlhYzkzNWY1YzIxZGIzMmM4ZjJhNDA5ODNiNWQzNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljYzg1OTA2MjNhMDQwOTlkMTgyZjNlYjBjMTY3MTMyNzE0YWQxM2ZjNTkzMzkyNTMwZTljODJkYjZkMTQzYzAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

@@ -5,12 +5,15 @@ import asyncio
 import logging
 import sys
 import uuid
+from contextlib import closing
 from pathlib import Path
 
 from make_agent.agent_core import (
     DEFAULT_MAX_TOKENS,
     DEFAULT_MAX_TOOL_OUTPUT,
+    DEFAULT_REASONING_EFFORT,
     DEFAULT_USE_PROMPT_CACHE,
+    OutputLimitError,
 )
 from make_agent.agent_shell import run
 from make_agent.app_dirs import (
@@ -22,12 +25,20 @@ from make_agent.app_dirs import (
 )
 from make_agent.builtin_tools import builtin_tool_names
 from make_agent.memory import Memory, UserSessionManager
+from make_agent.provider import provider_name_for
+from make_agent.provider.reasoning import (
+    CustomEndpointEffortError,
+    REASONING_EFFORT_VALUES,
+    check_reasoning_config,
+    model_id,
+    uses_effort_passthrough,
+    validate_reasoning_effort,
+)
 from make_agent.tool_handler import ToolHandler
 
 logger = logging.getLogger(__name__)
 
 _DEFAULT_SYSTEM_PROMPT_FILE = "SYSTEM.md"
-_REASONING_EFFORT_VALUES = ("none", "minimal", "low", "medium", "high", "xhigh")
 _SKILL_MODE = "makefile"
 
 
@@ -150,7 +161,6 @@ def _apply_last_session_defaults(
     _DEFAULTS: dict[str, str] = {
         # args dest  →  key in last-session dict
         "model": "model",
-        "reasoning_effort": "reasoning_effort",
         "max_tokens": "max_tokens",
         "max_tool_output": "max_tool_output",
         "tool_timeout": "tool_timeout",
@@ -161,7 +171,35 @@ def _apply_last_session_defaults(
             setattr(args, dest, last[key])
 
 
+def _resolve_saved_effort(model: str, sessions: UserSessionManager) -> str:
+    try:
+        provider = provider_name_for(model)
+    except NotImplementedError:
+        return DEFAULT_REASONING_EFFORT
+
+    selected_model = model_id(model, provider)
+    provider_effort = DEFAULT_REASONING_EFFORT
+    with closing(sessions.iter_reasoning_preferences()) as preferences:
+        for saved_model, effort, explicit in preferences:
+            try:
+                if provider_name_for(saved_model) != provider:
+                    continue
+                effort = validate_reasoning_effort(model, provider, effort)
+            except (ValueError, NotImplementedError):
+                continue
+            if model_id(saved_model, provider) == selected_model:
+                return effort
+            if explicit and provider_effort == DEFAULT_REASONING_EFFORT:
+                provider_effort = effort
+    return provider_effort
+
+
 def _cmd_run(args: argparse.Namespace) -> None:
+    try:
+        check_reasoning_config()
+    except ValueError as exc:
+        sys.exit(f"make-agent: {exc}")
+
     db_path = mode_memory_path(_SKILL_MODE)
     session_mgr = UserSessionManager(db_path)
 
@@ -176,6 +214,24 @@ def _cmd_run(args: argparse.Namespace) -> None:
 
     if args.model is None:
         sys.exit("make-agent: --model is required (no previous session found)")
+
+    explicit_effort = args.reasoning_effort is not None
+    passthrough_effort = False
+    if not explicit_effort:
+        args.reasoning_effort = _resolve_saved_effort(args.model, session_mgr)
+    elif args.reasoning_effort not in ("", DEFAULT_REASONING_EFFORT):
+        try:
+            provider = provider_name_for(args.model)
+            passthrough_effort = uses_effort_passthrough(args.model, provider)
+            validate_reasoning_effort(
+                args.model,
+                provider,
+                args.reasoning_effort,
+                passthrough=passthrough_effort,
+            )
+        except (ValueError, NotImplementedError) as exc:
+            session_mgr.close()
+            sys.exit(f"make-agent: {exc}")
 
     prompt = args.prompt
     if args.prompt_file is not None:
@@ -214,6 +270,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         model=args.model,
         params={
             "reasoning_effort": args.reasoning_effort,
+            "reasoning_effort_explicit": explicit_effort and not passthrough_effort,
             "max_tokens": args.max_tokens,
             "max_tool_output": args.max_tool_output,
             "tool_timeout": args.tool_timeout,
@@ -225,6 +282,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         asyncio.run(
             run(
                 system_prompt=system_prompt,
+                session_id=session_id,
                 model=args.model,
                 memory=memory,
                 tool_handler=tool_handler,
@@ -237,6 +295,12 @@ def _cmd_run(args: argparse.Namespace) -> None:
                 use_prompt_cache=args.prompt_cache,
             )
         )
+    except OutputLimitError as exc:
+        if exc.partial_content:
+            print(exc.partial_content)
+        sys.exit(f"make-agent: {exc}")
+    except CustomEndpointEffortError as exc:
+        sys.exit(f"make-agent: {exc}")
     except KeyboardInterrupt:
         pass
     finally:
@@ -253,7 +317,10 @@ def main() -> None:
 
     run_p = subparsers.add_parser("run", help="Start the interactive agent (default)")
     run_p.add_argument(
-        "--model", default=None, metavar="MODEL", help="litellm model string (required)"
+        "--model",
+        default=None,
+        metavar="MODEL",
+        help="Model ID, optionally prefixed with anthropic/ or openai/",
     )
     system_g = run_p.add_mutually_exclusive_group()
     system_g.add_argument(
@@ -329,11 +396,13 @@ def main() -> None:
         help="Comma-separated built-in tool names to disable, or 'all'. Valid names depend on --skill-mode.",
     )
     run_p.add_argument(
+        "-e",
         "--reasoning-effort",
-        choices=_REASONING_EFFORT_VALUES,
-        default="high",
+        choices=REASONING_EFFORT_VALUES,
         metavar="EFFORT",
-        help=f"Reasoning effort level ({'/'.join(_REASONING_EFFORT_VALUES)}, default: auto)",
+        help="Native model reasoning effort. Defaults to a saved model or provider "
+        "preference, then auto. "
+        "Explicit levels must be supported by the selected model.",
     )
     run_p.add_argument(
         "--enabled-skills",
@@ -346,7 +415,7 @@ def main() -> None:
         default=None,
         metavar="SKILLS",
         help="Comma-separated skill names that run without confirmation, or 'all'. "
-        "Use 'skill.target' to trust a specific target (Python mode only). "
+        "Trust covers every target in a skill. "
         "Unspecified skills prompt the user before each execution.",
     )
     run_p.add_argument(

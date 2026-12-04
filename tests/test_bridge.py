@@ -52,7 +52,7 @@ def _make_manager(
     """Return an AgentManager backed by a fake AgenticLoop that yields *cbs*."""
     tool_handler = MagicMock()
     tool_handler.is_skill_trusted = MagicMock(
-        side_effect=lambda skill, target: (
+        side_effect=lambda skill: (
             "*" in trusted_skills or skill in trusted_skills
         )
     )
@@ -79,63 +79,6 @@ def _make_manager(
     manager._sessions[session_id] = loop_mock
     manager._tool_handler = tool_handler
     return manager, session_id
-
-
-async def _run_bridge_turn(
-    cbs: list,
-    trusted_skills: frozenset[str] = frozenset(),
-    extra_commands: list[ShellCommand] | None = None,
-) -> list[ShellEvent]:
-    """
-    Start the bridge, send one StartTurn, collect all events until
-    TurnFinished / TurnCancelled / ManagerError, then shut down.
-    Returns the collected ShellEvent list.
-    """
-    manager, session_id = _make_manager(cbs, trusted_skills)
-    cmd_q: asyncio.Queue[ShellCommand] = asyncio.Queue()
-    evt_q: asyncio.Queue[ShellEvent] = asyncio.Queue()
-
-    bridge_task = asyncio.create_task(
-        manager.run_shell_bridge(session_id, cmd_q, evt_q)
-    )
-
-    await cmd_q.put(StartTurn(message="hello", turn_id="t1"))
-    if extra_commands:
-        for cmd in extra_commands:
-            await cmd_q.put(cmd)
-
-    events: list[ShellEvent] = []
-    async for event in _drain(evt_q, bridge_task):
-        events.append(event)
-
-    return events
-
-
-async def _drain(
-    evt_q: asyncio.Queue[ShellEvent],
-    bridge_task: asyncio.Task,
-) -> list[ShellEvent]:
-    """Yield events until a terminal event arrives, then send Shutdown."""
-    events: list[ShellEvent] = []
-    while True:
-        event = await asyncio.wait_for(evt_q.get(), timeout=5)
-        events.append(event)
-        yield event
-        if isinstance(event, (TurnFinished, TurnCancelled, ManagerError)):
-            await evt_q.put(Shutdown())  # will be consumed next loop iteration
-            # Actually we need to send Shutdown to bridge
-            break
-    # drain any StatusChanged that arrives after the terminal event
-    try:
-        while True:
-            event = await asyncio.wait_for(evt_q.get(), timeout=0.1)
-            events.append(event)
-            yield event
-    except (asyncio.TimeoutError, asyncio.CancelledError):
-        pass
-    # tell the bridge to stop and wait for it
-    # (Shutdown might already be queued)
-    return
 
 
 async def _collect_events(

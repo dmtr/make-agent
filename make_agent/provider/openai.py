@@ -13,13 +13,22 @@ from typing import Any, AsyncIterator
 import openai
 
 from .base import (
+    AssistantState,
     ContextExceededChunk,
     StreamChunk,
+    StreamEnd,
     TextDelta,
     ToolCallDelta,
     ToolCallStart,
     UsageDelta,
     is_context_exceeded,
+)
+
+from .reasoning import (
+    DEFAULT_REASONING_EFFORT,
+    CustomEndpointEffortError,
+    reasoning_kwargs,
+    uses_effort_passthrough,
 )
 
 logger = logging.getLogger(__name__)
@@ -48,6 +57,18 @@ def _normalize_model(model: str) -> str:
     return model
 
 
+def _wire_messages(messages: list[dict]) -> list[dict]:
+    """Keep private state off the wire except for this provider's native fields."""
+    result = []
+    for message in messages:
+        wire = {key: value for key, value in message.items() if not key.startswith("_")}
+        state = message.get("_provider_state", {})
+        if message.get("role") == "assistant" and state.get("provider") == "openai":
+            wire.update(state["data"])
+        result.append(wire)
+    return result
+
+
 class OpenAIProvider:
     """Streaming provider backed by the native OpenAI SDK.
 
@@ -66,20 +87,26 @@ class OpenAIProvider:
         tools: list[dict],
         max_tokens: int,
         use_prompt_cache: bool = False,
-        reasoning_effort: str = "",
+        reasoning_effort: str = "auto",
     ) -> AsyncIterator[StreamChunk]:
         kwargs: dict[str, Any] = dict(
             model=_normalize_model(model),
-            messages=messages,
+            messages=_wire_messages(messages),
             max_tokens=max_tokens,
             stream=True,
             stream_options={"include_usage": True},
         )
         if tools:
             kwargs["tools"] = tools
-        if reasoning_effort:
-            kwargs["reasoning_effort"] = reasoning_effort
+        passthrough = reasoning_effort not in ("", DEFAULT_REASONING_EFFORT) and (
+            uses_effort_passthrough(model, "openai", str(self._client.base_url))
+        )
+        kwargs.update(
+            reasoning_kwargs(model, "openai", reasoning_effort, passthrough=passthrough)
+        )
 
+        reasoning_parts: list[str] = []
+        stream = None
         try:
             stream = await self._create_with_retry(kwargs)
             async for chunk in stream:
@@ -92,7 +119,14 @@ class OpenAIProvider:
 
                 if not chunk.choices:
                     continue
-                delta = chunk.choices[0].delta
+                choice = chunk.choices[0]
+                delta = choice.delta
+                if choice.finish_reason:
+                    yield StreamEnd(reason=choice.finish_reason)
+
+                reasoning = getattr(delta, "reasoning_content", None)
+                if reasoning:
+                    reasoning_parts.append(reasoning)
 
                 if delta.content:
                     yield TextDelta(text=delta.content)
@@ -110,11 +144,21 @@ class OpenAIProvider:
                                 index=tc.index,
                                 args_delta=tc.function.arguments,
                             )
+            if reasoning_parts:
+                yield AssistantState(
+                    provider="openai",
+                    data={"reasoning_content": "".join(reasoning_parts)},
+                )
         except Exception as e:
             if is_context_exceeded(e):
                 yield ContextExceededChunk()
+            elif passthrough and getattr(e, "status_code", None) in (400, 422):
+                raise CustomEndpointEffortError(model, reasoning_effort, e) from e
             else:
                 raise
+        finally:
+            if stream is not None:
+                await stream.close()
 
     async def _create_with_retry(self, kwargs: dict[str, Any]) -> Any:
         """Call ``client.chat.completions.create`` with rate-limit retry logic."""

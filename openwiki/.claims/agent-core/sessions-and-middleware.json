@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:503c12efdf8499bf990c944cf9dc9dca28510044abc1d9878b4b0d00662374c5",
+  "claims": [
+    {
+      "id": "claim_9373450ebb27420ab975f81ee1cebe47",
+      "statement": "AgentManager wraps its core event stream in a middleware chain built by _build_chain() (first middleware in the list is innermost); after the stream is exhausted or truncated with OutputLimitError, it accumulates content and token usage into a Response and calls after_response(request, response) on each middleware, then re-raises the truncation error.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L253-L268",
+          "version": "repo-lines-v1:sha256:33674877c6d842a282bf5abf0ca347147041d315705de1354dbcb92e24464e50:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYTJlNThhNDYzN2Q5NWM1MjllZmQ4NWI5MmEyMmQyNDg1NWM5Y2EwMTQ1MTMwNGQwYTVmZjZiODA0YzM5MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MWQ0OTc1ZGIzZGZmNDI2MmNkODBmMGU3MjVmMTA5ODAwOGM5YzRhYmI4YzE1YTBkYjgyMDY5NmY3OTVkM2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MWM2MzA1NDliZjYwMjdkMWYwYjBmNTE3YTMyZTQxYzMxZjQxOTAyNGUxMmU3ZjEwYjJjMzA5YzM4NDY4YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4MDc5M2U0MTExNmMwYmMwZGIxZmQ4MzE5NTgxZjY4N2UzZjlmMWFjYzc2Mjg0M2I0MWMwOTk4MGM5NWQ1MDcifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L310-L326",
+          "version": "repo-lines-v1:sha256:4506bb78188af7547303f090effc912ea70dd0de18bc836a66f2e11fb0184900:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMmFhZDM5OGQyZWQ5YWYyMGU1MmRmZmQ0YjIyYzJkNzg1NWY5NGE5MmQ3MjRkOTUyMDdkZjA1Y2IyYjA1NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiMWRhNDgxMzY2ODJmNmUzNmI5NjI4YjY3NGY1NmNmZTA3M2ZjMmExZjg1OWEyMmM3ODcyY2EyNmJkOTBjNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3NzIyMzBhOGQ5MTQxYWM2ZDkwMTg0MTk3ODgyMWQ3OTM3YjBiODliZmNiNTgzMDdiM2E3NjVlYWY0YzgyMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzNTI0MWNhMjZkN2ZmZmQyM2E1Yjc5MGE4NmUxYWJiNjBmYzdkZjcwOWQ1MDhiMDRjNWVmYTQ3YjRkYzRlMGEifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/middleware.py#L13-L29",
+          "version": "repo-lines-v1:sha256:8898ed631ac448a45d2a62e80aea952969f3264f43d465acfe43ba058ab952af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZjIwZWU4MzNiZGZiMDViMGI5NmY0NmQ1MTEyZjI4NzY3MjI0NjVjN2E3MDkyOGJmMTZiMDJhOTlhNWY5NDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlMzM1NmIyZTRmY2JjNzIyNDMyZGMwODdhYzg0MTE5Nzg3NzhmNGU2ZmE0MTBmMWFlZmQxOTFlODFiN2E1NTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMWYwMmZkN2VjMWQ0NjJjMGNiODE4Yjk0OGZmZTRmNzE1YjJjMmM0MzI2MzBjMjMyZGZlMzRkNDI3NDNmYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1MTljNDE3OTQ3ZmM5ZjUxYjlkYmYxMWUxN2QzOGVkMGRjMjc5ZDdjN2JkYzNiZjJlNzljZTk1OWFjMjNkNTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f77dd851aaf047708c1d1c193c45c1e2",
+      "statement": "SessionMiddleware.after_response persists each turn via MemoryProtocol: the user message (sender 'user'), the agent reply (sender 'agent'), cumulative input/output token usage with the model name, and — only when constructed with checkpoints=True — the full conversation state.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/middleware.py#L53-L90",
+          "version": "repo-lines-v1:sha256:e7ff8703661e67b6d718794271a6af15ad94e77cbfb64e2f9d4846506cfb8dc7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmYzNhMGI1YzY0ZWM0YjE1ZGM4MjE4ZTliNzUwYjQ4YmRiYTI5NWU4YjZmNzEzZDYzZDc3M2YwODA0NGJjOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhMjhmMzA0MGRmYmViNjhjYzk0NjA4NDdiODVkYjU5ZDNlMGFkNzA5Nzk5NzFhNzM0YzQ5NWEyMTBiOWViN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_89a81b005f954633b15850279054badf",
+      "statement": "Each session gets a UUID from AgentManager.get_session_id() at create_session; with SessionMiddleware(checkpoints=True) the full conversation state can be checkpointed and restored via create_session(resume=True) (same raw model string required, SessionNotFoundError when no checkpoint exists) — but the CLI never exposes restore, per docs/backlog/session-resume-semantics.md.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L83-L127",
+          "version": "repo-lines-v1:sha256:f819772f9a7c998aa95b7ddf567bd3a88b4dd9fb558509dba8911a51fd968f70:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxOTg2MGYyZGNmZDI3MmUxZGUxNTUzZWZjMWMzYjJjMmQwN2MyNTQ2NzZkYjkwOWI3MDRjNDQ2NDM5MTYzZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhOTUxNjI4ZTkyMTdkZjFmZjM5ZDRlMTBhYTg0OGJmZDE0MmU5ZGZiNTQwOTdhYmFlNzUxZTVlZmM0Yjk3OTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1N2U2YjVlN2U5ZTAwZWViNzAzNjhiZDdiNjcxZGJkNGQ2YzY0ZTkwYjRiNDBiMTBkYzA2NzQ1OWI0MjcwMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiOTJmMTg1ODNkN2JkNzNiN2I0NzBiM2ExZWQ0MjA5MDU0Y2QxOGQyMjI1YzUyMTEzMjY3YzEwNDdlYWJhMjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_50ef87f178c24768a53159524a78d044",
+      "statement": "In non-interactive arun_agent mode, ConfirmEvents for untrusted skills are auto-denied so the agent receives a denial message instead of deadlocking, since no interactive user can approve.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L129-L151",
+          "version": "repo-lines-v1:sha256:6b72ad4262e22cdbb081381a027ae9d42a47e3a2685fb9fcfd6c6b3f06fad3ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjODhkNDBjNDhiNTZiOGIwYmExNmVmYmVjNDA2ZWViZTIzZDc0MjQ3ODNkMTFhNTFmNTcyZDlmNjVlN2Y2NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZjg0ZGQ1YWY3MGExNDVkZGFiYjIwMDgxYTRjNjhkNjVhNjYwN2U2Y2NmYTZiZjRjNGI4YWQyZTE2ZjEyNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2MTFiZDBmZWQxZGE1N2JiYTA0NWY5ZWRmZGFhZWYzOTRiMzE5ZDcyY2YwZGJhNjgwZWU4MzdmNWQ2YjZmZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3MmI3NzQ2ZDgxNTQ2Mzc0MGE5OWNmNjMwMTgyMjJhYjAxZDdiYTc1Yjc4NzI2OWI5NDRiMWE1ODRlMjQ1NTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e860c128a40149fab5e8881f3ad75daa",
+      "statement": "Tool execution is serialized behind AgentManager._skill_files_lock for execute_skill, create_skill, write_file, and edit_file, and skill trust or the approval fingerprint is rechecked at dispatch time, rejecting with 'changed before execution' if the skill file changed between approval and execution.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L204-L231",
+          "version": "repo-lines-v1:sha256:e2d7843c10e12cf2801216c2fff468fc6323d23c0f51c48b3e56941eeb2297df:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMzk0YWZiMzdiMWVmMjMwMjlkOTNiYTdhNjljOTU2ZjhhNjE0MjY5MWMzZDMxNmUxYWFjYjFiZjRmYWNkYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNGM1NDNhZDI3YzMzODFhNTAzMjMxOTk2Y2Y2MjIyNjVkMWQzOTMzMzUxMGEyZGEzZjFjZDBjMTBhZTdmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5MjU5MWU5NzIwODQ2OGE2NWYyODE2NTNjN2Q3OWJhNzZiZjBkMWI3NjUwNTNmZDFhOTZiZWI4Zjc2YTBmMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZWQzODk0NjlkYWZmZjBiZjE5OTZkNjVhNWI2MDk1Y2NjMGRlNTRmYTIyY2FiMzA1YzFiNzczNjY2ODZmMTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2a0c4bb94214bfebbd562f0638f12f7",
+      "statement": "Thinking/reasoning content is excluded from persistence and export: SessionMiddleware stores only final reply text, and the HTML export renders only message content and tool calls, while provider thinking lives solely in the _provider_state continuation state.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/export.py#L54-L101",
+          "version": "repo-lines-v1:sha256:67f3b3aff676790af8629509e3bbc793a4ee4b2717bcead17436ca5603e4a652:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MmNkYTgyZjg5MTM3NWEzYzg4Y2EzM2I3NTg0NmY1ZDQwODM0MGQ0ZjJmZTVmMzViYmU0ZDQyOTlmZTczNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmY2MxNmRjZTU4YjY0YzYzZjA1NmIzODExNzNhMzQ5ODk0ZjBlMDg0YWJhMjIwOTIzOWIxYTJhNjM2MzFkMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5Yjk5ZWMyZWIxMTM0MmE5ZTdlZDM1MzIxZmJmODY3MmE1MmMyN2QzYjhhY2YwMjZkNmNjMThiZWFmYjU5YzcifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/middleware.py#L77-L86",
+          "version": "repo-lines-v1:sha256:06cd6fff2f1b1786276234e92d603cc32b80e4a0e39ea1da91494357c6f04876:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNDRhODI2MDIwN2IxMDZjM2FjMDlkNGY2ODlhMDQyZGE0OWFmYzI0NjZjMWNjYjJlMGZhNWViNzQwYWJmOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNjU4MzJlYzNlOTdiZWZjYjhhNzQwOWMyMmQwMTViZTQxM2E3ZmM4ODM0NzM4OWVmNzEwYzJmZmFjYjU2NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5OWQxMzBkMjhmNDA1NjMwMTc5Y2E3N2M4MTc5NDRmNGRlYWMyNGJiZDY0Nzc1NjExMzRmMzY0NzUyMDBmMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMDJkZWQ1OTYwNzYxY2RiYjQyYjYxOTIxNzBjMzhiMTQ0YTRmOWZjMTMwZjM1MGQ3NWJmMmMzZGUwZWZhMGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7fd258a61875492eb13a693767d5411e",
+      "statement": "The middleware and AgentManager talk to storage and tools only through the structural protocols MemoryProtocol and ToolHandlerProtocol, allowing concrete implementations or mocks to be swapped without inheritance.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/protocols.py#L16-L38",
+          "version": "repo-lines-v1:sha256:8389b040008a6c52d650ad71f92542e9260566fd38f37ff6285f99a29a7a3b9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YWExODI4ZTE4MjYxOGYxYzE4ZjMzYjBkOGU3NzVlM2FiYTI3ODliNWRiYThiZTc1YTdlY2Y2NzllOGZmNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkZjA5MDdjNjhmOTE0OGQxYWUyNjcwMWUyYmQ0OWFmNGE4MTYxYjRiNjBlNGFiMTY2NjZlODQ0MTRhYWRjMTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzN2YwYzA1OTBmMjcxZjg2Y2Q4MDM0OWZlMGU0OTI0NmIyZjBhMjk0NmRiOTU2N2RhN2JjOGE0YTk2MDU1MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OGEwZDIwMzMwY2YxYmZlMWQzNjY4NmZkMTg5MzZiN2MwNzFmMjBkYmIxZWYyNzYzNDU1NGQ2NTAzZGY4N2YifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

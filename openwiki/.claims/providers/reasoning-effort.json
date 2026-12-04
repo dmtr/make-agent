@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e71ebc02e5fec45f9c8dd37720f7a8fad98bc59638073a874fca2c708b60c258",
+  "claims": [
+    {
+      "id": "claim_1ccf8e0d09034b728ef51664f9f20e82",
+      "statement": "The reasoning capability registry merges a bundled make_agent/provider/reasoning.json (claude-haiku-5-5 and claude-opus-5-5 with efforts low/medium/high/xhigh/max and thinking_type adaptive; gpt-oss-120b with low/medium/high) with per-project overrides at ~/.make-agent/<slug>/makefile/reasoning.json keyed provider/model, parsed strictly: efforts must be non-empty, distinct, known levels ordered lowest to highest, and thinking_type may only be 'adaptive' for Anthropic.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/reasoning.json#L1-L13",
+          "version": "repo-lines-v1:sha256:94591b4160ffc4661e8c23e95325c29d9d1bf65ddf9ae399931f37bcde1530ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L101-L121",
+          "version": "repo-lines-v1:sha256:935d1978d20b83dbc0734e68e7986b38a6de2c112227f5b36617d17b99a160e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZjgyMzIwNjhiODgxMGUxMjQxMDFlYzdiMDNmODc1ZDYwZmM0ZjIyMmQ2ZTUxYjdhOTBlNDEyOWIwY2I5NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhODU0Mjk4YmZkMWVhOWFiZmE5MTEzYmY3ZjEzZjUxMjI4MWU5NzNhNWU1MTQ1NDg2ZjVhMTA3YzlhOWJhMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5NWYxYzk1ZGRlYmE5MjczYjE4ODg5NDkxOTRlMTIzZDQwN2FkZmQ2NTBhMzAzZjA3MGI2ZGIzOGVhNWVlZjUifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L53-L99",
+          "version": "repo-lines-v1:sha256:fa1abbf4edcc59d880f4ef5b43c8e21426f035573e2f31e761fb7b83e4413ebc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YmJhZGVhODQwMTQzZTBiY2ZlMWEzMjRlZmE1OGNhMWQ1NDNjZjIyNzYyNTczMjRkMTVjOTRhYTIwY2ViMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlZWFmZjE4ZDIzZWYxNDZmYjY3MmUzMDEwNTAyY2RjMDZjMGNhOWRjMWE3Mjc4YTZhYzUzNThiZDkxMzI2ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5NGJlNzEwOWNmMmZkNGYwNjM0MWVlYTA5MzVhMmRhYmE4MWI5YzlkYWVkNTM0Yjc4ZmUzZDYxZDU3Y2ViYWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cfd2adeec79f42a7b22e4a48a50a514b",
+      "statement": "Explicit effort levels are sent unchanged and never approximated: validate_reasoning_effort returns the level or raises before the request for unsupported/unknown models (listing supported choices and pointing at the project reasoning.json), and reasoning_kwargs maps effort to {'reasoning_effort': ...} for OpenAI or {'output_config': {'effort': ...}} plus optional {'thinking': {'type': 'adaptive'}} for Anthropic — never altering token limits.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L151-L173",
+          "version": "repo-lines-v1:sha256:da1e1f0e61fe4ed517e04443b1dfde5d514b59ee3595226d1604b9a459573f1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlODU1ZTQxODJmYzYxZjE1NGRiZGNlYzZkNTIwODQ5NDE4NjQwNmFjNThmYjY1NTRkNWRlMWM0MTFiYmY1MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NGViMzdlN2MwMjQ1NDNiN2ZkZjg0YWM4NWI4MzNiYTVlMmY5OWVhYTA2NjAzYzZmMjQ3OGJmMjJlN2IyMjEifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L175-L189",
+          "version": "repo-lines-v1:sha256:ef613b4723b624485f7d227bf2940672635f6ba7d3143db865c88488042ad3ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMzM2OTk1NDRmNjAxYTQ1Yzk1ZjQ4NzYzZjZhODY1YWYyYmZhYjE4MDZhNzYwODQwZmVkMzM1MzI4M2MwZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjNTE2ZDRiYjU1MTU1NmJmYzQ5ZTc0NGQ1OTM5YTJkZDA0Y2M3YmJkOGM5OTkxZjMwZmYzMTc1NTczNmI4ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ZWMyYmQ1MTU4ZTI4NjFmNzI2ZmIyNDFmMmI1NTg3ZmNjMzA4ZjA0MTk3ZWQ2ODAxODdkNWZiYTkxNjcwMzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_81c621f98f3d4ffe98f4a27914ac732c",
+      "statement": "uses_effort_passthrough permits explicit efforts for unknown models only when the model carries the provider prefix AND the provider's *_BASE_URL env var points to an http(s) host other than the default api.anthropic.com / api.openai.com; the effort is then sent verbatim for the endpoint to validate, with HTTP 400/422 wrapped as CustomEndpointEffortError suggesting -e auto.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L128-L149",
+          "version": "repo-lines-v1:sha256:4576cfef3536bbf22521b664e2c319f17b5244b3e36c1c5cae3d1d3152a065d6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgwZTgzYjQ5OGRmYmU1MTY1NjYzZTYwOWFmYjE0N2Y5OGJkMGE4MGQwMjY4NTRjZDVkZmYyNTY2MDUwODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOWVkNTkzNzA0MmQ0ZmIxYWNkNjMyNDk2YTAyODdkMmUyMGZjM2M4MzMwOWZhZWVhZjZjOGNiYzEzNjk1MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyNDJjYzZjNDA5MGUwYTQ3MzM2NDM5ZTA0N2E3NTZmMWIyZmUzMGI0ZWYyZDRmZWVmMDY0YzkyM2U5MzlhYTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c9e695912844ca6aee1ecfde562a92c",
+      "statement": "'auto' is the DEFAULT_REASONING_EFFORT (with legacy empty string treated the same): it omits reasoning controls entirely, leaving model/server defaults in charge — meaning neither high effort nor disabled thinking — and the CLI vocabulary REASONING_EFFORT_VALUES is auto/none/minimal/low/medium/high/xhigh/max.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L151-L157",
+          "version": "repo-lines-v1:sha256:698c28562a74c0857b7a43123b045b1dbd89201231c4b79ab5e506102e19ca7e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U4NTVlNDE4MmZjNjFmMTU0ZGJkY2VjNmQ1MjA4NDk0MTg2NDA2YWM1OGZiNjU1NGQ1ZGUxYzQxMWJiZjUyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZjOWE1NGZhYWQzZTBiMmZiY2M2MmYyNzExZTg3ZGU0MzA2NDIyOGY1OTcwYWYyNjY2MjEzYjQ5MzdiMTI5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNjNGE3ZDFjYzc5NmFiYTNlNDY3MjMzMjdmNTE3ZTlmODExOTgyZDI1MGYwNzAyOTg2ZTRiNTc2NGFkOTU4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMzNGE5ZjhlMWQzNDc3OWQ1NTg5ZmMxNTNhYWM0N2VjZGZhZDc2NTU2MGMyOTgzZGYxMDFiZTMzYmJlNzQzNiJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L19-L35",
+          "version": "repo-lines-v1:sha256:3ffa25d9da7f922cdebd2bbad3c48be2c0d0ee8b130bcd365c9672682c1b7f34:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OTg5NjQ5YzQ4MGFhNmE3Y2RjOTQ2Y2EwYWE2ZmMxNDg0ZmJiN2ZhYTVkYjQxYTA2ZWRhZTAxOTkxNmU2N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZDUzMDhhNmJjYWQ1YjljNDc2OGQ3YTE0Zjk3MjI0MDA5NWU4ZjJkZTFlOTY5Zjk2ZmJmNThlM2E4ZWViNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3N2VmNzM1OTNjNDQyYTQ1ZTQxOTQ0ZDI4ZWZhOThlOTU3YzZhZjVkODUxM2M3MjM1NTU0NTQ4ZDUzOGMyMWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2797c193a5845c9821c7ad545cf0f9a",
+      "statement": "compaction_reasoning_effort always uses the model's lowest registered effort (the first entry of efforts, which is why registry lists must be ordered lowest to highest), independently of the main turn's effort; unknown models keep 'auto' rather than inventing a level.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/reasoning.py#L191-L198",
+          "version": "repo-lines-v1:sha256:2f826e70937047be9e7983d212c17803d9bb40205886a39c63371bb0bafc0ed6:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDlmMDI5MWFlMmNiZDBkYzY2ZDA3OTlkODI1MzJkZWNlMDZlZGQ4NTk0MmZkMTY4YjQ3YWVkMWI5YTc1NDJjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5OGU1MjhiOTU5MjdkMjU0MDhjYTViYmFjOGVjZGEzM2UxZmUzZWJjNmZlMDQzYWVhMDkwMDk0Mzk3YjlhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjVmNWQ5NTU1NDQ1NmM0N2FkM2MzZWE4NmU4YTAwNzdiYjEzOWY4ZWI4Nzc4NmEwYmNhNDcwOWY5YjFiMjBiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_64f04c255e954adaa18166a0c8277bda",
+      "statement": "The CLI validates an explicit -e immediately (honoring passthrough detection) and persists it as the model's preference via UserSessionManager with reasoning_effort_explicit true only for concrete non-passthrough levels; check_reasoning_config validates the project reasoning.json at startup before a session opens.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/main.py#L217-L231",
+          "version": "repo-lines-v1:sha256:635336d1cba1eee1d22c3142d993472f80d7245d6faabf436f05d298001cefe0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4YjBmNzZiNTI1YjgzZTVkYjUyMDVmZDdiZTRhNDNlYzVjMDU4NzUwNjUzMjIzNzI0Y2YzZjVhZDMyOTdmNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiNjcxYmIwMDk2Y2Q4ZmZjZjE2NjY2NjhmMTMwZjg4ODg1NzliYTRkMjYxZmVkMzdjODAwNTIxODNmN2UwZDgifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L266-L281",
+          "version": "repo-lines-v1:sha256:edfbcc8cd17dac26a2247a500f03e8eea2cd27d3fff54296e8454d5138b63a17:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZTU1OGQ4NWYxOTY1YTI3YmEzYzkyNjM1OGUxNWEyMGUxYmQ2ODRkYWVhMzFhNDM2ZjljNzAzNjcxOTUzM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTVjNjZlMTdiMTQ1Mzk3ODM0YjhjODU0ZGM0MTkzZTIxMjUxODBhODk5NmExNGMzMTg4MzMyNmIyZWZiY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1Mzk0Yjg1ZGMzZWJiM2NjNzQyMmU5ZWNmNjNjNzkzMmFlYjAwZTRmMDVjNGY3YmUzYzZkOTAzMWJkMTI2NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MjQ0YjZlZmZkMmE3NjMzOTcwYjYwYzNkNGNmOWZjZWEyNmI1NmZkZmU2NzU2YzQ1M2EyNzk3OTlmZTUxYWIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

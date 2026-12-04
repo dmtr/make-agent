@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from make_agent.memory import Memory
+from make_agent.protocols import ToolHandlerProtocol
 from make_agent.tool_handler.handler import ToolHandler
 from make_agent.tool_handler.runner import get_tool_result
 from make_agent.main import _parse_trusted_skills
@@ -60,44 +64,76 @@ def test_parse_trusted_skills_all_case_insensitive():
 def _make_handler(
     tmp_path, trusted_skills: frozenset[str] = frozenset()
 ) -> ToolHandler:
+    for name in ("web-fetch", "any-skill", "web"):
+        skill_dir = tmp_path / name
+        skill_dir.mkdir()
+        (skill_dir / "skill.mk").write_text("fetch:\n\t@echo test\n")
     memory = Memory(tmp_path / "memory.db")
     return ToolHandler(str(tmp_path), memory, trusted_skills=trusted_skills)
 
 
 def test_is_trusted_empty_set(tmp_path):
     h = _make_handler(tmp_path, frozenset())
-    assert not h.is_skill_trusted("web-fetch", "fetch")
+    assert not h.is_skill_trusted("web-fetch")
 
 
 def test_is_trusted_specific_match(tmp_path):
     h = _make_handler(tmp_path, frozenset(["web-fetch"]))
-    assert h.is_skill_trusted("web-fetch", "fetch")
-    assert not h.is_skill_trusted("search", "query")
+    assert h.is_skill_trusted("web-fetch")
+    assert not h.is_skill_trusted("search")
 
 
 def test_is_trusted_wildcard(tmp_path):
     h = _make_handler(tmp_path, frozenset(["*"]))
-    assert h.is_skill_trusted("web-fetch", "fetch")
-    assert h.is_skill_trusted("any-skill", "run")
+    assert h.is_skill_trusted("web-fetch")
+    assert h.is_skill_trusted("any-skill")
 
 
-def test_is_trusted_dot_notation_specific_target(tmp_path):
-    h = _make_handler(tmp_path, frozenset(["web.fetch"]))
-    assert h.is_skill_trusted("web", "fetch")
-    assert not h.is_skill_trusted("web", "search")
-    assert not h.is_skill_trusted("other", "fetch")
+def test_dotted_entry_does_not_grant_target_trust(tmp_path, caplog):
+    """Trust is whole-skill only: 'web.fetch' is a skill name, not a target."""
+    with caplog.at_level(logging.WARNING, logger="make_agent.tool_handler.handler"):
+        h = _make_handler(tmp_path, frozenset(["web.fetch"]))
+    assert not h.is_skill_trusted("web")
+    assert "'web.fetch' was not found" in caplog.text
 
 
-def test_is_trusted_dot_notation_does_not_trust_whole_skill(tmp_path):
-    h = _make_handler(tmp_path, frozenset(["web.fetch"]))
-    assert not h.is_skill_trusted("web", "search")
+def test_dotted_skill_name_is_trusted_as_a_skill(tmp_path):
+    for name in ("web", "web.fetch"):
+        skill_dir = tmp_path / name
+        skill_dir.mkdir()
+        (skill_dir / "skill.mk").write_text("fetch:\n\t@echo test\n")
+    handler = ToolHandler(
+        str(tmp_path),
+        Memory(tmp_path / "memory.db"),
+        trusted_skills=frozenset(["web.fetch"]),
+    )
+    assert handler.is_skill_trusted("web.fetch")
+    assert not handler.is_skill_trusted("web")
 
 
-def test_is_trusted_skill_level_trusts_all_targets(tmp_path):
-    h = _make_handler(tmp_path, frozenset(["web"]))
-    assert h.is_skill_trusted("web", "fetch")
-    assert h.is_skill_trusted("web", "search")
-    assert not h.is_skill_trusted("other", "fetch")
+def test_unknown_trusted_entry_warns(tmp_path, caplog):
+    with caplog.at_level(logging.WARNING, logger="make_agent.tool_handler.handler"):
+        _make_handler(tmp_path, frozenset(["wbe-fetch", "web"]))
+    assert "'wbe-fetch' was not found" in caplog.text
+    assert "'web' was not found" not in caplog.text
+
+
+@pytest.mark.parametrize("setting", ["*", "new"])
+def test_trust_does_not_cover_a_skill_added_after_launch(tmp_path, setting):
+    handler = _make_handler(tmp_path, frozenset({setting}))
+    skill_dir = tmp_path / "new"
+    skill_dir.mkdir()
+    (skill_dir / "skill.mk").write_text("fetch:\n\t@echo new\n")
+
+    assert not handler.is_skill_trusted("new")
+
+
+def test_rewriting_identical_skill_preserves_trust(tmp_path):
+    handler = _make_handler(tmp_path, frozenset({"web-fetch"}))
+    mk = tmp_path / "web-fetch" / "skill.mk"
+    mk.write_bytes(mk.read_bytes())
+
+    assert handler.is_skill_trusted("web-fetch")
 
 
 # ── AgentManager.astream_events — skill confirmation ──────────────────────────
@@ -129,9 +165,9 @@ def _make_manager_with_loop(
     cbs: list[CallBack], trusted_skills: frozenset[str] = frozenset()
 ) -> tuple[AgentManager, str]:
     """Create an AgentManager whose AgenticLoop yields *cbs* in order."""
-    tool_handler = MagicMock()
+    tool_handler = MagicMock(spec=ToolHandlerProtocol)
     tool_handler.is_skill_trusted = MagicMock(
-        side_effect=lambda skill, target: (
+        side_effect=lambda skill: (
             "*" in trusted_skills or skill in trusted_skills
         )
     )
@@ -181,7 +217,7 @@ async def test_astream_events_token_and_done():
 async def test_astream_events_trusted_skill_no_confirm():
     """Trusted skill executes without emitting ConfirmEvent."""
     cb = _make_tool_callback(
-        "execute_skill", {"name": "web-fetch", "target": "fetch", "kwargs": {}}
+        "execute_skill", {"name": "web-fetch", "command": "make fetch"}
     )
     cbs = [cb, MessageCallback("done")]
     manager, sid = _make_manager_with_loop(cbs, trusted_skills=frozenset(["web-fetch"]))
@@ -194,7 +230,7 @@ async def test_astream_events_trusted_skill_no_confirm():
 async def test_astream_events_untrusted_skill_confirm_allowed():
     """Untrusted skill emits ConfirmEvent; if allowed, tool executes."""
     cb = _make_tool_callback(
-        "execute_skill", {"name": "web-fetch", "target": "fetch", "kwargs": {}}
+        "execute_skill", {"name": "web-fetch", "command": "make fetch"}
     )
     cbs = [cb, MessageCallback("done")]
     manager, sid = _make_manager_with_loop(cbs, trusted_skills=frozenset())
@@ -214,7 +250,7 @@ async def test_astream_events_untrusted_skill_confirm_allowed():
 async def test_astream_events_untrusted_skill_confirm_denied():
     """Untrusted skill denied: tool is skipped, no ToolStartEvent/ToolDoneEvent."""
     cb = _make_tool_callback(
-        "execute_skill", {"name": "web-fetch", "target": "fetch", "kwargs": {}}
+        "execute_skill", {"name": "web-fetch", "command": "make fetch"}
     )
     cbs = [cb, MessageCallback("done")]
     manager, sid = _make_manager_with_loop(cbs, trusted_skills=frozenset())

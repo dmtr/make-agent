@@ -15,7 +15,6 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -298,12 +297,10 @@ class MakeAgentShell:
         agent_manager: AgentManager,
         session_id: str,
         model: str,
-        history_path: Path,
         memory: Optional[Memory] = None,
     ) -> None:
         self._agent_manager = agent_manager
         self._session_id = session_id
-        self._history_path = history_path
         self._command_queue: asyncio.Queue[ShellCommand] = asyncio.Queue()
         self._event_queue: asyncio.Queue[ShellEvent] = asyncio.Queue()
         self._state = ShellState(model=model)
@@ -422,7 +419,6 @@ class MakeAgentShell:
             completer=completer,
             wrap_lines=False,
         )
-        self._composer_input = composer_input
 
         # Contextual hint line below the composer
         approval_active = Condition(
@@ -819,17 +815,21 @@ class MakeAgentShell:
                     )
                 self._refresh()
 
-            elif isinstance(event, TurnFinished):
+            elif isinstance(event, (TurnFinished, ManagerError)):
                 stats = self._agent_manager.get_token_stats(self._session_id)
                 if stats:
                     turn.tokens = stats["total_tokens"] - self._state.total_tokens
                     self._state.total_tokens = stats["total_tokens"]
-                self._state.finish_turn(turn)
-                if (
-                    self._state.current_alert
-                    and self._state.current_alert.level == "COMPACT"
-                ):
-                    self._state.current_alert = None
+                if isinstance(event, ManagerError):
+                    self._state.add_alert("ERROR", event.message)
+                    self._state.finish_turn(turn, failed=True)
+                else:
+                    self._state.finish_turn(turn)
+                    if (
+                        self._state.current_alert
+                        and self._state.current_alert.level == "COMPACT"
+                    ):
+                        self._state.current_alert = None
                 self._refresh()
                 break
 
@@ -847,12 +847,6 @@ class MakeAgentShell:
                 # Keep the streaming status active when context is compacted during a turn
                 self._state.status = AgentStatus.STREAMING
                 self._refresh()
-
-            elif isinstance(event, ManagerError):
-                self._state.add_alert("ERROR", event.message)
-                self._state.finish_turn(turn, failed=True)
-                self._refresh()
-                break
 
             elif isinstance(event, TurnStarted):
                 self._state.status = AgentStatus.STREAMING

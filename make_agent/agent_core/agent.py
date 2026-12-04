@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from pathlib import Path
 from typing import AsyncIterator, Callable
 from uuid import uuid4
@@ -47,6 +47,7 @@ from .loop import (
     AgenticLoop,
     CompactCallback,
     MessageCallback,
+    OutputLimitError,
     TokenCallback,
     ToolCallback,
     UsageCallback,
@@ -71,17 +72,51 @@ class AgentManager:
             middlewares if middlewares is not None else []
         )
         self._sessions: dict[str, AgenticLoop] = {}
+        self._skill_files_lock = asyncio.Lock()
+        # Injected handlers can opt in to content-bound approvals by supplying
+        # a fingerprint, even if their skills are not stored on disk.
+        self._get_skill_fingerprint: Callable[[str], bytes | None] | None = getattr(
+            tool_handler, "get_skill_fingerprint", None
+        )
 
     @staticmethod
     def get_session_id() -> str:
         return str(uuid4())
 
-    def create_session(self, config: AgentConfig) -> str:
-        session_id = self.get_session_id()
+    def create_session(self, config: AgentConfig, *, resume: bool = False) -> str:
+        """Start fresh unless an internal caller explicitly requests a checkpoint."""
+        if resume and not config.session_id:
+            raise ValueError("Resuming requires a session ID.")
+        session_id = config.session_id or self.get_session_id()
+        if session_id in self._sessions:
+            raise ValueError(f"Session {session_id!r} is already active.")
+        stores = [
+            mw
+            for mw in self._middlewares
+            if isinstance(mw, SessionMiddleware) and mw.checkpoints
+        ]
+        state = None
+        if resume:
+            if not stores:
+                raise ValueError("Resume requires SessionMiddleware(checkpoints=True).")
+            state = stores[0].load_checkpoint(session_id)
+            if state is None:
+                raise SessionNotFoundError(
+                    f"No checkpoint available for {session_id!r}."
+                )
+        elif config.session_id and any(mw.has_checkpoint(session_id) for mw in stores):
+            raise ValueError(
+                f"A checkpoint already exists for {session_id!r}. "
+                "Use resume=True or choose a new session ID."
+            )
+        if state and state["model"] != config.model:
+            raise ValueError("Cannot resume conversation state with a different model.")
         loop = AgenticLoop(
             config._replace(session_id=session_id),
             self._tool_handler,
         )
+        if state is not None:
+            loop._messages = state["messages"]
         self._sessions[session_id] = loop
         return session_id
 
@@ -135,31 +170,76 @@ class AgentManager:
                     output_tokens=cb.output_tokens,
                 )
             elif isinstance(cb, ToolCallback):
-                if cb.tool_name == "execute_skill":
+                is_skill = cb.tool_name == "execute_skill"
+                needs_confirmation = False
+                requested_fingerprint = None
+                if is_skill:
                     skill_name = cb.tool_args.get("name", "")
-                    target = cb.tool_args.get("target") or cb.tool_args.get(
-                        "command", ""
+                    # Show the exact command that execute_skill will run, not
+                    # a separate legacy "target" argument.
+                    command = cb.tool_args.get("command", "")
+                    needs_confirmation = not self._tool_handler.is_skill_trusted(
+                        skill_name
                     )
-                    if not self._tool_handler.is_skill_trusted(skill_name, target):
-                        kwargs = cb.tool_args.get("kwargs") or {}
+                    if needs_confirmation:
+                        if self._get_skill_fingerprint is not None:
+                            requested_fingerprint = self._get_skill_fingerprint(
+                                skill_name
+                            )
                         confirm = ConfirmEvent(
-                            skill_name=skill_name, target=target, kwargs=kwargs
+                            skill_name=skill_name, target=command, kwargs={}
                         )
                         yield confirm
-                        allowed = await confirm.wait()
-                        if not allowed:
-                            denial = f"User denied execution of '{skill_name}/{target}'"
+                        if not await confirm.wait():
+                            denial = (
+                                f"User denied execution of '{skill_name}/{command}'"
+                            )
                             cb.set_response(denial)
                             continue
                 yield ToolStartEvent(
                     name=cb.tool_name,
-                    args=cb.tool_args,
+                    args=cb.tool_args.copy(),
                     description=cb.description,
                 )
                 start_time = time.monotonic()
-                result = await self._tool_handler.execute(
-                    cb.tool_name, cb.tool_args, loop._max_tool_output
-                )
+                # A different session can change skill files while an event is
+                # yielded. Recheck at dispatch and exclude concurrent tool writes
+                # while Make can still read the skill file.
+                touches_skill_files = is_skill or cb.tool_name in {
+                    "create_skill",
+                    "write_file",
+                    "edit_file",
+                }
+                lock = self._skill_files_lock if touches_skill_files else nullcontext()
+                async with lock:
+                    approval_error = None
+                    if is_skill and not needs_confirmation:
+                        if not self._tool_handler.is_skill_trusted(skill_name):
+                            approval_error = (
+                                f"Skill '{skill_name}' changed before execution."
+                            )
+                    elif is_skill and self._get_skill_fingerprint is not None:
+                        if requested_fingerprint is None:
+                            approval_error = (
+                                f"Could not read skill '{skill_name}' for approval."
+                            )
+                        elif requested_fingerprint != self._get_skill_fingerprint(
+                            skill_name
+                        ):
+                            approval_error = (
+                                f"Skill '{skill_name}' changed before execution."
+                            )
+                    if approval_error is None:
+                        result = await self._tool_handler.execute(
+                            cb.tool_name, cb.tool_args, loop._max_tool_output
+                        )
+                    else:
+                        result = self._tool_handler.get_tool_result(
+                            "",
+                            f"{approval_error} Retry the command to request fresh approval.",
+                            1,
+                            loop._max_tool_output,
+                        )
                 cb.set_response(result.output, is_error=result.is_error)
                 duration_ms = (time.monotonic() - start_time) * 1000
                 cb.duration_ms = duration_ms
@@ -196,8 +276,9 @@ class AgentManager:
         Yields :class:`ConfirmEvent` for untrusted skills — the consumer must
         call :meth:`~ConfirmEvent.allow` or :meth:`~ConfirmEvent.deny` to
         unblock the generator.
-        After the stream is exhausted, ``after_response`` is called on each
-        middleware in order (innermost first).
+        After the stream is exhausted or the response is truncated, ``after_response``
+        is called on each middleware in order (innermost first). The caller then
+        receives :class:`OutputLimitError` if the response was truncated.
         """
         request = Request(session_id=session_id, message=message)
 
@@ -206,24 +287,38 @@ class AgentManager:
         output_tokens = 0
         model = ""
 
-        async for event in self._build_chain()(request):
-            if isinstance(event, DoneEvent):
-                content = event.content
-            elif isinstance(event, UsageEvent):
-                input_tokens += event.input_tokens
-                output_tokens += event.output_tokens
-                model = event.model
-            yield event
+        truncation: OutputLimitError | None = None
+        try:
+            async for event in self._build_chain()(request):
+                if isinstance(event, DoneEvent):
+                    content = event.content
+                elif isinstance(event, UsageEvent):
+                    input_tokens += event.input_tokens
+                    output_tokens += event.output_tokens
+                    model = event.model
+                yield event
+        except OutputLimitError as exc:
+            truncation = exc
+            content = exc.partial_content
 
+        state = None
+        if any(
+            isinstance(mw, SessionMiddleware) and mw.checkpoints
+            for mw in self._middlewares
+        ):
+            state = self.get_agent(session_id).conversation_state()
         response = Response(
             session_id=session_id,
             content=content,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             model=model,
+            conversation_state=state,
         )
         for mw in self._middlewares:
             await mw.after_response(request, response)
+        if truncation is not None:
+            raise truncation
 
     def export_conversation(self, session_id: str) -> Path | None:
         loop = self.get_agent(session_id)

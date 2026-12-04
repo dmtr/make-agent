@@ -14,6 +14,17 @@ class ToolExecutionResult(NamedTuple):
     is_error: bool
     output: str
 
+    def truncate(self, max_output: int) -> ToolExecutionResult:
+        """Apply an output limit, including the truncation notice within it."""
+        if max_output <= 0 or len(self.output) <= max_output:
+            return self
+        omitted = len(self.output) - max_output
+        notice = f"(Output was truncated, {omitted} omitted_chars)"
+        available = max(0, max_output - len(notice))
+        return ToolExecutionResult(
+            self.is_error, self.output[:available] + notice[:max_output]
+        )
+
 
 def _param_schema(p: Param) -> dict[str, str]:
     """Return the JSON Schema fragment for a single tool parameter."""
@@ -57,38 +68,21 @@ def get_tool_result(
     When the combined output exceeds that limit, the excess is dropped and a
     truncation notice is included within the limit.  ``0`` means no limit.
     """
-    result = []
-    is_error = (exit_code != 0 if exit_code is not None else True) or bool(
-        stderr.strip()
-    )
-    is_stdout_empty = stdout.strip() == ""
-
+    stdout = stdout.strip()
+    stderr = stderr.strip()
+    result = [stdout] if stdout else []
+    is_error = exit_code != 0
     if is_error:
-        stdout_stripped = stdout.strip()
-        stderr_stripped = stderr.strip()
-        if stdout_stripped:
-            result.append(stdout_stripped)
-        if stderr_stripped:
-            result.append("ERROR: ")
-            result.append(stderr_stripped)
+        if stderr:
+            result.extend(("ERROR: ", stderr))
         else:
             result.append("ERROR: unknown error")
-    else:
-        result.append(stdout.strip())
-
-    if not is_error and is_stdout_empty:
+    elif stderr:
+        result.append(stderr)
+    elif not stdout:
+        result.append("")
         result.append("OK. Execution succeeded with no output.")
 
-    final_result = "\n".join(result)
-
-    if max_output > 0 and len(final_result) > max_output:
-        omitted = len(final_result) - max_output
-        notice = f"(Output was truncated, {omitted} omitted_chars)"
-        notice_len = len(notice)
-        if notice_len >= max_output:
-            final_result = notice[:max_output]
-        else:
-            available = max_output - notice_len
-            final_result = final_result[:available] + notice
-
-    return ToolExecutionResult(is_error=is_error, output=final_result)
+    return ToolExecutionResult(is_error=is_error, output="\n".join(result)).truncate(
+        max_output
+    )

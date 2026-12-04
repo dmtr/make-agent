@@ -47,13 +47,16 @@ Homepage = "https://github.com/dmtr/make-agent"
 Repository = "https://github.com/dmtr/make-agent"
 Issues = "https://github.com/dmtr/make-agent/issues"
 
+[tool.setuptools.packages.find]
+include = ["make_agent*"]
+
 [tool.setuptools.package-data]
-make_agent = ["templates/makefile/SYSTEM.md"]
+make_agent = ["templates/makefile/SYSTEM.md", "provider/reasoning.json"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 markers = [
-    "e2e: end-to-end tests that call the real API (skipped by default; pass --e2e to run)",
+    "e2e: end-to-end tests that call the real API (skipped by default; pass --e2e to run only these)",
 ]
 
 [tool.ruff.lint]

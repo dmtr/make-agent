@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7ce1d4c420721d618244f2a87f216d176a4d292c6d2d50562da40521d26e6553",
+  "claims": [
+    {
+      "id": "claim_6c393b5e2b4c4f51a38346ecb1c0d52e",
+      "statement": "agent_shell.run selects the mode: with --prompt/--prompt-file it sends a single prompt via agent_manager.arun_agent, prints the reply, and returns without building any UI; otherwise it constructs MakeAgentShell with the AgentManager, session ID, model, and Memory, and awaits shell.run().",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/run.py#L60-L76",
+          "version": "repo-lines-v1:sha256:cc927be9b09bf2d6606b6c7779c6c438b5c5adf20945a6f21f3644c327de54c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZGM4NjJmYTFlYjkxNzE3Zjg2MTBkNjVkYjg5ZGQ5Njk1YjJmYTkxYjk1NDc4YjhiYWRkMWM3ODMxMjc5MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxMDA0Njk4MjU2NmYxOTIyNjMzMDdmY2ZlZWRkZmUzNTEwOWQ3ZWY3NmFiY2JlYTI2MWJjN2E2MTEyZGM5OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZTY1MjQ1MDlkZTBkOWU2MGJiNGI4ZTdiNjM3M2Y2OTJhM2ZmOWEyNDJmNjNmOTg4YzhiNWViYjJlZjNlZjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_84e45ce732a547738993fe5820d6b211",
+      "statement": "The interactive shell is a full-screen prompt_toolkit Application with a five-region layout: a 1-line header (model, token total, turn count, live status, right-aligned alert), a framed composer with a contextual hint line, a Turn-N frame containing the scrollable response pane above a fixed-height tools pane, and a 1-line footer with the session start time.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L1-L15",
+          "version": "repo-lines-v1:sha256:de329708f30d6495c96db48590140112dd46c8a4d4c0d79530477ecb6cd5044e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmFhZDQyNWRmNDg3OGMwYjYxY2ZlMGNmMGEwYTUxN2I5MTJmN2QzMDcwMTRhYTA0MTU0MTdhMDlmYTgxN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYzBjZWQ2NGFkMmJlOGI3MmRlNTUxMDIxNjliZmU3YWFjZTc4ZDJlN2Y2NTVmN2M2NDVmMGMxMGY4ODY1YWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTk0M2E1YzU0MTU1ZGU3MGFmNzU4MzA4ZWUyY2JlMmEyOWU1ZDAyMjgwNThlZWY5NmYxMTM1NDAyZTIyYjQifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L384-L495",
+          "version": "repo-lines-v1:sha256:dae3aa9db3dd58060ffc0b03ec73125e508b31dac21fbbec7cd9ead1b3ce20e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3YjNhNTZmZjY4YmQ3NjFkOGI2NGZkMWI2OWQxNDhhNDJjYWI2ZmQxNGFiYTNjMGRjMTBlYTg0NTBlMDMzNDMwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwYTY4OTdmOWMyNzRlNjBmM2FjNjJhMjFiN2IxY2ViZmVmMDk0YzI4ZDgxYTlkMDYwODI0OTg4YjNhYzJkZjZhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1ODllY2UzNTg5MTcwYWQ4MGRiODFjMjIxMDQ4ODk4MjMwMThkMGNjYjZiNzk1NzZiMWE0MTlmNDJmYTNjYThjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlMGUwNzIwY2UzYTY4ZDI3NWFiZWRjYjA1OGMyYTE2NTkwYjBhYmE5ZTZhNTI2ZmU0YWRmYmEwNzc2YmQ5ZjAyIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6bd5fb6b56a4a62bc93a8a27a1b3ad9",
+      "statement": "Key bindings: Enter sends/commands, Alt+Enter inserts a newline, up/down navigate user-message history only when the composer is focused and idle (otherwise arrows scroll the transcript), Ctrl-C exits the transcript view then cancels the in-flight turn then clears the composer then exits, Ctrl-D exits on an empty composer, Ctrl-T toggles transcript focus, Ctrl-P/Ctrl-N step through turns, and Y/N resolve the pending skill approval.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L497-L700",
+          "version": "repo-lines-v1:sha256:229837c22aed4ece1acd199640d1c03e0a42cc2cffc3055b6009745104720d5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyYTUwYjNkNDIyNjUyY2ZlNGI3MDJlMWU2NDUzMWE0YzRmYzcxYThjMjRkNzBiOTI4N2Y3ZjI0OTZiNTIyNzRkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwOGRjM2MxOGRhMTI0MzgwYzBmNDlmZTIyNmFjY2YyOWUxNWY2NmM2NWNhNDZiOTdmMDY4NDUzMjEzMzljYmEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMDgzMmM5YzgxMDk2OTI4MjE5NmM0OWVlNGUxOGExOTI1YTEzY2EwNmIyZjk2YjQ4Nzk2NTVkOWQ4YzVmNGFmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2YWRmN2RhZjVkMDI5MmJmNjkyNWQzZGZiYjgzZGJmZWUxM2RkN2ViMDhkOTlhN2ViZWQ1OTQ5NGMzYzM2ZGE1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_521885e3a98c4658805d1f5e82616e4c",
+      "statement": "Slash commands are dispatched from a handler map: /help lists commands, /stats shows the session's aggregate token usage from Memory.get_session_stats, /export writes conversation-<timestamp>.html via AgentManager.export_conversation, and /exit and /quit exit; unknown commands warn with a pointer to /help.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L703-L753",
+          "version": "repo-lines-v1:sha256:78d307e7facb825b39b015a175a2c1095a4285402eaf59ded8dd6cd4b676735d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMGI4OGVlOWYzMDdlOWE0MDUyNGI3YzQwYzAxZDgyYWFlZjllZjYxNDIzNjliYzM5Nzk5ZWNlNjVmN2E5MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYTRlYmZhODNlMjQzZTQwNmFlZWM0ZWViNzgxOGJlMjYzOWViNDM0MzdiMWMwMDRiYTVjNjkxYjdhNTMwZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1ZGIxNGQ4M2FhNWUxOTAxODcwNzg1Nzk4MjcwNDRiOWJjZmU3MGUzNTgwYzJmNGY0ZDMyOTE2ODk1NDY0NGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c7499394910244dcb0563f34afb70308",
+      "statement": "During a turn, _consume_turn_events renders bridge events into the UI: TokenEmitted streams into the response pane, ToolStarted/ToolFinished maintain tool rows with state, duration, and output preview, ApprovalRequested switches to AWAITING_APPROVAL and enqueues ApproveSkill/DenySkill after the Y/N future resolves, HistoryCompacted shows a COMPACT alert while keeping streaming status, and TurnFinished/ManagerError/TurnCancelled finish the turn with a per-turn token delta computed from session stats.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L756-L860",
+          "version": "repo-lines-v1:sha256:bd2963c7df13240931f129719b04f5172299835e3a4e9c08ad480abc8e0cae8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YTAxNTM4M2ZhNWViYWE2MzYwNjQ4MDYyYzIwMDNmYzQzZDY1NjA0ZTFjZjdlNDRhYzc0YTMwMTA1ODZkM2YwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwNDE2OTJmMTYwNWQxNGIxMTJlZjA5M2VmNjUyMTg1OTNiZjhlYTIxYzMwNDc2YjNkMjVmYWUxODNlYWI4YWY0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ODU5ZmZlNDQ4NDAzN2I4MDgzZGM1MWE1OGJiMWIwZjRlYTIzZjk2MWQ5OTAxYTBiMjNjMGEwMjFhMTRhODQ1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NjllZGZkNGFlOGEzN2NjYTlhZDQyMjU3NDE5MDNiYzY0NzhlNDhiM2Q1NmEyNmJlMTJjNGYxNTlmM2UwMGQ3In0"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L862-L875",
+          "version": "repo-lines-v1:sha256:e336c8a3500cbcdaa5cacf49a63540c7be3e3a6e8ccc54796d1fe23c3a389706:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMDFlODJkMzIxMjBiMzAzNjMwYmU1OWExZjMyYzhkMGJmNmExYWYwYjU4YmM1YzJlYzhiYzY2NzRhMGM2ZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5OGZiOGExODM1MmIxMjYxYjE4Mjc5MGI5OWJlNTY3YjQ3NzkyYTkwZjgwZjE1MGUyODU5YWNmNzk5ZjZmOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3NjA0YWE5NWRkZmU4YTNiNjI0NDY2ZWUxZWYwZjEwNzllYzE2MjQ4NmFiNjI5OWZhYTc3ZDM1NzBjMmZlNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmNGMxM2Y1OWRlYmJjNTEwZDZkOWEyOTg1ZGFjNTZlZGU0NTMwOGEwMjY1NmMxY2RjYzJjZDJmMjJjZjU0YTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3d1ad757f8e47f086059e538a555648",
+      "statement": "UserMessagesManager mediates composer history navigation backed by Memory.recent_user (up to 200 messages): the first UP reloads history from memory (including current-session messages), saves the typed text as the restore point, and steps newest-to-oldest; DOWN walks back and restores the saved text; submit() resets navigation when a message is sent — there is no prompt_toolkit FileHistory despite README.md mentioning a ~/.make-agent/<slug>/history file.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/user_messages.py#L14-L108",
+          "version": "repo-lines-v1:sha256:97ba49d2936a011398b5c8199cba7910a45293894e6b6407ba2364e566e5ae4b:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjMjIzMTZjNGU4YmUyMmE0N2Q4YTVkOWI0YmQ4MDA1OWFlYTEzZWVkOGQ4ZmUxMjAzNWVkNzUzNzU3MTRiY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMjViMzBkY2ZiNTFlNDgwNmMwYjU2MTUxZmJiOTUyMWY1YTQ4ZDExMjQyMTcxMjZmNzg4MDNlYjlmYTg4MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ZmZjNzFiYjYwNWFlMGI2NmNmNTZiYmQ5MGIwOGQyNDUyOGYyZjliYTU3OWY0OGRmYmU1YTg4ZTVmNTgxYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MGQwNTI2NGIxNGEyMDA4MWI0MjcyNWY4NTJmMjkwYmU4MDNkNzhmMmY3NDQ2ZjllNzUwMzgyNGQ4MWViY2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e055b7bcd93a47df9acfc248bd2f827e",
+      "statement": "shell.run() starts the manager-owned bridge as a task, runs the prompt_toolkit app, and on exit sends Shutdown with a 3-second grace period before cancelling the bridge task, so Ctrl-D or /exit wind the queues down cleanly.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L877-L897",
+          "version": "repo-lines-v1:sha256:9a17599d76ada2d2abf321e2a1fcff17b5a1c7fbb8384eaa101202bbd435c38f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlN2ZlZDNhNzRkNzhhYmZkZDAzZjA0N2Y1ZGZiMmFlMjcxMzFhNDhjZGVlNjA5OTQ2ZjhhZGM2MTE0MDc5NGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxMjQyOWJlODg1ODE0NzEyMzQ3MGU5NmJlYWI3MGY4ODVmNWM3NDcyYWEwYzhmZmNjNmVkYjkwNTgyMDBmNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3ZTRiODdjMGM1MTVjYzVmMDg0MTg5NmU5M2Q3Y2NiNmQyYTQwMmIyZWRjNGUxNTNmZWI0OGU5OGYyZmZjZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

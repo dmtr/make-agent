@@ -1,0 +1,151 @@
+---
+type: subsystem
+title: Skill execution and trust
+description: How execute_skill runs make targets with validated KEY=VALUE parameters, the content-fingerprint trust model behind --trusted-skills, and the interactive approval round-trip for untrusted skills.
+tags: [skills, make, security, trust, approvals, sandbox]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-04T14:52:47.275Z
+sources:
+  - id: openwiki-source-084beacc92bc8845d21d9fb9
+    resource: repo://make_agent/agent_core/agent.py
+  - id: openwiki-source-abc846433b8894b539215b8a
+    resource: repo://make_agent/builtin_tools/__init__.py
+  - id: openwiki-source-f5fd24cb28728f5fbcca6e88
+    resource: repo://make_agent/builtin_tools/skill_tools.py
+  - id: openwiki-source-e194f3607068bf54757ca931
+    resource: repo://make_agent/tool_handler/handler.py
+generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+---
+
+# Skill execution and trust
+
+`make_agent/builtin_tools/skill_tools.py` implements the five skill tools;
+the trust decision itself lives in `ToolHandler` (`tool_handler/handler.py`)
+and the approval flow in `AgentManager` plus the shell. The design goal:
+the model can invoke arbitrary Makefile recipes, so every command form is
+strictly validated and every untrusted execution requires an explicit human
+decision.
+
+## `execute_skill(name, command)`
+
+Runs `make --no-print-directory -f <skill.mk> -- <args>` as a subprocess with
+`stdin` closed, capturing stdout/stderr, with the tool timeout enforced via
+`asyncio.wait_for` (on expiry the process is killed and a
+`ToolFailure("execute_skill '<name>' exceeded Ns timeout")` is returned).
+
+### Command grammar
+
+`command` is parsed with `shlex` and must reduce to:
+
+```
+[KEY=VALUE ...] [make] {TARGET | KEY=VALUE} ...
+```
+
+- **Leading assignments** (before the optional `make` keyword) become
+  environment variables for the subprocess — this is how the model passes
+  parameters (`$$PATTERN` in a recipe becomes `$PATTERN` in the shell).
+- **Assignments after `make`** (or after a target) become Make command-line
+  variables.
+- Everything else must be a **target name** matching
+  `[A-Za-z0-9_./][A-Za-z0-9_./+@-]*`; anything starting with `-` is rejected
+  with "make options are not allowed in execute_skill".
+
+### Variable validation (`_make_variable_error`)
+
+A `KEY=VALUE` assignment is rejected unless:
+
+- the name matches `[A-Za-z_][A-Za-z0-9_]*`;
+- it is not one of the **reserved variables** — Make's inherited control
+  variables (`MAKEFLAGS`, `GNUMAKEFLAGS`, `MAKEFILES`, `MAKELEVEL`,
+  `MAKEOVERRIDES`, `MAKE_RESTARTS`, `MFLAGS`) plus shell/dangerous ones
+  (`SHELL`, `PATH`, `ENV`, `BASH_ENV`, `IFS`, `CDPATH`, `VPATH`, `CURDIR`,
+  …) and the prefixes `BASH_FUNC_`, `DYLD_`, `LD_`, `_RLD_`;
+- it does not shadow an existing process environment variable;
+- the value is a single-line literal without `$`, NUL, or newline characters.
+
+Additionally, the subprocess environment strips Make's inherited control
+variables before adding the requested ones, so the parent `MAKEFLAGS` cannot
+leak into the recipe.
+
+### Path safety
+
+`_resolve_safe_skill_path` validates every skill access: skill names must
+match `[A-Za-z0-9][A-Za-z0-9._-]*`; the skills root, the skill directory, and
+the target file must not be symlinks; and the resolved skill path must stay
+inside the (resolved) skills root. Escapes and symlink tricks are reported as
+`ToolFailure` strings.
+
+## The `ToolFailure` convention
+
+Tool errors are not exceptions — `ToolFailure` is a `str` subclass that marks
+the output as failed while remaining a string. `ToolHandler.execute` converts
+a `ToolFailure` result into `ToolExecutionResult(is_error=True, ...)`
+(truncated to `--max-tool-output`), so the model sees the error text and can
+react, while `arun`/`AgentManager` count it toward the repeated-failure rail
+<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
+(see [Agentic conversation loop](/openwiki/agent-core/conversation-loop.md)).
+
+## The other skill tools
+
+- `list_skills(skills_dir, enabled_skills)` — one `name: first-description-line`
+  entry per discovered skill (directories containing `skill.mk`), filtered by
+  `--enabled-skills`;
+- `read_skill(name)` — raw `skill.mk` content; the `execute_skill` schema
+  instructs the model to call it first;
+- `create_skill(name, mk_content)` — creates/overwrites a skill directory;
+  content must parse and contain a `define DESCRIPTION … endef` block
+  (a `SYSTEM_PROMPT` block is rejected by schema guidance); writes refuse
+  symlink destinations;
+- `validate_skill(name)` — skill.mk exists, parses cleanly, has a DESCRIPTION
+  block.
+
+## The trust model
+
+Trust is **content-bound, whole-skill, launch-time** (`ToolHandler.__init__`):
+
+- `--trusted-skills all` maps to the `"*"` sentinel; `--trusted-skills
+  name[,name]` trusts whole skills (every target and parameter). Names not
+  found at launch are ignored with a warning.
+- At construction, the handler SHA-256-fingerprints (`skill_fingerprint`) the
+  `skill.mk` of every trusted skill and stores the digests.
+- `is_skill_trusted(name)` requires **both** the name to be trusted **and**
+  the current fingerprint to equal the launch-time fingerprint — so an edited
+  skill immediately falls back to needing confirmation, and a freshly
+  created/edited `skill.mk` (e.g. written by `create_skill`/`write_file`)
+  requires approval before its first execution.
+
+The guarantee is bounded: the check binds to file *contents* at launch and at
+dispatch, but an external process can still modify a skill file after the
+pre-dispatch recheck — that residual race is documented in `README.md`.
+
+## The approval round-trip
+
+When `execute_skill` targets an untrusted skill:
+
+1. `AgentManager._run_loop` yields a `ConfirmEvent` (carrying the exact
+   skill/command the model wants) and pauses the turn.
+2. **Interactive**: the bridge converts it to `ApprovalRequested`
+<!-- openwiki: broken internal link [/openwiki/architecture/bridge-and-events.md] link "/openwiki/architecture/bridge-and-events.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
+   (see [Bridge protocol and agent events](/openwiki/architecture/bridge-and-events.md));
+   the shell shows `[Y] approve / [N] deny` with the `skill/command(args)`
+   call and resolves with `ApproveSkill`/`DenySkill`. A denial becomes a
+   tool result ("User denied execution of …") so the model continues.
+3. **Non-interactive** (`arun_agent`, `--prompt`): no user is available, so
+   the `ConfirmEvent` is auto-denied — the agent gets the denial message
+   instead of hanging.
+4. **Recheck at dispatch**: between approval and execution,
+   `AgentManager` re-reads the fingerprint under `_skill_files_lock` (which
+   also serializes `create_skill`/`write_file`/`edit_file` from its own
+   built-in tools); a changed skill aborts with "Skill '…' changed before
+   execution. Retry the command to request fresh approval."
+
+## Testing
+
+`tests/test_restricted_skills.py` pins the command grammar: option rejection,
+reserved/shadowed variables, malformed values, target validation.
+`tests/test_trusted_skill.py` pins the trust lifecycle: launch-time
+fingerprints, edit-invalidates-trust, approval-required after changes, and
+the confirmation round-trip. `tests/test_enabled_skills.py` covers list
+filtering; `tests/test_builtin_tools.py` covers tool dispatch of all five
+skill tools.

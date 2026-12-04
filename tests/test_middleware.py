@@ -6,10 +6,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from make_agent.agent_core import (
+    AgentConfig,
     AgentManager,
     DoneEvent,
     MessageCallback,
     SessionMiddleware,
+    SessionNotFoundError,
     TokenCallback,
     TokenEvent,
     UsageCallback,
@@ -100,8 +102,8 @@ class TestSessionMiddleware:
             model="gpt-4",
         )
         await mw.after_response(req, resp)
-        mem.store.assert_any_call("user", "hello")
-        mem.store.assert_any_call("agent", "reply")
+        mem.store.assert_any_call("s1", "user", "hello")
+        mem.store.assert_any_call("s1", "agent", "reply")
 
     async def test_after_response_records_token_usage_when_model_present(self):
         mem = self._make_memory()
@@ -154,6 +156,32 @@ def _mock_loop_with_cbs(manager, session_id, cbs):
     loop._messages = []
     loop.compact_history = MagicMock(return_value=(0, 0))
     manager._sessions[session_id] = loop
+
+
+class TestCheckpointConfiguration:
+    def test_resume_requires_enabled_checkpoints(self):
+        memory = MagicMock(name="memory")
+        config = AgentConfig("", "model", session_id="saved")
+        for middlewares in ([], [SessionMiddleware(memory)]):
+            manager = AgentManager(_make_tool_handler(), middlewares)
+            with pytest.raises(
+                ValueError, match=r"SessionMiddleware\(checkpoints=True\)"
+            ):
+                manager.create_session(config, resume=True)
+        memory.load_conversation.assert_not_called()
+
+    def test_resume_requires_id_and_saved_checkpoint(self):
+        memory = MagicMock(name="memory")
+        memory.load_conversation.return_value = None
+        manager = AgentManager(
+            _make_tool_handler(), [SessionMiddleware(memory, checkpoints=True)]
+        )
+        config = AgentConfig("", "model")
+        with pytest.raises(ValueError, match="requires a session ID"):
+            manager.create_session(config, resume=True)
+        with pytest.raises(SessionNotFoundError, match="missing"):
+            manager.create_session(config._replace(session_id="missing"), resume=True)
+        memory.load_conversation.assert_called_once_with("missing")
 
 
 class TestAgentManagerMiddlewareChain:

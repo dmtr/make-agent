@@ -259,7 +259,7 @@ class TestSharedDatabase:
 
         db_path = tmp_path / "memory.db"
         mem = Memory(db_path)
-        mem.store("user", "hello")
+        mem.store("sid-shared", "user", "hello")
 
         mgr = UserSessionManager(db_path)
         mgr.save_session_params("sid-shared", "model-x", {})
@@ -283,7 +283,7 @@ class TestSharedDatabase:
 
         db_path = tmp_path / "memory.db"
         mem = Memory(db_path)
-        mem.store("user", "unique keyword wombat")
+        mem.store("sid-1", "user", "unique keyword wombat")
 
         mgr = UserSessionManager(db_path)
         mgr.save_session_params("sid-1", "model-x", {})
@@ -331,7 +331,7 @@ class TestApplyLastSessionDefaults:
         _apply_last_session_defaults(args, last, provided=frozenset({"model"}))
         assert args.model == "gpt-4o"  # unchanged — was explicitly provided
 
-    def test_fills_reasoning_effort_when_not_provided(self):
+    def test_global_defaults_do_not_restore_reasoning_effort(self):
         import argparse
         from make_agent.main import _apply_last_session_defaults
 
@@ -345,7 +345,7 @@ class TestApplyLastSessionDefaults:
         )
         last = {"model": "gpt-4o", "reasoning_effort": "xhigh"}
         _apply_last_session_defaults(args, last, provided=frozenset())
-        assert args.reasoning_effort == "xhigh"
+        assert args.reasoning_effort == "medium"
 
     def test_fills_numeric_params(self):
         import argparse

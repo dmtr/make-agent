@@ -37,9 +37,12 @@ async def run(
     max_tokens: int = DEFAULT_MAX_TOKENS,
     reasoning_effort: str = DEFAULT_REASONING_EFFORT,
     use_prompt_cache: bool = DEFAULT_USE_PROMPT_CACHE,
+    *,
+    session_id: str | None = None,
 ) -> None:
     """Start the interactive shell (or send a single prompt and return)."""
     agent_config = AgentConfig(
+        session_id=session_id,
         system_prompt=system_prompt,
         model=model,
         max_retries=max_retries,
@@ -69,7 +72,6 @@ async def run(
         agent_manager,
         session_id,
         model=model,
-        history_path=project_dir() / "history",
         memory=memory,
     )
     try:

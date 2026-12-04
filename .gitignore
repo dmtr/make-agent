@@ -12,7 +12,10 @@ wheels/
 .claude
 .agents
 .skills
+/.pi/
+/workflows/
 *.log
-docs/
+/docs/*
+!/docs/backlog/
 .todo_config.json
 conversation-*.html

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9d9faf59aa057f840875e5f8db29c1799a18c64b68031e01336c7f2c07eb7ffe",
+  "claims": [
+    {
+      "id": "claim_66f77d6c566646a892b10dcb840be632",
+      "statement": "execute_skill runs 'make --no-print-directory -f <skill.mk> -- <args>' as a subprocess with stdin closed, enforcing the tool timeout via asyncio.wait_for and returning a ToolFailure on expiry (process killed); the command grammar is '[KEY=VALUE ...] [make] {TARGET | KEY=VALUE} ...' where leading assignments become subprocess environment variables and post-make assignments become Make command-line variables.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L227-L321",
+          "version": "repo-lines-v1:sha256:b2b1de0ace4577cb830c874099b263d898a6f8ac1155fc7807ada13479c2e483:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNmU5YTBmMWExZDcwOWFkOTM3ZDY4Y2QzNzVmMjY5MDc3NGY4OTRiMTk4NGZkNmVlNTdjNmIzZWVjNWRiOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczM2U4NDg3Yzg1ZGZkY2Y5ZmE3YjkzYzc0NmM5NDYyNWFlNDdlMTIwYzc5N2U3OTFlNzM3ZjllZDdmZmM3M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmN2Q5NGQzN2E5ZjJkNzJiMzU5YTQzMTJmNDAwNDZiYmIyOTVhZWRiOTNiZWU4NTA1ODk4Y2YwMGNiNTM3MWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f54030947b54dca853292d4eec871c3",
+      "statement": "Command validation is fail-closed: variable names must match [A-Za-z_][A-Za-z0-9_]*, targets must match [A-Za-z0-9_./][A-Za-z0-9_./+@-]*, make options (leading dashes) are rejected, values must be single-line literals without $, NUL, or newlines, and reserved variables (MAKEFLAGS/SHELL/PATH/ENV/BASH_ENV/BASH_FUNC_/DYLD_/LD_ prefixes and more) or names shadowing the process environment are refused; Make's inherited control variables are also stripped from the subprocess environment.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L21-L80",
+          "version": "repo-lines-v1:sha256:96df2c4eec047f1dc1058b8cb26676b9da250483d66d1b722466995504e5d5df:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYmU5NjdlYjFjMmQ5MGQ4MTgzMmZmM2Y1Y2U0NzJhNGFlYmE5MWMzZDBhNGE5MDBkYjMzMTkwZmE3MjI0M2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOTc2MWYwMjliYWNhMWFhZGY2NWYzOTVmZDkxOWZhYzRjMDFiNTMwOGRmMTg1NzNiMDMwM2Y2ZjlmYmVhNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0OTVlMzk4ODdjZGY5ZjAzNmM0OWRjNTI3NzdjODI1YzE5ZTYwZGYyMjJhMmFjOTZhNTFlZWUwYzQ3MWJmMTkifQ"
+        },
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L280-L284",
+          "version": "repo-lines-v1:sha256:fa6a934261fb034e69ddbec0ab3fce5b540327762d1febf8c17bd393c44f0ce2:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNiNzFhOTU5NTQxOTQyYmRjNjhlMGE1ZTk4MjkxYTdlNDA3MjA5MDczYTc5ZTE5ZmU1NGRkN2JkOTY4MWE2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUxYjcyZjhmYzE3ODZkOWI4MWQ5ZWRmZDI4NjQyZTUxZTkwNWFhMGQ2Yjc3MzA5N2QzZTA4NDQ4OWJhNGVmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVlZTVhYTc4ZWVhZWIxMjI5NmM4YjU2N2IxOTA4NjQ5MTdhNWY1OGM2YjA3Yzk1MGVlY2QzNDk0ZTVkNDA5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTI3NzMxNmRiNGZmMmJiZDZjM2E2ZmQ0ODE0MWI1ZGRjNDMxNGZkNmI2NWNlNzU2MTRlNTkxOTI1MmE4MDA1ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_feb2da719c804fd4aca434bbe5970222",
+      "statement": "All skill path access goes through _resolve_safe_skill_path, which enforces valid skill-name syntax, refuses symlinked skills roots/directories/files, and requires the resolved skill path to stay inside the resolved skills root; create_skill additionally requires parseable content with a define DESCRIPTION block and refuses symlink destinations on write.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L323-L358",
+          "version": "repo-lines-v1:sha256:d2fdb593abf62228496b8fe07cd209dbbf13c273b912151d7b716bd8ad1ad827:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YWEwNTNjNWRlODY0ZWQyMzI5MjBkNjk1MmViYjNhZmE4ZTEzNzFiZTM1NmQyZTVjZjI5MTZmMzQzYzkxMTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2Mzc1M2IxM2ZkOTllNWQ5Mjg1MjZkOGJkNzk4NTFkMDI4MmE5MTYxMzNjOGQ1ZTk0M2MyNmNiYzk0YWUxZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMzM2MGI3NDA1YjIyOWY0OWY5OTM3NjZkZmMxM2Q2ZjJiOTk5MTQ2NzE0NTU3MWY5NDhiZWFjM2U5MGYwMDgifQ"
+        },
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L83-L157",
+          "version": "repo-lines-v1:sha256:888f293babb22b928cf0b476eaabfc7ffed821e189c3c88b9741baf2aa9bfc71:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMzk5OWE5NjMwYTRhNDg3NDZkZjhhZjNjMTdiZGVjMzVmYjA0YzkxODI4N2U5MmZhMDk0NjZjOGEyNGRiYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYWEwMzM5OWY2NjNkYzE0ZDNkOWM5NDY0NjM5N2U0ZWRlNWE1NDlmOGE5Mzg4OGYzZTdmOWI4Y2E1N2MxNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlNTU2NTQzNjMxYzY3MTMyNWQwYThlNzJhZmYzYTQwMDA4YzNhNjVkZjM5MTg2YjlhYWU2YTkzNmU0MDc0ODMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_539c264143c24057b2aaae6c0b7531c9",
+      "statement": "Tool errors use the ToolFailure convention — a str subclass marking output as failed — which ToolHandler.execute converts to ToolExecutionResult(is_error=True) truncated to max_tool_output, so the model sees error text as a normal tool result rather than an exception.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/__init__.py#L6-L8",
+          "version": "repo-lines-v1:sha256:1711c20e36c592b9d9213f960870c2224cadf85b957fbff354666b2b00de6f46:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY5OGJmNWE3MTdiZDZiNjFkOGU2MWY0YjU5YjFjNGIyNjdjMzhjOTVkZDMxNTVhOGNjNWM5NWQ5ZWMzNzExNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWRiNDM2MzQ1M2E0NTgwMDZlZjgzNjdhZjJlMzEyZWE4NTQ3Njc5MGM4NDE4NWI3ZmJjZjU5NjQwMjc4OTRlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTIxODhhYjI5ODZiZTY4ZTg5NjNlNTVjYzFhY2I0ZjRmYmU1YWVjNjg1ZDkyZTE3ODRkODE5OWEyNTZkMjFkZiJ9"
+        },
+        {
+          "resource": "repo://make_agent/tool_handler/handler.py#L139-L160",
+          "version": "repo-lines-v1:sha256:749eb062ea28889f8c22c7387f2d5506349d704787e7c712c1f972eb6cb61e10:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMjhlMTA2Y2I3M2E4NDJmZjhlMDg4MzA4MzdkNTIwZjk1NWI0YzA5NGE5NzBkMGU2M2Y0MDUyNWMxOGZjMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNmE1NGRjZTQzZDEyNDAxMzc2MGRjMWEyZDRjNTA2ZjdhYTUyYTE1YzdmZDU3ZWZlYzEyMGE0ZTk1MThhYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlYjlkOThkZDZmZWE3NTdmNDhkYWMxNzdiZGQyMWQzNGY3MGQ3ODAxMTRiYTZlNzI4YzQ0ZDRjY2MzMDdiMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMjhlNWQ5MjVkY2I2ZmM3ZGFjNmVkYzBlOTg3OTcyYmE2ZTg1Y2QwZDIwMzljN2M2MmZkZDEyNjA5MzU3NGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fffddd9745594e7bb850009088d90163",
+      "statement": "Trust is content-bound and whole-skill: ToolHandler fingerprints each trusted skill's skill.mk (SHA-256) at launch and is_skill_trusted requires the current fingerprint to still match, so --trusted-skills covers every target/parameter of the named skills but an edited skill.mk immediately reverts to requiring confirmation; trust applies to file contents, with the documented residual risk that external processes can change a file after the pre-dispatch recheck.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L210-L224",
+          "version": "repo-lines-v1:sha256:be51ac1f4eccdb39fed6e4fbe4929816f0d6c613b9e4e24f1e1497025c39a07d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNGM0MDQ3NzlhMjIwZmI1MzQ4OTg5ZDU3YjA2YmQyMjNlOTUxMjk5MDc0MmFmOTcyZDY2NDUzNjQ0NThlODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlN2M5NTdiY2I0NGZiNjczYzk4YjAwNTBhNzVkMzgwODJkYjgxZDkxOGRlMzEzYTNmMDdjMTIzNTMwNmQ3ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljNTE1NDA2NTJiNjc1MDM4YTRhMjAzNGMyZDljZTY1NDMzNzRkMWNmYjliMmUxZGYxN2U5YWVhZjM5ZTNhMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiYWJlZmYwODg4NjFlNTRiNDczNTQyYzkxYzAzN2M1MTBhYjNkNDdjZDkwM2YzNjk0YWE4Y2VlNDY5ZjdlZmYifQ"
+        },
+        {
+          "resource": "repo://make_agent/tool_handler/handler.py#L77-L124",
+          "version": "repo-lines-v1:sha256:ce43381ba51161ff2ebad681ad78e7758979dd9e0c110eb753aaf04cf57afee9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZjNlNzA2MmE5M2U2N2QyODYwZjJjNTRlYmQ4ZjRlZjkzMzdhNzk4ZTY2ODE0YTk2ZDVhNzE3ODM2MDVjMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZDAwY2YyNzA5NjRkNDRhMTNkZmFjODc1MmIwOWZjYzQzNWIwZjE5YjMxNmFiY2Y4MWE3YWE2NGJiMTIyZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1NTc2NzgxNmUwNjgwZWVlYzQyZDExMTQxMjg2Yzg4ZjQ5MTEzYzdlM2UzZjljMzk3YWVjMDdkY2E1OTZmOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4OTQ4NDYwNWVjMjgwOTI5OWUwMTZlZWUwNTI0ZGFkM2EzZjE4NzQ4NzJiNTdjZTE3YTNkOTEyMjUyNDI0Y2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a5ae7c3b1b9a474b950b70c650051cb6",
+      "statement": "Untrusted execute_skill calls pause the turn behind a ConfirmEvent: interactive shells complete the approval round-trip over the bridge ([Y] approve / [N] deny), non-interactive arun_agent auto-denies so the model receives a 'User denied execution' tool result instead of hanging, and AgentManager rechecks the skill fingerprint under _skill_files_lock at dispatch, aborting with 'changed before execution' if the file changed since approval.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L129-L151",
+          "version": "repo-lines-v1:sha256:6b72ad4262e22cdbb081381a027ae9d42a47e3a2685fb9fcfd6c6b3f06fad3ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjODhkNDBjNDhiNTZiOGIwYmExNmVmYmVjNDA2ZWViZTIzZDc0MjQ3ODNkMTFhNTFmNTcyZDlmNjVlN2Y2NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZjg0ZGQ1YWY3MGExNDVkZGFiYjIwMDgxYTRjNjhkNjVhNjYwN2U2Y2NmYTZiZjRjNGI4YWQyZTE2ZjEyNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2MTFiZDBmZWQxZGE1N2JiYTA0NWY5ZWRmZGFhZWYzOTRiMzE5ZDcyY2YwZGJhNjgwZWU4MzdmNWQ2YjZmZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3MmI3NzQ2ZDgxNTQ2Mzc0MGE5OWNmNjMwMTgyMjJhYjAxZDdiYTc1Yjc4NzI2OWI5NDRiMWE1ODRlMjQ1NTAifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L204-L231",
+          "version": "repo-lines-v1:sha256:e2d7843c10e12cf2801216c2fff468fc6323d23c0f51c48b3e56941eeb2297df:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMzk0YWZiMzdiMWVmMjMwMjlkOTNiYTdhNjljOTU2ZjhhNjE0MjY5MWMzZDMxNmUxYWFjYjFiZjRmYWNkYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNGM1NDNhZDI3YzMzODFhNTAzMjMxOTk2Y2Y2MjIyNjVkMWQzOTMzMzUxMGEyZGEzZjFjZDBjMTBhZTdmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5MjU5MWU5NzIwODQ2OGE2NWYyODE2NTNjN2Q3OWJhNzZiZjBkMWI3NjUwNTNmZDFhOTZiZWI4Zjc2YTBmMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZWQzODk0NjlkYWZmZjBiZjE5OTZkNjVhNWI2MDk1Y2NjMGRlNTRmYTIyY2FiMzA1YzFiNzczNjY2ODZmMTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

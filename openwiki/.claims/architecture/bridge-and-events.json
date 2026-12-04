@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:77754341259d6f6644bf3ba8e62854936a3255ab66349a012232919a5a6ba11a",
+  "claims": [
+    {
+      "id": "claim_272ba95a9f634adbb0b2e5f8416662b9",
+      "statement": "The shell↔AgentManager boundary consists of two typed asyncio queues defined in make_agent/agent_core/bridge.py: command_queue carries ShellCommand items (StartTurn, ApproveSkill, DenySkill, CancelTurn, Shutdown) from shell to manager, and event_queue carries ShellEvent items back, so the shell never touches internal manager callbacks or synchronization primitives.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/bridge.py#L1-L42",
+          "version": "repo-lines-v1:sha256:76dae8c10dd8ba88bb4e8f04d494b7535c8361f5f3d4fb30015d7a31bf6eaae8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMDRiNzA4MDQ3Y2U4MGZhOTI0Njk0MGJlMjdlNjBhODY0MGU4YzhiMGZkNDk4OWYyODg1OGU5ODFlNzBlMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMzgxYTMwODVmZjVkOTc2MjNmZWQ4OGEzNmYyZTVhOWE3OTY0NDc3NGFlMTA1NmQ1MGJiN2JhZGVhNDg3MDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac668495064543f1a611d5d7f217f0e7",
+      "statement": "The manager→shell event vocabulary comprises TurnStarted, TokenEmitted, ToolStarted, ToolFinished, ApprovalRequested, HistoryCompacted, TurnFinished, TurnCancelled, ManagerError, and StatusChanged; ManagerError is reserved for bridge/manager orchestration errors, while tool failures surface as ToolFinished(is_error=True).",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/bridge.py#L45-L135",
+          "version": "repo-lines-v1:sha256:2b6a9f01f70bf6fffe577db09ebb0c7e1fb816318f7d412139dffe30d780505b:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMThhOGVlZmFhZDcxMWQ2NzU4OWNjM2E5YzdkZmI3Y2I3MTdmMGI2OGRkODMxMDBmNTNkNDFjZGRmNjk1OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZTEwOTgxMmZjMWE2NjMxZDAyYjg1MWQyMzE4NmNmZTQwZjM1MjBiYjk3ODQwMGFlZGViMmE0MDRjNDE3NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMWYwMmZkN2VjMWQ0NjJjMGNiODE4Yjk0OGZmZTRmNzE1YjJjMmM0MzI2MzBjMjMyZGZlMzRkNDI3NDNmYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyOGEwNGMwOTZhYmU4MDYzYzdhN2QwMmQzYmE4Njc1ZjI1YjlmODliMjUyNjU0YmUyOTZkYWM4ZDg0YTAxY2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c243da14130244c58ebff84b863a7326",
+      "statement": "run_shell_bridge enforces one active turn per session: StartTurn while a turn is running is rejected with ManagerError, the turn runs as an asyncio.Task so approvals and CancelTurn stay responsive, and Shutdown cancels the active turn and ends the bridge loop.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L369-L417",
+          "version": "repo-lines-v1:sha256:3cdbc718393cdf979f0eea6866e205438cd1ff8a71b8f36f8beda408a3cbbcd9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YmY0MTkzN2JjOGJhZTBlODU1MjA2YjFjMzU3MzZkMzY4ZmM0N2U0Y2Q0ZDhlMTYyNTNkMmRhN2ZjMTAxZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZTM0YzRjYWZiMGMxMzZhM2MzM2Q0ZjcyMGNiNTRiYWFiODBjYmZhMjU0YmFiNzJlYjc4YjUwNWYzZmViN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyY2VhZGY1ZDY4OGQ2YzgwOGQ4OTMyNzI4YWUxNjdiMzVjNTk0ZTEyOGZiMmRjNjg0OWMzMDVhYjBjZDI0YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YWZhM2IxMzcwZTQyNmE1NDMyODEyYmRmZjdkNDMwZWU1ZWZlNTdhZDdhYTYxNDkwMWRlM2IzYWQyMzZmNDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a31467c233b24216aa07644cb0a5271a",
+      "statement": "In _execute_bridge_turn each AgentEvent is translated to its ShellEvent counterpart (TokenEvent→TokenEmitted, ToolStartEvent→ToolStarted with fresh tool_id, ToolDoneEvent→ToolFinished, CompactEvent→HistoryCompacted, DoneEvent content→TurnFinished), with UsageEvent consumed internally rather than forwarded; cancelled turns cancel all pending approval futures and emit TurnCancelled plus StatusChanged(is_busy=False).",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L419-L489",
+          "version": "repo-lines-v1:sha256:34ef21c8db16ce55b5bb3ae996f99c64bcba8e471641579135bc336450e5cc50:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGYwOWEyYTk2MjE2Nzg1YzBiN2FkMDg3NTA0ODE0N2EwZDk5MzE1ZjUwOWE0MTFiMTMxNjI0Y2NhZmY1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzN2RhY2NkZWNhMDM5NjQ1NzU2NzQ2MTNkZDE3ZDJlZDU1ZGMyZjI0NTE0ZDNhM2VhYmM2YjFhODVkZTNmYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhNjNiMDcxMDA1OWRhZjJlOWM3YmRjZjQwM2ZhMDhlMjU3ZjljZTczNTFhNmNiYmNmNDM4YmU3Njc1ZWZjMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bed6c0f7b803465d9811b8388ac6e6b5",
+      "statement": "The untrusted-skill approval round-trip crosses the bridge twice: the manager yields ConfirmEvent and awaits its future, the bridge allocates a request_id and emits ApprovalRequested, the shell prompts the user and enqueues ApproveSkill/DenySkill with that request_id, and the resolved future unblocks the stream with allow()/deny() — a denial becomes a 'User denied execution' tool result so the model can continue.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/agent.py#L445-L467",
+          "version": "repo-lines-v1:sha256:6cc82e72741e667717656884b3f9c91345e25613d6692b36092e5d57afc52dbb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDEwNWUwYTY4NTIxYzNkMzMyNjE1MzkwZTg1OWUzOWNmMjQxMjc0YTdkNzgxZDE5NmEzYWRhMDdiMTBmZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMjE0ZDllOTNjNzUwODczMGNkMTk5YmY0YjJhMTg2YjA4OGRiNjlhYTFkNmViNDMxNDdjZTUyNzIwZmYxMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYzkyYWM0NWVjNGRkMWYyNzQ0MWVhNjBjNWU0N2ViZjJjNmYzZWUyYWU5NzM2MGE1ZWFiMTExNGNiNTg1ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5N2FmMzBmODliZTZlMTc2MWU1Yzc4MjM1MmI1NzJmOGU1YjZjN2E3YzRmYjM0YWY3OTA3NmRjMDc5ZTUxMWIifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/events.py#L44-L69",
+          "version": "repo-lines-v1:sha256:bac50edca2a154ff044b78914be472bb5ffcc907e4adc1494b5f6266bbc9774a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMGQwOTgzY2Q3ZDEzZmZhOGY3NmQyMTlkZTVjNDdjMDg5NzE2MWFhYzRhYWM4NzZlZTMxNzIxZmMxZGVmODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZmJhZTBiOTFkNDRmYzBkNDlmNWRlNjkxZGE2ZmM0MzFmMjYwMTM0YmY3MzFlMGUyMWY3NjQ4MDk0MzM0Y2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0MzE5OWQ0MmY4YmI2NTYzZWMxODk5YTgxMGQxODM5NjAyYWY0MzU2ZDg2MTg2NjYzMGQ4YmRmYTZjZjc1NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0YjBmYWY2ZWFjYjhhZDA0N2FlYjAxYzYzZWZhN2FjZGMxNDA5NzRkZDQwMTA4NmM3Zjk5YzAzYzZkY2MxMDIifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L805-L815",
+          "version": "repo-lines-v1:sha256:6c7cf538248a035a888e8d6aa69e8b455f09de2b91ca13fbd6e4d0af877752e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYWYzNTljZDlhODRhNDMwZDhhZThhZWZmZjc3YTRjZjM1MzIwODNiNmQzOWE5MTZjZmMzNTZjN2VmMzFhOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDEwNWUwYTY4NTIxYzNkMzMyNjE1MzkwZTg1OWUzOWNmMjQxMjc0YTdkNzgxZDE5NmEzYWRhMDdiMTBmZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4ZDNjNmFjZGFiZGZmNWMxNDhjMzYxMzcwMTAyNjc2ZDZiYjBmNzY0ZmZhY2I2ZmQ2ZjJkMjY1YzhmNDNjZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjMGE0MTJmNzM4ZDM2MDFlY2Q1M2M4M2VhYzFhODU0NWY5YTBhNGQ1M2I1ZmU2NzY4YmJlODgyM2UwZmU5ZjIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

@@ -12,17 +12,26 @@ from typing import Any, AsyncGenerator, AsyncIterator, NamedTuple
 
 from make_agent.protocols import ToolHandlerProtocol
 from make_agent.provider import (
+    AssistantState,
     ContextExceededChunk,
     Provider,
+    StreamEnd,
     TextDelta,
     ToolCallDelta,
     ToolCallStart,
     UsageDelta,
     provider_for,
+    provider_name_for,
+)
+from make_agent.provider.anthropic import strip_invalidated_thinking
+from make_agent.provider.reasoning import (
+    compaction_reasoning_effort,
+    uses_effort_passthrough,
+    validate_reasoning_effort,
 )
 
 from .constants import (
-    COMPACT_SUMMARY_MAX_TOKENS,
+    COMPACT_SUMMARY_TOKEN_BUDGETS,
     DEFAULT_MAX_RETRIES,
     DEFAULT_MAX_TOKENS,
     DEFAULT_MAX_TOOL_OUTPUT,
@@ -38,6 +47,18 @@ from .constants import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class OutputLimitError(RuntimeError):
+    """The model reached its output limit, with any usable partial reply."""
+
+    def __init__(self, partial_content: str) -> None:
+        super().__init__(
+            "Model response was truncated at --max-tokens. "
+            "Increase --max-tokens or lower --reasoning-effort. "
+            "Tool calls from this response were discarded."
+        )
+        self.partial_content = partial_content
 
 
 @dataclass
@@ -68,10 +89,6 @@ class CallBack:
     @property
     def message(self) -> str:
         return self._message
-
-    @property
-    def ready(self) -> bool:
-        return True
 
     def set_response(self, response: str, is_error: bool = False) -> None:
         self._response = response
@@ -113,10 +130,6 @@ class ToolCallback(CallBack):
         self.duration_ms: float | None = None
         self._is_error: bool = False
         self._event: asyncio.Event = asyncio.Event()
-
-    @property
-    def ready(self) -> bool:
-        return self._event.is_set()
 
     @property
     def is_error(self) -> bool:
@@ -171,26 +184,6 @@ class AgentConfig(NamedTuple):
     provider: Any = None  # Provider | None; resolved via provider_for(model) when None
 
 
-def _parse_item(doc: Any) -> list[_ToolCall] | None:
-    result: list[_ToolCall] = []
-    for item in doc:
-        if not isinstance(item, dict) or item.get("type") != "function":
-            return None
-        func = item.get("function", {})
-        if "name" not in func:
-            return None
-        args = func.get("arguments", {})
-        args_str = json.dumps(args) if isinstance(args, dict) else args
-        result.append(
-            _ToolCall(
-                id=item.get("id", ""),
-                type="function",
-                function=_Function(name=func["name"], arguments=args_str),
-            )
-        )
-    return result
-
-
 class AgenticLoop:
     """LLM agent async iterator for streaming conversation turns.
 
@@ -211,21 +204,34 @@ class AgenticLoop:
         tool_handler: ToolHandlerProtocol,
     ) -> None:
         self._model = config.model
-        self._max_retries = config.max_retries
         self._max_tokens = config.max_tokens
-        self._tool_timeout = config.tool_timeout
         self._max_tool_output = config.max_tool_output
         self._reasoning_effort = config.reasoning_effort
         self._use_prompt_cache = config.use_prompt_cache
         self._tool_handler = tool_handler
-        self._config = config
+        self._compaction_effort = DEFAULT_REASONING_EFFORT
+        try:
+            provider_name = provider_name_for(config.model)
+        except NotImplementedError:
+            if config.provider is None:
+                raise
+        else:
+            self._compaction_effort = compaction_reasoning_effort(
+                config.model, provider_name
+            )
+            if config.provider is None:
+                validate_reasoning_effort(
+                    config.model,
+                    provider_name,
+                    config.reasoning_effort,
+                    passthrough=uses_effort_passthrough(config.model, provider_name),
+                )
         self._provider: Provider = (
             config.provider
             if config.provider is not None
             else provider_for(config.model)
         )
         self._messages: list[dict] = []
-        self._turn_count: int = 0
         self._gen: AsyncGenerator[CallBack, None] | None = None
         if config.system_prompt:
             self._messages.append({"role": "system", "content": config.system_prompt})
@@ -248,6 +254,14 @@ class AgenticLoop:
     @property
     def model(self) -> str:
         return self._model
+
+    def conversation_state(self) -> dict:
+        """JSON-serializable checkpoint including hidden provider continuation state."""
+        return {
+            "model": self._model,
+            "reasoning_effort": self._reasoning_effort,
+            "messages": self.messages,
+        }
 
     def _get_tool_description(self, tool_name: str) -> str:
         for schema in self._tool_handler.schemas:
@@ -272,7 +286,6 @@ class AgenticLoop:
 
     def astream(self, user_input: str) -> AgenticLoop:
         """Begin a new turn for *user_input*. Returns ``self`` for use in ``async for``."""
-        self._turn_count += 1
         self._gen = self._run(user_input)
         return self
 
@@ -307,6 +320,8 @@ class AgenticLoop:
             input_tokens = 0
             output_tokens = 0
             context_exceeded = False
+            provider_state: dict | None = None
+            output_limited = False
 
             async for chunk in self._provider.astream(
                 self._model,
@@ -319,6 +334,10 @@ class AgenticLoop:
                 if isinstance(chunk, TextDelta):
                     content_parts.append(chunk.text)
                     yield TokenCallback(chunk.text)
+                elif isinstance(chunk, AssistantState):
+                    provider_state = {"provider": chunk.provider, "data": chunk.data}
+                elif isinstance(chunk, StreamEnd):
+                    output_limited = chunk.reason in ("length", "max_tokens")
                 elif isinstance(chunk, ContextExceededChunk):
                     context_exceeded = True
                     break
@@ -375,10 +394,18 @@ class AgenticLoop:
                     output_tokens=output_tokens,
                 )
 
+            if output_limited:
+                partial_content = content if content.strip() else ""
+                if partial_content:
+                    self._messages.append(
+                        {"role": "assistant", "content": partial_content}
+                    )
+                raise OutputLimitError(partial_content)
+
             if tool_call_acc:
-                # Normalise empty arguments to "{}" (tools with no args have no delta).
+                # Missing, empty, or whitespace-only deltas mean no arguments.
                 for tc in tool_call_acc.values():
-                    if not tc["arguments"]:
+                    if not tc["arguments"].strip():
                         tc["arguments"] = "{}"
 
                 sorted_tcs = [tool_call_acc[i] for i in sorted(tool_call_acc)]
@@ -406,6 +433,8 @@ class AgenticLoop:
                     for tc in sorted_tcs
                 ]
 
+                if provider_state is not None:
+                    assistant_msg["_provider_state"] = provider_state
                 self._messages.append(assistant_msg)
 
                 for tc in tool_calls_to_run:
@@ -485,7 +514,10 @@ class AgenticLoop:
                     last_fail_key = None
                     consecutive_failures = 0
             else:
-                self._messages.append({"role": "assistant", "content": content})
+                assistant_msg = {"role": "assistant", "content": content}
+                if provider_state is not None:
+                    assistant_msg["_provider_state"] = provider_state
+                self._messages.append(assistant_msg)
                 logger.debug("[assistant]\n%s", content)
                 yield MessageCallback(content)
                 return
@@ -513,7 +545,7 @@ class AgenticLoop:
         keep = 2 if len(turns) > 2 else 1
         kept = [m for turn in turns[-keep:] for m in turn]
         old_len = len(self._messages)
-        self._messages = system + kept
+        self._messages = system + strip_invalidated_thinking(kept)
         return old_len - len(self._messages), keep
 
     async def _summarize_turn(self, msgs: list[dict]) -> str:
@@ -541,27 +573,54 @@ class AgenticLoop:
             "Focus on what was asked, what actions were taken, and any key outcomes or decisions.\n\n"
             + "\n".join(lines)
         )
-        parts: list[str] = []
-        async for chunk in self._provider.astream(
-            self._model,
-            [{"role": "user", "content": prompt}],
-            [],
-            COMPACT_SUMMARY_MAX_TOKENS,
-            use_prompt_cache=False,
-            reasoning_effort=self._reasoning_effort,
-        ):
-            if isinstance(chunk, TextDelta):
-                parts.append(chunk.text)
-        res = "".join(parts).strip()
-        logger.debug("[summarize_turn] %s", res)
-        return res
+        for max_tokens in COMPACT_SUMMARY_TOKEN_BUDGETS:
+            parts: list[str] = []
+            stop_reason = None
+            async for chunk in self._provider.astream(
+                self._model,
+                [{"role": "user", "content": prompt}],
+                [],
+                max_tokens,
+                use_prompt_cache=False,
+                reasoning_effort=self._compaction_effort,
+            ):
+                if isinstance(chunk, TextDelta):
+                    parts.append(chunk.text)
+                elif isinstance(chunk, StreamEnd):
+                    stop_reason = chunk.reason
+                elif isinstance(chunk, ContextExceededChunk):
+                    raise RuntimeError(
+                        "Compaction summary exceeded the context window; "
+                        "history was not replaced."
+                    )
+
+            if stop_reason in ("length", "max_tokens"):
+                continue
+            if stop_reason not in (None, "end_turn", "stop_sequence", "stop"):
+                raise RuntimeError(
+                    f"Compaction summary stopped with reason {stop_reason!r}; "
+                    "history was not replaced."
+                )
+
+            summary = "".join(parts).strip()
+            if not summary:
+                raise RuntimeError(
+                    "Compaction summary was empty; history was not replaced."
+                )
+            logger.debug("[summarize_turn] %s", summary)
+            return summary
+
+        raise RuntimeError(
+            "Compaction summary exceeded its output-token limit; history was not replaced."
+        )
 
     # Sentinel prefix used to identify injected compact summaries.
     _COMPACT_SUMMARY_PREFIX = ("Prior conversation summary:", "Prior work summary:")
 
     async def _smart_compact(self) -> tuple[int, int]:
         """Summarize prior turns in parallel and replace them with a combined summary
-        system message. The last (current) turn is always preserved wholesale.
+        system message. Keep the current turn's text and tool exchanges,
+        dropping Anthropic thinking invalidated by the new prefix.
 
         Special case: when only one turn exists but it has accumulated tool calls,
         summarize it in-place and restart from just the user message so the agent
@@ -629,7 +688,9 @@ class AgenticLoop:
         }
 
         old_len = len(self._messages)
-        self._messages = system + [summary_msg] + current_turn
+        self._messages = (
+            system + [summary_msg] + strip_invalidated_thinking(current_turn)
+        )
         return old_len - len(self._messages), len(prior_turns)
 
     async def arun(self, user_input: str) -> str:

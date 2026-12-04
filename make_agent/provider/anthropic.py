@@ -14,13 +14,22 @@ from typing import Any, AsyncIterator
 import anthropic
 
 from .base import (
+    AssistantState,
     ContextExceededChunk,
     StreamChunk,
+    StreamEnd,
     TextDelta,
     ToolCallDelta,
     ToolCallStart,
     UsageDelta,
     is_context_exceeded,
+)
+
+from .reasoning import (
+    DEFAULT_REASONING_EFFORT,
+    CustomEndpointEffortError,
+    reasoning_kwargs,
+    uses_effort_passthrough,
 )
 
 logger = logging.getLogger(__name__)
@@ -61,6 +70,28 @@ def _openai_tools_to_anthropic(tools: list[dict]) -> list[dict]:
     return result
 
 
+def strip_invalidated_thinking(messages: list[dict]) -> list[dict]:
+    """Remove Anthropic thinking after a history rewrite changes its prefix."""
+    result: list[dict] = []
+    for message in messages:
+        state = message.get("_provider_state", {})
+        if message.get("role") == "assistant" and state.get("provider") == "anthropic":
+            blocks = state["data"]["content"]
+            kept_blocks = [
+                block
+                for block in blocks
+                if block["type"] not in ("thinking", "redacted_thinking")
+            ]
+            if len(kept_blocks) != len(blocks):
+                if not kept_blocks:
+                    # A thinking-only message has nothing left for the API to replay.
+                    continue
+                state = {**state, "data": {**state["data"], "content": kept_blocks}}
+                message = {**message, "_provider_state": state}
+        result.append(message)
+    return result
+
+
 def _openai_messages_to_anthropic(messages: list[dict]) -> tuple[str, list[dict]]:
     """Convert OpenAI-style messages to ``(system_text, anthropic_messages)``.
 
@@ -88,6 +119,14 @@ def _openai_messages_to_anthropic(messages: list[dict]) -> tuple[str, list[dict]
             result.append({"role": "user", "content": content})
 
         elif role == "assistant":
+            state = msg.get("_provider_state", {})
+            if state.get("provider") == "anthropic":
+                # Replay native blocks in their original order, including signed
+                # and redacted thinking. Never reconstruct signed content.
+                result.append(
+                    {"role": "assistant", "content": state["data"]["content"]}
+                )
+                continue
             tool_calls = msg.get("tool_calls") or []
             if tool_calls:
                 blocks: list[dict] = []
@@ -155,7 +194,7 @@ class AnthropicProvider:
         tools: list[dict],
         max_tokens: int,
         use_prompt_cache: bool = False,
-        reasoning_effort: str = "",
+        reasoning_effort: str = "auto",
     ) -> AsyncIterator[StreamChunk]:
         system_text, anthropic_messages = _openai_messages_to_anthropic(messages)
 
@@ -184,6 +223,19 @@ class AnthropicProvider:
         if anthropic_tools:
             kwargs["tools"] = anthropic_tools
 
+        passthrough = reasoning_effort not in ("", DEFAULT_REASONING_EFFORT) and (
+            uses_effort_passthrough(model, "anthropic", str(self._client.base_url))
+        )
+        kwargs.update(
+            reasoning_kwargs(
+                model, "anthropic", reasoning_effort, passthrough=passthrough
+            )
+        )
+
+        blocks: dict[int, dict] = {}
+        tool_json: dict[int, str] = {}
+        blank_prefix: dict[int, str] = {}
+        stream = None
         try:
             stream = await self._create_with_retry(kwargs)
             async for event in stream:
@@ -192,27 +244,107 @@ class AnthropicProvider:
                     yield UsageDelta(input_tokens=usage.input_tokens, output_tokens=0)
                 elif event.type == "content_block_start":
                     block = event.content_block
+                    blocks[event.index] = block.model_dump(exclude_none=True)
                     if block.type == "tool_use":
+                        # Streamed JSON deltas are authoritative; the initial
+                        # input is emitted as a fallback only if the stream
+                        # ends without arguments (see fixup below).
                         yield ToolCallStart(
                             index=event.index, id=block.id, name=block.name
                         )
+                    elif block.type == "text" and block.text:
+                        yield TextDelta(text=block.text)
                 elif event.type == "content_block_delta":
                     delta = event.delta
+                    block = blocks[event.index]
                     if delta.type == "text_delta":
+                        block["text"] += delta.text
                         yield TextDelta(text=delta.text)
-                    elif delta.type == "input_json_delta":
-                        yield ToolCallDelta(
-                            index=event.index, args_delta=delta.partial_json
+                    elif delta.type == "thinking_delta":
+                        block["thinking"] += delta.thinking
+                    elif delta.type == "signature_delta":
+                        block["signature"] = (
+                            block.get("signature", "") + delta.signature
                         )
+                    elif delta.type == "input_json_delta":
+                        tool_json[event.index] = (
+                            tool_json.get(event.index, "") + delta.partial_json
+                        )
+                        if tool_json[event.index].strip():
+                            held = blank_prefix.pop(event.index, "")
+                            if held:
+                                # Real arguments arrived: forward the withheld
+                                # blank prefix unchanged so the loop sees
+                                # exactly what the wire sent.
+                                yield ToolCallDelta(index=event.index, args_delta=held)
+                            yield ToolCallDelta(
+                                index=event.index, args_delta=delta.partial_json
+                            )
+                        else:
+                            # Leading blank fragments (including non-JSON
+                            # whitespace like NBSP) are withheld until the
+                            # argument source is known: discarded if the whole
+                            # stream stays blank (the initial input from
+                            # content_block_start is the fallback), forwarded
+                            # unchanged once real content arrives.
+                            blank_prefix[event.index] = (
+                                blank_prefix.get(event.index, "") + delta.partial_json
+                            )
                 elif event.type == "message_delta":
                     yield UsageDelta(
                         input_tokens=0, output_tokens=event.usage.output_tokens
                     )
+                    stop_reason = event.delta.stop_reason
+                    if stop_reason == "model_context_window_exceeded":
+                        yield ContextExceededChunk()
+                        return
+                    if stop_reason:
+                        yield StreamEnd(reason=stop_reason)
+                        if stop_reason == "max_tokens":
+                            return
+            for index in sorted(blocks):
+                block = blocks[index]
+                arguments = tool_json.get(index, "")
+                if arguments.strip():
+                    try:
+                        # Streamed JSON is authoritative when present; the
+                        # initial input is never concatenated with it. Any
+                        # block type that streams input JSON (client tool_use
+                        # and server_tool_use) keeps the parsed input for
+                        # replay.
+                        block["input"] = json.loads(arguments)
+                    except json.JSONDecodeError:
+                        # Raw deltas still reach the loop, which rejects
+                        # malformed arguments without executing the tool. Keep
+                        # native history replayable so the model can receive
+                        # that error and retry.
+                        block["input"] = {}
+                elif block.get("type") == "tool_use" and block.get("input"):
+                    # No deltas, or the whole stream was blank (withheld and
+                    # discarded above): fall back to the input captured at
+                    # content_block_start, but only for client tool calls —
+                    # server tool blocks never execute locally. Empty input
+                    # stays empty so no-argument tools keep sending only a
+                    # ToolCallStart and the loop normalizes blank accumulated
+                    # arguments to "{}".
+                    yield ToolCallDelta(
+                        index=index, args_delta=json.dumps(block["input"])
+                    )
+            if blocks:
+                yield AssistantState(
+                    provider="anthropic",
+                    data={"content": [blocks[index] for index in sorted(blocks)]},
+                )
         except Exception as e:
             if is_context_exceeded(e):
                 yield ContextExceededChunk()
+            elif passthrough and getattr(e, "status_code", None) in (400, 422):
+                raise CustomEndpointEffortError(model, reasoning_effort, e) from e
             else:
                 raise
+        finally:
+            if stream is not None:
+                await stream.close()
 
     async def _create_with_retry(self, kwargs: dict[str, Any]) -> Any:
         """Call ``client.messages.create`` with rate-limit retry logic."""

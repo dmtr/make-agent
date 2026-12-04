@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9add33b7916f7a0ba49fcd4fb8cf9c7a033b1a74fc923a1d8bc32b859b012da4",
+  "claims": [
+    {
+      "id": "claim_00d89699235f4d30afe0eb502e77d96e",
+      "statement": "Model routing is prefix- and keyword-based without creating SDK clients: openai/ prefix or gpt/o1/o3/o4 in the lower-cased name routes to OpenAIProvider, anthropic/ prefix or 'claude' to AnthropicProvider, and anything else raises NotImplementedError; provider_for instantiates the chosen provider, and tests can bypass routing by injecting AgentConfig.provider.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/__init__.py#L27-L57",
+          "version": "repo-lines-v1:sha256:216df094ba286d5c9a7240fd9619236055aa021e203a854b048d8f694035a39f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YjFjNmVlNTdjZjZjMDg1OTU4NDEyNmMzNjA1MWY1OTFkMjAzMWVhZTZmMTk0YjNhNzgwYTRhMDI4NzAxN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NzlhMmVkNDVjMjA2M2VjNTkyNzdmNjFmMGYzOWI5ZDcxMWRkMWZhMWU2MTcxOWY0ZDUyNjQ5ZmIyZDk1MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiMjM2N2JkMGRmMGE2MmRmYzNkMTIxOTkxYjI5OGZlNGU5YzNkMzI2NzUyZTY5ODU1OTQzYjZjZjRiMjQ4M2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_419fc942bf8c44c5b723a19f18302b04",
+      "statement": "The Provider.astream contract normalizes every backend into StreamChunk variants — TextDelta, ToolCallStart, ToolCallDelta, UsageDelta (splittable across a call), AssistantState (opaque continuation state, never a UI event), StreamEnd (stop reason including output-budget exhaustion), and ContextExceededChunk — so context-window overflow is signaled in-band instead of by exception, with is_context_exceeded classifying raised HTTP-400 equivalents.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/base.py#L11-L70",
+          "version": "repo-lines-v1:sha256:0f59812b383f1d4e08317505681fb29ec1cfe2a1aa1184148985948761b583f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1NzQ3NjI2ZDk4YWI3YzJlYTZkYTI5MjhkZmMwNjRkMmE2MTcxMmFjOWFlNjBmZjRhM2RmZWFhMDkxZWIxMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYzgyOGE2ZGEwZjc0NzFiMjg5Yjk5ZWRhYmNjYTMwYjExNzM5ZGI0MjYyNjNjMDA4Yzk2MjIxM2YzZTY2MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwOWIxY2FkMzIzYWM3NjRlMTkxNmQyZDdhOWYxYmVlMTRmODlkMTBkN2EwZDlhMjJhZjQwZjQ3ZTkxODY4OTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b85be101429b49ceaa1a62bab10ad08f",
+      "statement": "AnthropicProvider translates OpenAI-style message dicts at the call boundary: system messages join into the system parameter, tool_calls become tool_use blocks, consecutive tool results merge into one user message, native _provider_state blocks (including signed thinking) are replayed verbatim instead of being reconstructed, and with use_prompt_cache the system text is sent as a single cache_control ephemeral block.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L183-L237",
+          "version": "repo-lines-v1:sha256:af2be8c1d0209355bbdc1e5ac094ace202b61f2c0b1ddc4532ac8e7bc54bc312:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MTY5NjYxOWIyMmQ0Y2NlZjNiNTc0M2Y4MTMwNjI2YWE1ZTQ4OTdmYmM5NmY0OTU4NDM1ZTc5NGZhYzllZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YTk0NmRhYjcwNmE1MmIxM2I1ZjEyNTYyZmY5YmNlN2M4YjA3YjQ0OGM5NjNmOGUwY2IzNjlhNDAzNWI4NTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwZDAwYmViMGZlNzA0M2ViNjQ1YjQ4ZTA3MGJjMDU4MTUzNmE0YTc1OTc4NjkzOGYyZjI2M2M5ZTA5ZTZiNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMDM3YmVkOWQzN2Q4MTcxODZlYmVmOTcwM2Y2NmJmYmM4ZDVkMTdiZTgwYjEwZjY2NjQ5MjNhZDgwYWIzN2QifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L95-L141",
+          "version": "repo-lines-v1:sha256:fbaf159e55610ff14aa8c2c9b8d6506defdd99577fa65ad6cd557417f0ef8398:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMDBlOGViZmZmODQwZDAwNjg5NmVhZmM5ZmZjOWJiZDMzZDUyMjA1MjI0NzRhZGJlNTQxZTBmM2U3YWFlMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MzdlN2E2MTk1NmY3NmY2Zjk1ZTU2ZDMyMDMzMjU1NDliMjg0MDA1NDBmYjM2MzYyYzQ2NDUzZThjMjY0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MjIzMTA2ZmQ4NzQyYjcwZWEyMzNmOWRjMzU5ZjRiMDJiYmIwNjliNzI4M2VlZjc2MjQ5OTUxNmJkN2I5YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4ZTc1NmZiYzI1MTcwNzdkYTgyNTM4YTI3ZDEzYzZjNzAyYmJiZTQwNzcxMDVlMmMwMGFiNWY5ZTk4ODI2NTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b20667abdce045df959f40bd8ee0151b",
+      "statement": "During Anthropic streaming, tool input-JSON deltas that begin with blank or non-JSON whitespace are withheld until real arguments arrive (discarded if the whole stream stays blank, in which case the content_block_start input is the fallback), thinking/signature deltas accumulate into the block, usage is split between message_start (input tokens) and message_delta (output tokens), and a model_context_window_exceeded stop reason becomes ContextExceededChunk.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L243-L346",
+          "version": "repo-lines-v1:sha256:166cca3abc9587eb7f217e596924481c29d94bd466c395a0546b9b08f9085c33:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwZTY1MWI5YmU0ODE5M2I3OTViYjhmNzM4MWNmZjUzZDlhY2M4OGViMWU3OWU2MjMxOWViZjg1OTI4NzYxMmU2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwY2NiNGY0MTkxYWUwYjZkNDFkOWIyZGFhNjgzODg2M2M1YjcxZTQzMTY3MDNkZTIyMmViZDcxYWY2ZWRiYjNiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0NzgyODcxOTZhMGI3Zjc3OTFkMmRhOTQzMjI0NzY5YzdlMzBlNmMxNmVkZTIxNjNlODY0YjhjZmVkZDA1NzBjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxYmQzNDg1NjExMTA3ZWVjYTZhNWIzMzUxNzZkMDM2MDViZTcwNDM4MGVkMjUzMDNlY2FkN2M5YjgyYzAxNWQ5In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fb760ebc79749cd8a8c342b0cfe359a",
+      "statement": "OpenAIProvider passes messages through with minimal translation: _wire_messages strips all underscore-prefixed private keys and re-inlines native state only when it is openai-owned, stream_options include_usage yields one UsageDelta, delta.reasoning_content accumulates into AssistantState rather than text tokens, and finish_reason becomes StreamEnd.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/openai.py#L58-L66",
+          "version": "repo-lines-v1:sha256:7bc23fe1c40f78d2ff69dcb41d0029c1f5de83f4d9b64ca7f04dc1e601cde567:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE1MGUxZWYyMTdlZjMyNGJhOWJmNjdhN2UwZjZmNGYxYzhkNThiNWVkMjMyNGY5MzAxMWFjYWFjMGZhMjk3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY4MGYyZTI5M2MzNDZkYWI2Yzk4YjJmNDk4NTJjOTU3ZGFhOTkwMzRhODZjYzU1MjZlODBiZWQxMTU1Mjk1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAwYWQ1Yzg5ODAwOWU0MzdlM2FkNDJmMzRiYTY3ZmZlNjNlZjM0YmIzYjY1ZjkzOGMwNmFlOWUwN2Q4YjZjZCJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/openai.py#L95-L150",
+          "version": "repo-lines-v1:sha256:4422cd5f8ba7e79cfbed1331d42ba8c31f69efce41a63725f086f3e6cf99d499:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyODk2YjEyZjk3ZGI2YTNlNzc2MjE1MzY2NWM3N2RiMDU5ZjQ0NzlmODYwZmZkYzk0NzM5YzVjNDczNzlhMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZDgwZGQ3ZjVmYzEwYTNkYWRlNTQyZTk0NWI2ZWNjMTMyYWRkMjNlZTA2YmUzNGVkYTViZjY3MGEwNWFmMjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4M2ZjOGY0ZGIwMjc4MzhhNzM1ODY2NjcyZTQ4MDQwNzI0OGM2MzY3ODlkNzZlZmM5ZjQ2OGZlYTViYmJmM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNjBjYWY0NjIwNWQ2ZjJmNTY5ZjI5NzRmOTNhZGYzYTNmNDQ0YzNiZWMxNmI4OTVkNTdjMDFhM2I1MWU4ZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_02dc3d69c9214f03b75a4780739f177d",
+      "statement": "Both providers implement identical rate-limit retry in _create_with_retry: up to MAX_RETRIES=5 retries with Retry-After header precedence (retry-after-ms then retry-after) and exponential backoff capped at BACKOFF_CAP=60 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L18-L19",
+          "version": "repo-lines-v1:sha256:9b09972dd131edaafb8ee44bd1d539283b648c7850ff5c0742b64bf2b99e6ae5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZhMmRmZGUxNTY5MTM1NzllZThlNzc1NzFiYTE5NmFlYmEzNmI2NTc3MmVhZjUzMDVkMDk4NGE3M2FkMTJkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM5N2NhOWRkNDEyZTk5YTk1MTIzZDdiNTE1YjBhOWRkZGQyMDIyN2JiM2M4MTI4MzQ0ODAxODlmNGNmMzA0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2U2YTI1MjNiYTU1Mzg3MmU0NmE2M2E3NTczMTU3MmE1OTk0ODRjZGFjZTZhZThiYjE2NTNiZTQ1MzMzMGE2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDk0NzE5MDY4ZWRlYzI2ZDg1ODAxOTkzNzIyMTUwM2RlOWZlZWI5MGM1YzMwNjRiNzM0YjEzNThiZjZlMmQyNyJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L349-L363",
+          "version": "repo-lines-v1:sha256:daa742e11f3e45327992cd0622e43b5e56668e27154b89824c74a7ffbdec1978:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4ZTI1NTdjNzk4NDEyNGY5OGE5OGVlM2Y3YWJiYzViMWRmMjllODYzZGUyMWFkMTkzZmQ5OTg1YmRiODY3YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2OWM3NDYyYTdiOGU4ZDZhZTQ4OWFkMDZkYTUwNDAyMzlkOGE4YjAzNzc4M2E2NGRjZWUyMGMxMmVmMWE1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYTVmNTQ1ZThhYWQxYjQ0Y2VmMmQ4Y2EzZjZiMTRjZTFhOGNiNjYzMTQwZDU0YmQyN2NjNWU3MDRjZWRmN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/openai.py#L166-L177",
+          "version": "repo-lines-v1:sha256:a1b3d25f39e41f346bc859674f53309784c60bb708fca4c6e71ecdc2298d7992:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1NzgwNWMzZmU3YWM2MzA3NGY2OWNkYjI1YjlhY2Q3YTg2NzkyZGZlNTQwODE4YWM0Zjg3NjRiNDllN2QxNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2OWM3NDYyYTdiOGU4ZDZhZTQ4OWFkMDZkYTUwNDAyMzlkOGE4YjAzNzc4M2E2NGRjZWUyMGMxMmVmMWE1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMTI5MWFmMTE1ZTM0OWNjMDY3MGI1ZjQ1ZGU0ZDgyZjZjOWUwZThkOThkNTViNjllMTlmYzhlZjNkMDgyOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/openai.py#L33-L34",
+          "version": "repo-lines-v1:sha256:8d3b20330915699011978988f82487d89327a5fd9859ae73bb5548c254ab7ecb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI0M2ZkOTMzNGNkZDhhOTA0YjMwMDkzNDg0MDE5NWFmZjRiNTFiYTE5ZjljMmU1NDE0MjQ5OTQ5OGIyZjRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmYyMmY4YmMyMzI3ZDg2MjVmY2YxYjM1ZTliZmM1MTMwMjAzNWJiZWI4NjI1ZWY3OGRiN2IyN2I1NzJlYzlmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ1NzQyNmI5NmYxZjZiY2NiYWJjNmM4NTM4YWQ0ZGFmM2U3MDRkYzk3ZTMxOThjYjViMjI1MjFhOWE5Zjk5MSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}
