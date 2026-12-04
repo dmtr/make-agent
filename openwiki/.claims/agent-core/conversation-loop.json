@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:74b440d8fc4fe6157eb89755966df76aeb7aabab963e7ff2c9b30a98657c381f",
+  "claims": [
+    {
+      "id": "claim_6cbbd2e0d7c44a158782988883a737b7",
+      "statement": "AgenticLoop.astream() drives a turn as an async generator that yields CallBack objects (TokenCallback, ToolCallback, MessageCallback, CompactCallback, UsageCallback); the loop blocks on each ToolCallback until set_response() is called by the consumer (AgentManager or arun).",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L292-L297",
+          "version": "repo-lines-v1:sha256:10320ae898259d8c481a39b6a867fe38ec0027a519546b9140c5581b7e7b718c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY4ZDgxNmE4Nzg4YjhkMDBmY2NmNmJhYTY3NTM1YzZmYTkyYzAzNTQyYzFjOTU1NzZhMGFmYzU1Y2U1NGNkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA5ZDg1MjRlYWEwZjZjNTVkNTA4NGVkY2U3YjhhZDQyZGFhZDc2MTQzZTQ0Nzc2MmY3ZGZiODEwOWZkZTYwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI2YTkyMWIwMzljZDU3NGE3OWI1NGY1Yzk1MWFhNThkNDVjMDFhN2NiNDJkYTVhZDhkZWEwMzJjMzU1MTdkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDIyZWIzOThkMDZmZDg3OGQ1NzMyMzMzNjBhMjBlMWNiNzY0YjFhZWFjN2E0M2VhNWE1NWMzOTk4MWY3YzBmMiJ9"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L77-L168",
+          "version": "repo-lines-v1:sha256:619c1cea3c3a42ac2ebc4eb12d7c0e0e5d83a8c5e71f3715b08f338b953707af:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOWZjMDRiNWEwZTE3YjU4OTE5M2Y4MTEzMDYwOTRmMzQ2NTk1MjA0NTQ3OWE1ZDYyYmU1YWVhNDYwN2RjNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MGQ3MjBkNWExMzRmOGM0YzVmYTBhZGYxZmE4ZWZiNDkyZmVjOTIyOTc1YWFkOWUwZTc0MzFhYTI3ZjgyYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTU2MjQ3MTg1MDg3ODBjNTQ3MGU2ZTRmZjIyZTBlYzhmZTQ1MWIxNTI3ZWE0ODI2ZWQxMmU1YzI2OWNmOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2Y2RhZmU5ZTg3NGQwZTA5N2YwYmVmMGJmMzZjZTgyOTdiMDA3MmQ2YTFlZTNmZjExYjZiNjA1YWE5NWNkYjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0850f0fe320b4874b257c0499481fea8",
+      "statement": "Each user turn is bounded by four per-request rails enforced in AgenticLoop._run: MAX_MODEL_TURNS_PER_REQUEST=100 model calls, MAX_TOOL_CALLS_PER_REQUEST=256 tool calls, MAX_RUN_SECONDS_PER_REQUEST=900 seconds, and MAX_REPEATED_FAILURES=8 consecutive identical failing tool calls (after which a corrective system message is injected); each rail aborts the turn with RuntimeError.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/constants.py#L5-L9",
+          "version": "repo-lines-v1:sha256:5d3d11a24665ffba810f08ab29713a4e40c267d9614eeef23cef4bfaa179f15b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcxMTBiODkyYmI4ZDIzNWZmMDAyZmEwNmMyYTg0YTcyNWY1YWIyZmI5NDNiZTgyMTE3MjQ4ODgzNTcwZTg3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk2ZDQ3OTJiYTFkNWFiZWY2OTMxZjg0ZDg4MzVjMmEyNTc3MWQyNzc0Yzg4YmQwZmMwMjY1YWQ5OWRkY2JjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWNmNmIzODM2ZGJkMTBlM2JiYWMwNzQ0Mzc2OTkyYzJlYzJlYWQ3MzQ1OTUyMDczMTI0NDI3YTIzYTMzMTA1NSJ9"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L305-L311",
+          "version": "repo-lines-v1:sha256:b0c9edbb09b054eb6706e99c6cefbb88d5915f621c344b1625ae0dba3b424185:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBmNDQzMjBlMzkzN2E3YTZkZGE0ZDZmNTg3OTU3ZjBhMWI3OTNiYTNkMGM2NjZlMjMzODY2OGRlZjU4YzQyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRhYmNlNDFjYzk5ZTI4OGE0ZjM3OGE4YTQzZDE4Yjg2ZmZlZjQ4Y2NlOGQxNDg3YjNmZmZjMzFhNjJhYzBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI3ODY4NzQ2ODkwZTRkNzM4ZDgzNDNlOGZkYTM4ODc2MjZkYzdiZWQyZjY3Yzk0NTNiZGZjY2EwYzA3Njk2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhkZmRmNjdlMGMyMGIzZDQ5N2JiYjQzODgxY2M4Yjc5ZTgyY2YxMzY3Nzc5NDBjZjRjZjQ2Zjg0Y2I5YTJlZiJ9"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L441-L443",
+          "version": "repo-lines-v1:sha256:5fbaf18cd82becc056e1f89d86f9f406ff6b5fc1a95d096370296b62f8f93ecd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0MDViYzE4ZDY0Mjg3ZWU2MjJiNmI5YWQyZjI5YWIzMjVmY2Y5NmJlZGIwZWFiZDRmZTFiYTNlMWQ0ODExNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZmZDc3Mzk0YjdiYjA5ZmE4NWNkNzg1ODI4NTZkNDllYmNlNzA0NGMwNjEzNTdmODVlYTU4ZmMxMGE4Mzc4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjdkZDJjZDE3NjVhYzg2M2RlNzIyMGNlMWMwZTM5MGE0YzlkNTJmNmZlODQ5MWNiMTIxNjRkODQwMWIwNWRkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzExMjQyZDA2MDFhYWFlMjRjZGUwNjM1M2E0ZGJiMWMzNDk2NmM0OTVhYzg0YTg4YjQ5ZjMzNzE3YWRlMWVjMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_18a3f9e7e65e4a92924a0966eb350eb3",
+      "statement": "When the model response is truncated at --max-tokens (StreamEnd reason 'length' or Anthropic's '«Redacted»'), the loop appends any non-empty partial text and raises OutputLimitError carrying partial_content; tool calls from the incomplete response are discarded and never executed.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L394-L403",
+          "version": "repo-lines-v1:sha256:498ab5c71e5933bda0d4ee8fa972cf214d98f2fb02c56d464590eec4ef3542ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZjAwMjc3ZTRjMDhiYTFhODMzOWUyMDYzNzkyNGI4NjUyYzgyMDU0Yzg4OGQ4OWQyMTNlZGRlMzdmMmY3NDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZTI5MjgyNjc5NDE4NjVkMGUzMDVlM2JjNWNhYTU4NWM5ODU2ODM0NmEyZGRjMzc4ZTMxMjZiMGQ1ZjgwZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZTczNjEyYWQ3YWU2NTNkMDMzOGE1NDE3NzIxMmJiMzBmMWYyZDcxZmZmZjgzYTVlNjBkYmU2YWQyY2ZmYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4Y2I4MGVjOTEzY2RkZjhlYWU3YmNjZDUxMzM2YzdkYmYzM2Y2ZDU2MGI5Y2MxNGI3ZDNjODZiNjA2NzY1ZmIifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L52-L60",
+          "version": "repo-lines-v1:sha256:f2ea3986d4a6a64aea39f0bd2a1611de9a516d2aa44bbe0e09ad3afe73e2db1e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFhYjkyZDhiN2YzMGZiOWFjYjcwYzRhNzgwZTdjZDY5MWFiZTI4NDlmYmE5ZDU4Y2FhNTlmM2YzNWJjOWE3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwOWE1M2E2MThkMDI4ZTFkMzAwMGMwYTdhYmNlZWNiZTVmYjM3ZjRlNTExZWZlNDY2NDNmYWQ2ZTY2ODcyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjIwMDk3ZTRhYTUwMDY4YmExNTdmOWEyNzM5ZmFkODY5OTVlMWUwY2RjY2RhZGM1ODk3YzIwMzRjNzRkM2VmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA4ZGZkYTJmNjZjZmNhZjMxODkzNjM4MjcwNDA3ZjlmNDUwN2Q5MWYyM2E4OGZmZGM0ZDQzZTBiMGRhYjZjOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7f935f04d33454aaecb1ea24ef7d031",
+      "statement": "Tool calls whose accumulated JSON arguments fail to parse are never executed; the loop appends a tool-role message containing the JSON error so the model can retry, and counts the failure toward the repeated-failure rail.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L455-L467",
+          "version": "repo-lines-v1:sha256:ac19b57e7450fac8ce3f266e45938dc2c155d8b313a667b066b52dbdae863b52:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMzU5MDVhYjNhMDA0YmM4YzM2YWNjODg4OGNkYjJmYTQzODBjMTA0ZDFiYzdjOTQ0YzMxNTZhZjUxMzhlNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5OWE1N2NjM2U0OTIxMTNjMzA5OGNjN2QxYmQwNzY4MzY2YWJmY2M0NjE3NGU4NTYwMDUwYTc4OGU3NDdiZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0OTE4NTkxNWQyNGI2NzljNTg4NzA4OTYyYzQ4ZWIxNWUzOWI2NWMyMDc2ZTQ0YTMwYWVkMGM4M2U3ZDI2NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxZTIxZmEyNzQ4YjVmMWMzMWNhYTI2OTI1NmFhNjlkZjkwMmU2ODNiZDg4YzAyNjQ4OWY1ZjdiOTlhMzUzNTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_541656f35e6845f98deb91137d74af8f",
+      "statement": "Rate-limit retry lives in the Anthropic provider, not the loop: _create_with_retry retries RateLimitError up to MAX_RETRIES=5 times using Retry-After headers (retry-after-ms then retry-after) with exponential backoff capped at BACKOFF_CAP=60 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L18-L19",
+          "version": "repo-lines-v1:sha256:9b09972dd131edaafb8ee44bd1d539283b648c7850ff5c0742b64bf2b99e6ae5:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZhMmRmZGUxNTY5MTM1NzllZThlNzc1NzFiYTE5NmFlYmEzNmI2NTc3MmVhZjUzMDVkMDk4NGE3M2FkMTJkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM5N2NhOWRkNDEyZTk5YTk1MTIzZDdiNTE1YjBhOWRkZGQyMDIyN2JiM2M4MTI4MzQ0ODAxODlmNGNmMzA0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2U2YTI1MjNiYTU1Mzg3MmU0NmE2M2E3NTczMTU3MmE1OTk0ODRjZGFjZTZhZThiYjE2NTNiZTQ1MzMzMGE2OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDk0NzE5MDY4ZWRlYzI2ZDg1ODAxOTkzNzIyMTUwM2RlOWZlZWI5MGM1YzMwNjRiNzM0YjEzNThiZjZlMmQyNyJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L349-L363",
+          "version": "repo-lines-v1:sha256:daa742e11f3e45327992cd0622e43b5e56668e27154b89824c74a7ffbdec1978:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4ZTI1NTdjNzk4NDEyNGY5OGE5OGVlM2Y3YWJiYzViMWRmMjllODYzZGUyMWFkMTkzZmQ5OTg1YmRiODY3YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2OWM3NDYyYTdiOGU4ZDZhZTQ4OWFkMDZkYTUwNDAyMzlkOGE4YjAzNzc4M2E2NGRjZWUyMGMxMmVmMWE1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYTVmNTQ1ZThhYWQxYjQ0Y2VmMmQ4Y2EzZjZiMTRjZTFhOGNiNjYzMTQwZDU0YmQyN2NjNWU3MDRjZWRmN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3ad9d5b28ff4bba9e8e5e473d039aa9",
+      "statement": "The CLI --max-retries flag is plumbed through run() into AgentConfig.max_retries but is only stored there; no retry logic in AgenticLoop reads it, and the Anthropic provider uses its own module-level MAX_RETRIES constant.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L171-L186",
+          "version": "repo-lines-v1:sha256:218711a92bf57aa223aafa008240fbabf7a269666124ba086fdd06cc10fc9701:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZWMwYTk2NmQzZDkwMzdhYWIxZGZiMmFlZWU1ZTY5MWY0MTBmODE5Y2YzZTRjYzAzNmU0NTMxODQxY2M0Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZjcxNWRjYzBlYTFmMjAwZTljZDZlNmViMDE3NTBiMzA3YThhNjQ3OTdkMDc1ZTJiNWI2MzFjYjgzYzc1YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzNGVjZGM0ZjVmN2ZkZjI2ZWQ0YWNiNWE4MTM0NDNmMWJjMThjNWUwNmJjOTMyYmY3MjhmMjlkZGY4NmVmN2MifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/run.py#L34-L48",
+          "version": "repo-lines-v1:sha256:507f0aba468e041fa5ca6a60933e4323ca562d49cd1769eb5410aa5394a07490:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzYzU5NjIzMjcyMjlmZWU5OWU3NjJjOTYyNmRiOTdmNzI3OTViNTQzYjM0ZjRiYTUzMTFiZTA3YmMwNTA4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ZDM0ODY3MjJjYzFmNjY3OTQwNTViNjEyYWE1NmRiZTI5NTMwMTkxYmM3NzdkYWViNjhhODU1OTg2M2EyNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhZWQ2MDk5YjlkMGIyMTVlNDM0MTJlZjAyMDU4NjI5MTM0YzNkZDkzMThiZmFlNDJmYThjZDIzMzA5MTM2ODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljYzc4ZWFlOGMyNDA5MDM2MTczZGIzZTlkMTZjMTY2YmI0ZDNlNmU0YThiMzEwMDQ3YmM1MDViZjc0ZTUyZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_969226bc639f4a139a69999b2a127e7e",
+      "statement": "Tool timeout (DEFAULT_TOOL_TIMEOUT=600s) and output truncation (DEFAULT_MAX_TOOL_OUTPUT=32000 chars, 0 meaning unlimited) are enforced outside the loop: execute_makefile_skill wraps the make subprocess in asyncio.wait_for(timeout) and returns a ToolFailure on expiry, while the tool handler truncates output before it is fed back to the model.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L481-L485",
+          "version": "repo-lines-v1:sha256:e10fdabbb2b714b2bf4aead26a456044a7c0c7a9f1e5b07b871f12541869fc42:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMTA1ZTBhNjg1MjFjM2QzMzI2MTUzOTBlODU5ZTM5Y2YyNDEyNzRhN2Q3ODFkMTk2YTNhZGEwN2IxMGZkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkwMGVlODhmYzJjOWQ4MzFjNjdkMjU3ZmE0MGY2ZTIzOWY0ZmJkY2U0MTU4ZDYyMGRmZGIwOWFkN2UyNjEyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjAyYjY0NmRlNDUyZjcwZDY1ZDhlN2RjNTlhZWZmZjJkYTkzOWZkZTUzOTYwNDhkNTU2NGI0ZDYwMWE3NjlmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdlYTU3NjQ0OTdlZjU5ZTAzZTgwNmI4OThiMTA3MmE1MmRjZGQ5MjRmYzdjOGI0ZmE2OTA4NjJiNDhjOTMxYSJ9"
+        },
+        {
+          "resource": "repo://make_agent/builtin_tools/skill_tools.py#L287-L302",
+          "version": "repo-lines-v1:sha256:f0509be47715a83404449a463ab3ac9a4ffe8ec75062c757f7f0a20742a2c892:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZGM2NDhmZDMxNjNlMTkwYmRhYmJlOGRlYmE0ZDJlYzYwY2EyODY0MWIyYzg2ODkyOTEyMDFiNzZlMDBkN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjZjcxZTJjNDQ2NTVlOGJkZDQwYmVlOGQxOWRmYjdlOGQ4NTQ1YjU3MGZkNjA2Y2VmMDgxODE4MzZkNzZiYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5NzBmOTIzODhkMmRjNjY4ODdlMDI0MGM2ZjBjZDVmZDQ3ZTNjMjU2ZGJlMGNlNDA5NmFjMGFjNzU4MzcwM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0YTkxOWQyNmExNDgxMWMxNWE2MzdmZDg4ODA0YTZmOGFiZDMyMGQ1ZTZiMDQ4YzlhN2U3Y2IzYzFjNjFjNzIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

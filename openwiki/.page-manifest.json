@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/openwiki/agent-core/context-compaction.md": {
+      "pageVersion": "sha256:5bca7f313044a56d66e8d36f55efb1d97578dc1b336a6473de83f9dd8573a4f4",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/agent-core/conversation-loop.md": {
+      "pageVersion": "sha256:74b440d8fc4fe6157eb89755966df76aeb7aabab963e7ff2c9b30a98657c381f",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/agent-core/sessions-and-middleware.md": {
+      "pageVersion": "sha256:503c12efdf8499bf990c944cf9dc9dca28510044abc1d9878b4b0d00662374c5",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/architecture/bridge-and-events.md": {
+      "pageVersion": "sha256:77754341259d6f6644bf3ba8e62854936a3255ab66349a012232919a5a6ba11a",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/architecture/overview.md": {
+      "pageVersion": "sha256:6cf5749f23bfd5cc073144649dad3ec1bf9e72d660fe46860e0c2b6619995b17",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/cli/startup-and-configuration.md": {
+      "pageVersion": "sha256:1052945fb57915bc0c9ba12a3320f7669f5da7dc699b9c2f1a5bdbafc063be68",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/memory/conversation-memory.md": {
+      "pageVersion": "sha256:d510588153a1df14a47378077e3645c46fe98a50d9f8709b82092fddf91f1971",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/memory/session-preferences.md": {
+      "pageVersion": "sha256:ab1363815103f9f2ac08dc0a824b1accef299961d22b1affb6f6af9c19ac608b",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/providers/provider-implementations.md": {
+      "pageVersion": "sha256:9add33b7916f7a0ba49fcd4fb8cf9c7a033b1a74fc923a1d8bc32b859b012da4",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/providers/reasoning-effort.md": {
+      "pageVersion": "sha256:e71ebc02e5fec45f9c8dd37720f7a8fad98bc59638073a874fca2c708b60c258",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/quickstart.md": {
+      "pageVersion": "sha256:c4142cfbe38d90b8da38389997fd596e1d2f77ba33f5e20e04287ef60e031b9d",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/shell/interactive-shell.md": {
+      "pageVersion": "sha256:7ce1d4c420721d618244f2a87f216d176a4d292c6d2d50562da40521d26e6553",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/skills/skill-execution-and-trust.md": {
+      "pageVersion": "sha256:9d9faf59aa057f840875e5f8db29c1799a18c64b68031e01336c7f2c07eb7ffe",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/skills/skill-format-and-parsing.md": {
+      "pageVersion": "sha256:d7c63e47bb350832d0edc3c600e44ed1bc1db25fa34dabab33c012a61fe87ae8",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/testing/test-suite.md": {
+      "pageVersion": "sha256:4dcf09595c23e159ac154578042a6cd35700f93462119e3c8af656c540ccc5ee",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    },
+    "/openwiki/tools/tool-dispatch-and-builtin-tools.md": {
+      "pageVersion": "sha256:6d4bb01746c8b704a6ab35048bc6f21d35781b0a31a8113028ea0810d408a586",
+      "completedBy": "pi",
+      "completedRunId": "6780fc24-d911-4448-9c38-ccc744aacfc2",
+      "gitHead": "bbb82c5e731f34d14b905eb6942e7a24cc8bd2df",
+      "sourceFingerprint": "sha256:776e677624b6bf559f3a295855cc623a4cbaeef2b27fedac1f04fbdbbc7ce4f9"
+    }
+  }
+}

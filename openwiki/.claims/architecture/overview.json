@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6cf5749f23bfd5cc073144649dad3ec1bf9e72d660fe46860e0c2b6619995b17",
+  "claims": [
+    {
+      "id": "claim_c0a123106f3b410ea80a59acd67ec9f9",
+      "statement": "A CLI launch wires the stack together in _cmd_run → agent_shell.run.run: AgentConfig plus a SQLite Memory and a ToolHandler are passed to an AgentManager constructed with a SessionMiddleware, and exactly one session is created per launch.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/run.py#L26-L60",
+          "version": "repo-lines-v1:sha256:c2cea9f58c2f654740c3b55ee36d27ea724f139aece6b7ace747356e19d7a227:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZGM4NjJmYTFlYjkxNzE3Zjg2MTBkNjVkYjg5ZGQ5Njk1YjJmYTkxYjk1NDc4YjhiYWRkMWM3ODMxMjc5MzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ODY3MmE5MmM1NDBiZWZhZDA2N2RhZjEzOGFiMGNhMmYxYzMwODhiNWI4YzNiOWYzNTVlYmFhODEwOWJmMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ODkzNWZmZDFiZmM1Mjk4MjBjZGZjMTcwOWI1M2I0ZjVlMDBjYjllMTI1N2JiMzJiMmQ3NGFiNzhlNmI4OTYifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L201-L295",
+          "version": "repo-lines-v1:sha256:ac0ee2e7f17bcdc7faf87c791fdc27825fc0cd063a8ae839cfd263c81203bf70:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxOTE1N2EyNDA0NmUxYWI5YmRjOWY2ZTRiMGY4MmRlMzdkODcyNmE5MDFkNzliYTYxZGI1Mzk2NWM3MTQ4YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2N2JkNmY4ZDZlZDUwOTJhYjFmNGJkNDExOGM3MmVmZTAxM2MyYjdiMTg1NTQyZjZiMGQxZjcwZjI2YTg4YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMDhhYmRmYWVlOWZlNGI5N2RjZWFiMmNiNDcxOTNlMGZmMzU3NWI2ODRlZGE4NjY2ZTE0MzBiYjNmNWZiOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4NjYwZTc0ZmVkNzljNTQwMDQ1Y2Q2ZDI3ZGMwNDNjYWEyMGQ4ZTczZWFkYWU0NDIxOGY1ZjY2ZjU2ZGFkMjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_76d326bb46414bc1a7457d86e94aa3e0",
+      "statement": "make_agent/protocols.py defines the structural seams of the core — MemoryProtocol (store, record_token_usage, get_session_stats, checkpoint save/load) and ToolHandlerProtocol (tool_names, llm_tool_kwargs, execute, get_tool_result, is_skill_trusted) — letting Memory and ToolHandler implementations be swapped or mocked without inheritance.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/protocols.py#L16-L60",
+          "version": "repo-lines-v1:sha256:d1c9cb85f879fdef25adfe8453f42498db2b44877cc0482f5223b88c9478bc48:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YWExODI4ZTE4MjYxOGYxYzE4ZjMzYjBkOGU3NzVlM2FiYTI3ODliNWRiYThiZTc1YTdlY2Y2NzllOGZmNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzN2YwYzA1OTBmMjcxZjg2Y2Q4MDM0OWZlMGU0OTI0NmIyZjBhMjk0NmRiOTU2N2RhN2JjOGE0YTk2MDU1MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1NzA5MWVkYzg3NTYwODAzYzI4MjdhNzg3YTVjNTVhZTk0MDk2NDIzYzc5YjEyMzZhZTA3ZDg1ZmFmZDJlMWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f592df6e9edd4f9b8a48eed3d33e3ab9",
+      "statement": "The codebase uses OpenAI-style message dicts as its internal conversation format throughout; AnthropicProvider translates them to Anthropic wire format at the call boundary (extracting system text, converting tool_calls to tool_use blocks, merging consecutive tool results into one user message, and replaying native blocks from _provider_state), while the OpenAI provider passes messages through with minimal translation.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/anthropic.py#L95-L141",
+          "version": "repo-lines-v1:sha256:fbaf159e55610ff14aa8c2c9b8d6506defdd99577fa65ad6cd557417f0ef8398:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMDBlOGViZmZmODQwZDAwNjg5NmVhZmM5ZmZjOWJiZDMzZDUyMjA1MjI0NzRhZGJlNTQxZTBmM2U3YWFlMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MzdlN2E2MTk1NmY3NmY2Zjk1ZTU2ZDMyMDMzMjU1NDliMjg0MDA1NDBmYjM2MzYyYzQ2NDUzZThjMjY0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MjIzMTA2ZmQ4NzQyYjcwZWEyMzNmOWRjMzU5ZjRiMDJiYmIwNjliNzI4M2VlZjc2MjQ5OTUxNmJkN2I5YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4ZTc1NmZiYzI1MTcwNzdkYTgyNTM4YTI3ZDEzYzZjNzAyYmJiZTQwNzcxMDVlMmMwMGFiNWY5ZTk4ODI2NTIifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/openai.py#L1-L10",
+          "version": "repo-lines-v1:sha256:6125ba277dbfa5cd81777074ebfb92d8b4e3d30f32d8d77ddbe52b73bd974043:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YmJkNzExY2Q1OTliMzQ0ZDVjZDNiYzkxOGYyNTUxYzdjZmUwYjVjZjVjMGM3MzI1YmFiMjc4NWJjODUyZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMzA3N2VmYzg1NjU3ZmYxNjI3ZGExYjMxNTY1ODA5N2ZiOTI3N2IzMDA0MmM4ZTE0YjUyNTcwNTdhYTk2NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwZTU5NjZkOGM4Y2M0YjgwZjBkYzhhNTRiMmU0ZjdiZDU5MDExMmM5YTY1YjIxZTQ0MjUzNGJkNmNkNzYwYzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_59a59dbeb45647a9a0b4a325a89e8e2e",
+      "statement": "All cross-cutting operational limits are centralized in agent_core/constants.py and enforced at their owning layers: turn rails in AgenticLoop (100 model turns, 256 tool calls, 900 s runtime, 8 repeated identical tool failures), tool timeout (600 s) in the make subprocess wrapper, output truncation (32000 chars) in the tool handler, and compaction budgets/retries (512/4096 tokens, 3 attempts).",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/constants.py#L1-L18",
+          "version": "repo-lines-v1:sha256:bb071d1b010ebb26a14e291276b3656abfe4d2cd977e779d7eb628422cf692e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2N2Y4NDQyOGI3ODM4ODJiNzcwNmM0NDkxMjM2MzcxYTc0MDIwZjA4NDMxY2ExYjQwOGMzNjc1OWNmYWFkMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZDUyMDYyZWVlZTA2YTcyNDU0MTQ5ODRjYTc3ZmVlM2QwZTM0YzA0MjUxZDA3MWY5MzZhOWY2NWJlYjRkMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L305-L311",
+          "version": "repo-lines-v1:sha256:b0c9edbb09b054eb6706e99c6cefbb88d5915f621c344b1625ae0dba3b424185:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBmNDQzMjBlMzkzN2E3YTZkZGE0ZDZmNTg3OTU3ZjBhMWI3OTNiYTNkMGM2NjZlMjMzODY2OGRlZjU4YzQyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRhYmNlNDFjYzk5ZTI4OGE0ZjM3OGE4YTQzZDE4Yjg2ZmZlZjQ4Y2NlOGQxNDg3YjNmZmZjMzFhNjJhYzBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI3ODY4NzQ2ODkwZTRkNzM4ZDgzNDNlOGZkYTM4ODc2MjZkYzdiZWQyZjY3Yzk0NTNiZGZjY2EwYzA3Njk2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhkZmRmNjdlMGMyMGIzZDQ5N2JiYjQzODgxY2M4Yjc5ZTgyY2YxMzY3Nzc5NDBjZjRjZjQ2Zjg0Y2I5YTJlZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_df27a0a99dcf44c2a9fe1657c603469a",
+      "statement": "make_agent/agent_core/__init__.py is the public surface of the core: it re-exports AgentManager, AgenticLoop, AgentConfig, bridge types, events, middleware, export helpers, and the DEFAULT_* / MAX_* constants.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/__init__.py#L1-L104",
+          "version": "repo-lines-v1:sha256:ae2ed150894433dc98a56a6ceb7f56d8190f5c8bb7149854f2fe8972e8d22b6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhMzE5YTg4YWQ3ZGIzYTRlMzhmMDViYmVmZjNmNzVmYzU4MzNiNjYwZDU1N2ZmZGM0NTI0OGZlZjQ5MWE3MTg3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQxNmUwOWY3OGJhMzE2YzAzMjU2ODIxM2I4NTVlZTc1NmU0MTU2NWQ5MThmMDk1MTljODFmZDYyMGY0MDYwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_abb9cf3407d14d40afe45df46ed65e13",
+      "statement": "The package has a single CLI entry point (make_agent = make_agent.main:main, with run as the default subcommand) and a single valid skill mode: builtin_tool_names only accepts the 'makefile' mode, whose tools are the skill, file, and memory tools.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/builtin_tools/__init__.py#L10-L30",
+          "version": "repo-lines-v1:sha256:f4fe5a55662904f27ed1fec523dd8ef4a01622cbbc92967296d929a011544067:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYjgwNjA3ZjAxMDg4MzlmYTcyZWQ0YjQ5OWNhYWUxYjEyNGFhZjBkODQxOWY5Y2Q0YjEwNTliNDk1ZjYzYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MTUwODg3M2ZkZGRlYzUyNmJiZDliZjBhZmE1NjgxNTVjODU2YzZkYjZhNTQzMDU4ZjRjNThhZDQ3N2M4ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NDRjZWQ5ZDhkMDU3MTExZTk4MGNiY2U0YTIwMDM3MzgzYWZlYWRlMmI3YTgzODk1OTI1MzdiZTNhM2Q4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyNmY5MmQzMWU4YzY4YWY3MTc4ZTE2MjZkYzk2MzFiMmUwZDAxNzFhNDc1NDU3Y2EyZTNmMjg1Y2RkYTVkM2UifQ"
+        },
+        {
+          "resource": "repo://pyproject.toml#L40-L46",
+          "version": "repo-lines-v1:sha256:0f05c8ebcad112a7ddce36ac8306c55222cb1bd8b50c5cb943ab9b4bb5ab4f28:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEwMWU5YWNjYjM5YWJjZWUwMjJiZGFhZmVmZTk2MzA2OWUyZDMyMjJlYmYwMmE0MmQ4NzE1YWEwMzNiZmFiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2M5YzI2ZTRkNWU2MDViZjZhMWNhYThiN2M3ZGM0NmE3YTkxYTk5MWI4MTY2YmIxNDg3N2E1M2ZmMGNjNTg3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY4MGNhMTA3ZTI5NWVjNDY2MzBkOTY5N2U2YzhlYzI4OWVjY2VlMzhkZjVkMWU1ODNhMGQ5ODIxNGE3OTFiZiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

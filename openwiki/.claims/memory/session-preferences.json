@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ab1363815103f9f2ac08dc0a824b1accef299961d22b1affb6f6af9c19ac608b",
+  "claims": [
+    {
+      "id": "claim_e1f225c67e1c4dbfa95bfdbf316c0c4d",
+      "statement": "UserSessionManager persists one row per CLI launch in memory.db's sessions table (session_id UNIQUE, started_at, ended_at NULL until end, model, params_json JSON blob); params_json is an open schema — unknown keys are ignored on read — and the CLI currently stores reasoning_effort, reasoning_effort_explicit, the max-tokens limit, max_tool_output, tool_timeout, and use_prompt_cache.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/memory/session.py#L10-L27",
+          "version": "repo-lines-v1:sha256:1147daf8bf5ec274cb02640f791b04274df370fd99f57ebfb3e4f35fd82cdb8d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzM3NjQxYmFlNzMyYWU1NjZjZmFjMGRhZmMzNmFlODU3MjM1MWNkNDMwNDI5MWU2M2RmYzRlNjFiY2Y3OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNjRkMmIwMWYyZjNlZjhjMDk5NWFiNGM3N2JiYzdjNzU4N2YzNTk4ZDNiOThjZjA3NzU1MDVmNWNhM2Q1ZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0OTI1Y2YwY2RiY2MzNzRmOGQ4NGQ3OThhM2MzYjk4YWMzZWJiZDQzM2NkMmRiZWM2MjAzOWUxYjI3YmQ5ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0ZjQzMDdlYWJlOGRkNDIwNzFjZjkxZTlmODZkMGZhZjIzZDhjODUwMDJlYjg3MzE3OTZmM2ViNjJlZTJjNTQifQ"
+        },
+        {
+          "resource": "repo://make_agent/memory/session.py#L29-L67",
+          "version": "repo-lines-v1:sha256:c2c1c0fb9ef79f2abecf6993970048336bbbf013f0e843e61d6cb2d95433b278:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMjVlMGQ3MTU1MzMxZjdhZGIyMjhiODQ1ODUxNDNjYjgzNjM4NWUyZDQ0N2EzZjRkMDE5MDdmZWJiYjg0MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZDM3NGNmNGFjOGU0NmE0YTIzNGI0ZjcyOWE3ZWEyZmEyZDJlYzRmYzk2ZTJjOTFmY2NjYTRjNGQyNTFiODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjNjVkOWRkNzk0Mjk5NDI2NDdkMWM2MDFkNzMwOTlkZTA3NzI2YTIzOTNlYWM3NjcxNTBiYzRlYTQxZTRiMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1OTcwOGQ1NTY2NDY3ODkxNDcwOGNkNmMxYTVhMDlmZTkzY2ZhODhjNmZmY2JmNTM5YTEzMmFhY2EzMzdjNzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c4d428fcb944970883060d4562cbeb1",
+      "statement": "save_session_params is idempotent (ON CONFLICT replaces the row and resets ended_at to NULL), update_session_ended stamps ended_at safely even for missing rows, and get_last_session_params returns the most recently started session's model plus parsed params, skipping corrupt JSON blobs.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/memory/session.py#L69-L137",
+          "version": "repo-lines-v1:sha256:99798ea6e28895b683d49894d22cf15cfcfdeb51fe52847ac8e6ff1823ba55cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNjI0NjdiNDA5ODRiMmZlMWYyOWZlZGZlY2E1YjlhMTIxYmExMDUzYWViOWE3MWE4NTJiNzQ2MTdhOWY2YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmOWE4NWUxMmEwMWViYzE1ZjM0ZTc5ZTQ0NDVmZTI4Mjk0MjAxNjg5YzZlMWE1YjlhYWNhNjUyMTg2MmNhN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhMDgxYjEyNjg2YWVjYjgxMmU4NGE4NjliMzk0MzM5YjhhNzcyYmVkMzcxODMyMWIyYWU4MmQ2ZjJmYTRlMTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bba4f3f4515a4c36a90a6188cdfeb168",
+      "statement": "On startup, _apply_last_session_defaults overwrites model, max-tokens, max_tool_output, tool_timeout, and prompt_cache from the last session only for flags the user did not pass, detected by mapping every dash-prefixed sys.argv token (both '--flag value' and '--flag=value' forms) to its argparse dest; the session end is always recorded in a finally block.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/main.py#L150-L172",
+          "version": "repo-lines-v1:sha256:9b0d07fbf57ed2eec05184c43eeba8d09215ec5fb6012c9e7fde38e14c6212a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlODE2ZmU4ZTA5NGZhMGI1NDFiMjMzZTE2NzBlNTE2MGNkMTlmNDJlNjdkNDdiODg0YzM4NzQxZGFiMmVjYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmNjg3YmQyMTU3YTA2ODQxNjBhMzUyODU3ZWQyOGZjZTlhNzgxZmQzZWQ3OGJhNjI2NWFiN2Y2MTZlM2ZhMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMTRlZjI5YjRmYTFjNTZiODBiOGRlMmIyNGJlN2ZiM2ZlYTJkODc0MWU3ZTQ3ZGRkZDA2ZjlhMTczMmQwZGQifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L197-L232",
+          "version": "repo-lines-v1:sha256:84ea77e165bf96a40b9f1f63a613025e85ff9f2e4d21f17b08506dcf31f0e1a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MjdhMDllYWEyMDQyMjk4YmY5MDQ4ZjhmMjg2NDQ1N2Y4MTI4NmM5ZjVhZTM4YzAzMTE2MWQ4MGExZjVmMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNDIwM2RlMDk2MjY5ODMwMjYwMDQ0OGRhNWI3ZGQwMzEwZTA3MDgxZGY2OTYyZTc5NDFjOWJiMjBjMmFjNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MzFmODNkYWM1MDJhMzdiZTdlYmJhODAwMmExZWIwNTQ0Nzk1ZWU5ZWU0M2EzOTJmOWIwOWE1ZGFkNDNlOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxODZkNDZjMGU2MDZlOTAxNWU3ZmQ2YmJiZWY4ZTk0MWFmYWFhNThiMDhkMTI2NzQ1MTdlN2E5NDIzMjIyNWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1bca843ab9c34c8b87ee8c86acaf102a",
+      "statement": "When -e is omitted, _resolve_saved_effort resolves effort newest-first via iter_reasoning_preferences: exact saved model match first (re-validated against current capabilities, invalid levels skipped), then the most recent explicit choice from another model of the same provider, then auto; custom-endpoint passthrough efforts are validated but not persisted as explicit preferences.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/main.py#L174-L195",
+          "version": "repo-lines-v1:sha256:7c675844ce133e86b97787d69be86b955efff011ef42b0d29bc078320320450e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMGMxN2QyZGI2YTgzNTZiMDZlZDliMTU1ZWJjYmZmZjRiYTUzN2NkNmQ3MWVmZThiZGMzNjQ2ZTEzNGU4YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNDM3MzUyMDc5YzgzNzg4MzJhMzE2ODQ0ODk3ZmNjMzk3MzJmODcyMjlhYzRiMzFiN2U5NDMwOTJiMjgwYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhNzg5N2E2NzYzZTcyODA4ZWFmNjg3MWQ4YTBjMWNlZmY3NTM4OTZkMzllYWQyZTRkNjE4NTgyMTJiYjdmNjMifQ"
+        },
+        {
+          "resource": "repo://make_agent/memory/session.py#L138-L158",
+          "version": "repo-lines-v1:sha256:939519f79171369b1cd76c4887e4a9b8c41d7be2d5c6859e8ccc32e66dadf7d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZjNmNmFmZTViOWJiYzNkNTc5NzJlYzU5Njg1NDczMjc2MTc1YzM3MDQwOTc4M2YzNTYwOTA3ODk2Njc1MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YmYxMjY3OWIzOTQ5NzUyYTZhMzNjOGY2MmYwNmE4OTI2NWVhYWNjOWE0OWE2YzgwNGU0OWJmNTFkNWU2ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwNWI5ZThmNWQzOGE0ODkxMTliMzljMGVhOWNhMTYwNGY3ODVhZDMzYmJjMzUwM2QzNmZiZWRhYzMyZTg2N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxZjBmNzQ3NzY1YjEyZTlhMzdiYzI4M2RiMGYyYmQzZjIzNDgwYmFlOTc0MDgzYmNjZDUwZWM5ODdmZmU1ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_86a6eca1a9f5406f98cf9b42fccb537d",
+      "statement": "The sessions table stores startup parameters only — session IDs are persisted on messages and session rows, but the CLI intentionally exposes no conversation restore; session resume remains an internal AgentManager capability deferred per docs/backlog/session-resume-semantics.md, and each CLI launch is a new conversation that only inherits configuration.",
+      "evidence": [
+        {
+          "resource": "repo://docs/backlog/session-resume-semantics.md",
+          "version": "repo-file-v1:sha256:aad8a4b85d81e4361b7bbb142058451accabf6cc8fbfd4f695cee1217cc60001"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L266-L281",
+          "version": "repo-lines-v1:sha256:edfbcc8cd17dac26a2247a500f03e8eea2cd27d3fff54296e8454d5138b63a17:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZTU1OGQ4NWYxOTY1YTI3YmEzYzkyNjM1OGUxNWEyMGUxYmQ2ODRkYWVhMzFhNDM2ZjljNzAzNjcxOTUzM2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYTVjNjZlMTdiMTQ1Mzk3ODM0YjhjODU0ZGM0MTkzZTIxMjUxODBhODk5NmExNGMzMTg4MzMyNmIyZWZiY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1Mzk0Yjg1ZGMzZWJiM2NjNzQyMmU5ZWNmNjNjNzkzMmFlYjAwZTRmMDVjNGY3YmUzYzZkOTAzMWJkMTI2NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MjQ0YjZlZmZkMmE3NjMzOTcwYjYwYzNkNGNmOWZjZWEyNmI1NmZkZmU2NzU2YzQ1M2EyNzk3OTlmZTUxYWIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c4142cfbe38d90b8da38389997fd596e1d2f77ba33f5e20e04287ef60e031b9d",
+  "claims": [
+    {
+      "id": "claim_b8ba56cc8176485ca19e11dc727fb5fb",
+      "statement": "make-agent is a pip-installable Python 3.11+ package (name 'makefile-agent') whose single console-script entry point is make_agent = make_agent.main:main, depending on the native anthropic and openai SDKs plus prompt-toolkit, with no LiteLLM.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L9-L15",
+          "version": "repo-lines-v1:sha256:18eeb674fb74193c3e23d8e5287f41d58b56eb99fe758745947a286b310b0bb7:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGYyYjQ0NmY3ZDg4MjFiZjc3Zjk3MjQzNDYzZDZkMDZiZmRiZTM4YmE4ZjE0NDIzMWE4NGFkY2M0ZGQxZTk0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjMwMTExOWE5NTRlYTdkNGEyZjMwYTc1YTUxZjhjY2I5MTg1NDA4YTNjNzNmNWViMmM5NjMyOWYyZDdlMzk1ZSJ9"
+        },
+        {
+          "resource": "repo://pyproject.toml#L44-L46",
+          "version": "repo-lines-v1:sha256:d0f8b47f27e210babc1691f3e91d6cdfa40480377f424d7c0d58799206731963:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEwMWU5YWNjYjM5YWJjZWUwMjJiZGFhZmVmZTk2MzA2OWUyZDMyMjJlYmYwMmE0MmQ4NzE1YWEwMzNiZmFiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQyZGY0ZTkwNDhmNzRmNzU5ZjgzNTc3NWE0YmIxZjU4NjkyM2RjNWJkZmIyNzc4MWFiZGYwMjgyZmE4ODJkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjY4MGNhMTA3ZTI5NWVjNDY2MzBkOTY5N2U2YzhlYzI4OWVjY2VlMzhkZjVkMWU1ODNhMGQ5ODIxNGE3OTFiZiJ9"
+        },
+        {
+          "resource": "repo://pyproject.toml#L8-L13",
+          "version": "repo-lines-v1:sha256:1246c7997af9e842535dcbd4c5543c026a8107e9c85c11bc2f3d59234b5334b7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFhZTNiMWZmMWJhZjg2MWNlMTBhNTIxMmVjZjNjNmExZWFmNWM0NWQ4NGVkYjRmZjMyMDcwZTVjYWUzOTRjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA2YmQ5MTc3ZDkxZDgxMmYwZThlMDJkMTNhZWRjNWI2NDk5YWI0Mjc5ZjU3MzhlZjFhNGE2MzRiNDViZWRmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ4ZjJkNjJjMTU4NjRhOGRmMmNhOWMwZDZmZGEzY2Y3OTE4ZGM4ZDg0OWJkYzU5ZDhmY2FhYzQxMGFmZTJjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDllYmI2YTBkZTNhYzU2OTg1YzNkNWUwMmM2ZDI0ODI2MzNiMmFiYjgwZjExNmIwNzJlZjE4ZmU1ODg0ZGFhYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a5896b369e86480796e9241eff0bae76",
+      "statement": "Launch comes in two flavors through the default run subcommand: interactive full-screen REPL by default, or one-shot mode with --prompt/--prompt-file that sends a single prompt, prints the reply, and exits without building any UI.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/run.py#L60-L76",
+          "version": "repo-lines-v1:sha256:cc927be9b09bf2d6606b6c7779c6c438b5c5adf20945a6f21f3644c327de54c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZGM4NjJmYTFlYjkxNzE3Zjg2MTBkNjVkYjg5ZGQ5Njk1YjJmYTkxYjk1NDc4YjhiYWRkMWM3ODMxMjc5MzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxMDA0Njk4MjU2NmYxOTIyNjMzMDdmY2ZlZWRkZmUzNTEwOWQ3ZWY3NmFiY2JlYTI2MWJjN2E2MTEyZGM5OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3ZTY1MjQ1MDlkZTBkOWU2MGJiNGI4ZTdiNjM3M2Y2OTJhM2ZmOWEyNDJmNjNmOTg4YzhiNWViYjJlZjNlZjMifQ"
+        },
+        {
+          "resource": "repo://make_agent/main.py#L311-L436",
+          "version": "repo-lines-v1:sha256:42518809c6d02adf493796ea895980635fee152e085c50433267bf957f3c2f49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MGJjNTEyNjVkYTNjNDk0YmRkMjk0MDhjMGUxNzc2NjViZmVhZDZmZDI3OTM2ZjA1OWQyYzU1N2IxOWEzY2UxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxOGU5OTIzMmNkM2EzMDlmNTBjYmQ2ZjY2MjEyN2VlYWFmY2UxZjczNjI5MmRlZmIxMTNkOTgxYTIwYzdkODUyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OGJiMDkwYzNjODEzMDhlZjYxMGQ5ZjI2NzE3NmVhNmViODk4MzBlNzE4MjYzN2EzZjM0ZDY5YTg4NzhmOTE2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_6ec938fa17044f21a3384a908eb86c97",
+      "statement": "Development is uv-based: uv run pytest (with --e2e to include real-API tests), uv run ruff check/format on make_agent/ with E741 ignored, uv.lock committed, and open issues tracked as one Markdown file each under docs/backlog/ (resolved ones moved to docs/backlog/done/).",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L8-L27",
+          "version": "repo-lines-v1:sha256:25006d007d198692ac286149b3204de3e832039da4ec2b797a878b6d0f2eb07a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMTI1ZTNmYmVkNTQyY2NlNjllNzExYjgxZjQyMmIyNzEwNGQ5Yjg1ODU2NWY2MjA2ZTNkMmVmODlhMzQ4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOGY2N2MzNmNlMzRjNjM2YTk0ZDc3MmE5ODFjNDg5NTYyOTZjOWE2MGQxODdmOGNjYWU5M2JmZDcwMTJlZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZTE5Yjc3OTZkYTEyMWZmMmVlZTNkMzhmY2Q3MzZmOTU4MDE2YmM5OTRmNTE2M2Q4OTA5NzBiY2I1MWY2MDcifQ"
+        },
+        {
+          "resource": "repo://docs/backlog/session-resume-semantics.md#L1-L5",
+          "version": "repo-lines-v1:sha256:8e74eadf6da8b5590a80ef327533d8dae9de69f6c6a9c5705ab87b0a7efc3c1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjE3ZmFhOGVhMzVjMTkwZTA4YWY0ODZhMGMyYjNkZmFiNWFiOGVkYTZlNGU1YTkyZDhmOTg1YzMzNDVjNjk3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFkOThkMzVkYjYwOThkMGViMWFjNmRkYWE2ODIwNzJmNDE1NDFiYjliMzY3ZjhhMjBlOTM5NWNlYWE0NDIwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGU0Yzk1NjgzNmU1MmQ2OWFkYTViMWFlNjM5MTA2ZTJlNmI4MjU3Yzg0ZGJkMmUyOWY1N2JmZDFjZGQ1YzNiYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c170acc569a4e33be30f15793017f6f",
+      "statement": "All per-project runtime data lives under ~/.make-agent/<project-slug>/ (system prompt copy, skills, memory.db, reasoning.json overrides, logs), with the slug derived from the absolute working directory, so nothing is written into the repository at runtime.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/app_dirs.py#L13-L26",
+          "version": "repo-lines-v1:sha256:6e7eecdf2b19ebf2be71754538c57d949aeae89d4705c5b3c9610b7243f48693:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkYTk0M2M3OWMwNzRiZGI0ZDNjMTQ3MWEzM2VmNDA3OTRmZGY2MTM3MzNkZWQ1NTViZmU4OTMzZDljODUwMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0MTUzZmM0MjU1MDIyNzJmYjU3YzU2NTJkMWZlY2Q0OTkwNmVlZWNkZjYxOWJlMjY0OTdkYWE3ZGQ4NjQyZjYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}

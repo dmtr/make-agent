@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4dcf09595c23e159ac154578042a6cd35700f93462119e3c8af656c540ccc5ee",
+  "claims": [
+    {
+      "id": "claim_8be225c22bd7407eb7adb2ad3bec4728",
+      "statement": "The test suite runs under pytest with asyncio_mode='auto' and one custom marker 'e2e'; conftest.py registers the --e2e option and attaches a skip marker to every @pytest.mark.e2e test unless --e2e is passed, so plain 'uv run pytest' never calls a real API.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L52-L57",
+          "version": "repo-lines-v1:sha256:7ff02f41552d1341005b569f31908509b4383b72a8c4581eb4d95384d9b507eb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2UzNzBkOThiOTA0Y2NiZGYyNDhhNTI3YTk2ODRhYjc5Nzg1MGVlODFiYWRjZTc0YTY4MzhkYjgzMDExZjJjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTMzYjgwMDM3YzRiMDk5MGM1YTNlZGJlM2RlOTYyNmI1YmY3M2UxNDkxOTY5M2FlNzIyNzJiNWI3YmMzYTlkZiJ9"
+        },
+        {
+          "resource": "repo://tests/conftest.py#L1-L17",
+          "version": "repo-lines-v1:sha256:0fd1818f64221bf1febce58e8fe11b63354afc1b3e65e2c5a19a159603d8d862:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NWE4MzAyYzYyMTkwNzQ2Y2Q4ZmMyMjljNjE4NmYxMWZiNTMxNDIxOGIyMGQxYjc0MjkyMDMwMWE0OTViNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMzgyODQzOTAzMmI1YmViMGI5ZDFmOWJlZDJiMzM0ZTVlMzM3ZGU2NDgzYTM2NjZhZjFhNThhOWI4OWQ4NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZjdmOGUwYmMyMzI1YzNhODc1YTZkOWRiMGE2NmU3NDgwYjBhYjcyMTI1YzY2YmM3MjYxMWEwODAyYjk5NDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d36981c34b14df689cd6aaef5fa3598",
+      "statement": "Provider and reasoning wire contracts are tested hermetically by injecting httpx.MockTransport handlers as the SDK clients' http_client, replaying scripted SSE responses and asserting on the serialized requests — pinning effort-sent-unchanged, adaptive thinking configuration, signed thinking replay, tool continuation, output-limit stop reasons, and context-overflow conversion without network calls.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_reasoning.py#L218-L218",
+          "version": "repo-lines-v1:sha256:5be63d3ca58c87e862ecc828e65a8fe06ff4af6fbdaf6b1bb034b0e0b695866b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJlNjNkM2NhNThjODdlODYyZWNjODI4ZTY1YThmZTA2ZmY0YWY2ZmJkYWY2YjFiYjAzNGIwZTBiNjk1ODY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJlNjNkM2NhNThjODdlODYyZWNjODI4ZTY1YThmZTA2ZmY0YWY2ZmJkYWY2YjFiYjAzNGIwZTBiNjk1ODY2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODllNDc1YjM4OWI5N2EyNDRjNzkyYjY1ZWYxODBjZTU5YTJmZDc5NzNkMWZmMTI2NWZhODM2NjY1MGZjN2FlOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE0NWI4YzNmODBkM2EyZDEyZjU5MzVmNTMzMWJlYTQ0YWM1NjI3MzRhMTFiYTJlMTU1OTdkYjhkZmEwNmUxZiJ9"
+        },
+        {
+          "resource": "repo://tests/test_reasoning.py#L286-L286",
+          "version": "repo-lines-v1:sha256:5be63d3ca58c87e862ecc828e65a8fe06ff4af6fbdaf6b1bb034b0e0b695866b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJlNjNkM2NhNThjODdlODYyZWNjODI4ZTY1YThmZTA2ZmY0YWY2ZmJkYWY2YjFiYjAzNGIwZTBiNjk1ODY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJlNjNkM2NhNThjODdlODYyZWNjODI4ZTY1YThmZTA2ZmY0YWY2ZmJkYWY2YjFiYjAzNGIwZTBiNjk1ODY2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWY5MjRhMDczMzFkN2I4OTUwN2QwYjRiMzc4MGYwZmMwYTQ4MWNlMmQ3YWYzMGRiZjQwMTVkMjI1ZWNiMzFhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg0MDJlNGMyYTFjMTViNzQ5ZTQ1ZTBjNDIxMjRkYzZmYzhhMTkyMGJhZGE3YmU5ZWFhOThkODI3NjdlODYyZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf740b80883c48f59a0c43612423cca6",
+      "statement": "The only automated e2e test is test_local_gpt_oss_native_efforts_and_tool_continuation (@pytest.mark.e2e), which targets a local llama.cpp OpenAI-compatible server via OPENAI_BASE_URL=http://localhost:8080 with a dummy API key, requires no Anthropic credentials, and self-skips when the base URL does not point at the local server; real Claude API verification is separate and manual.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_reasoning.py#L829-L845",
+          "version": "repo-lines-v1:sha256:af778fd76575f2f9daaa68df43ee80362a4f1f2910a0a5cd19e964f189d5a980:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5OWNmMWU0NmFmODIxYTJjZDlkMzExNjI1NjUxMGRmY2Q1MWViYjRmMWI0ZTI4YjE4YmU3NWUzZGQ2ZTc1MmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwYzA3Mjc2YjIyZGI4N2U3NTIxODI2YTZiODViYTk0MWE3ZmEyMzRjODZjOWMzZDQ0OWRjNzZmMDg3MzUxMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2YjRiZDc0MDQ0ZWU3N2Y0N2VkNWViM2FiMWNiOTAwNmE0NmQ2ZDhiOGU2NmIwYzE4MjliNzRlMGY0MzI2NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMzY1YzdmYjA5MWVhNzIxNzc1ZWE1OWUzYzJmOWUzNThhZGE5YjY0OTg1ZTQ5YjUwOTBmMWY2OGE4MjcyNGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c0ab0ce9b55449f48766051c8c0933c9",
+      "statement": "Core subsystem tests avoid SDK construction entirely: test_critical_issues.py pins regression contracts from code review (content-bound skill trust, tool failures reported as is_error=True, validate-before-make), and loop-level tests inject fake providers via AgentConfig.provider with pre-seeded AgenticLoop._messages for hermetic turn behavior.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_compact.py#L37-L53",
+          "version": "repo-lines-v1:sha256:9e3e988f3a5f0194b7c215e6e5547e3d1f533a5206a20c5c30a9e52c75e935ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYjRhMDVlODdmNTAyMTkxMTg3M2YzN2VkOGYwN2I1MTEyMzQ4NDY5YTQzNmM2NmVmNTZhZWY2MTg0ZWFlYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjYTY3MDFlZDY1ZjNkODkyOGNkYTljZjMwNmFhYzgwYWQzOWY3MTA2MDY4ZWJmNDMzMDk2M2FmNjdlYWU4M2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmMGY2NTk0MmU0Nzg2MDY1ZWRhYzE4NWI5NGZhOWEzYjU1M2MzOWZkZTQzMWRiOWM4OTZkNDRjZjEwN2U1YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNjA3NGM5MDk3NDlkZmQwYWJmNWM1MGYyOTRhODMwMTM5ZDJjOTYzNmU1MjNmOGZlZjViNzJjMzJhYjk3NzAifQ"
+        },
+        {
+          "resource": "repo://tests/test_critical_issues.py#L1-L8",
+          "version": "repo-lines-v1:sha256:83d0a34b81a8fb4398a6179b067d59825428e56d4dcbdac3776588b9f8e526fb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTE3Yzc4NmZkYTlhYzdiNmVmMTQ3ZTAxMDdiMzk2Y2NjM2M4NzhhYzY0NDk3Yjk2ZmQ1MjE3MWEyMDMxYTQxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM4NGJmZGIyZGYzODBiNjU1N2NjN2E3MWQxNjg5MTQxNWJjY2FhODc2OTk0MDZlMjM2Zjc1MmM2NDE1Mzg5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJjYzM2YzU2MWMzOGFhMDdiOGZlNWYzODZiNDgxNjI0MDEwY2EwY2Q4NmIzZmQ5N2U4NGUxZWIyYThkMTQxZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2e9d5a6d283d4ceb862cd4b1d88c428d",
+      "statement": "Project lint/format conventions: ruff check and ruff format via uv, with rule E741 (ambiguous variable names) ignored in pyproject.toml, dependencies managed by uv with a committed uv.lock, and dev dependencies pytest, pytest-asyncio, ruff, and ipdb.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L8-L27",
+          "version": "repo-lines-v1:sha256:25006d007d198692ac286149b3204de3e832039da4ec2b797a878b6d0f2eb07a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMTI1ZTNmYmVkNTQyY2NlNjllNzExYjgxZjQyMmIyNzEwNGQ5Yjg1ODU2NWY2MjA2ZTNkMmVmODlhMzQ4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOGY2N2MzNmNlMzRjNjM2YTk0ZDc3MmE5ODFjNDg5NTYyOTZjOWE2MGQxODdmOGNjYWU5M2JmZDcwMTJlZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZTE5Yjc3OTZkYTEyMWZmMmVlZTNkMzhmY2Q3MzZmOTU4MDE2YmM5OTRmNTE2M2Q4OTA5NzBiY2I1MWY2MDcifQ"
+        },
+        {
+          "resource": "repo://pyproject.toml#L58-L60",
+          "version": "repo-lines-v1:sha256:e33b80037c4b0990c5a3edbe3de9626b5bf73e14919693ae72272b5b7bc3a9df:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q5NzQzZjdkN2Q0ZjJkYjU5YmQxZmVmMmNjY2FmODI3ZGY2NjgxY2NlMzYwYmM2NjM4NDI3ZTM5YzY4OTViYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU2NDM1MGUxMGE3NjdlNzlkZTIzMjI3YTc2MmFmYWYyYTM1NzI1YjA1MmIyN2EyY2JmNDEyZGU1NjM2MTkwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T14:52:47.275Z"
+  }
+}
