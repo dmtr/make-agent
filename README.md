@@ -30,7 +30,6 @@ make_agent [run] --model MODEL [--prompt PROMPT | --prompt-file FILE]
 | `--max-tokens N` | 4096 | Max tokens in the model response |
 | `-e EFFORT`, `--reasoning-effort EFFORT` | Saved preference or `auto` | Native effort level. Explicit levels are model-specific. |
 | `--prompt-cache` | disabled | Enable Anthropic system-prompt caching |
-| `--compact-mode MODE` | `drop` | Context compaction strategy when context window is exceeded: `drop` removes oldest turns; `summarize` replaces turns with LLM-generated summaries |
 | `--max-retries N` | 5 | Max retries on rate-limit errors |
 | `--tool-timeout SECONDS` | 600 | Timeout per tool call |
 | `--loglevel LEVEL` | `INFO` | `DEBUG\|INFO\|WARNING\|ERROR\|CRITICAL` |
@@ -97,8 +96,9 @@ Reasoning effort never increases `--max-tokens`: thinking and the visible reply
 can share that allowance. Output-budget exhaustion is reported as a failure;
 tools from an incomplete response are not executed. Compaction uses its own
 lowest supported effort (`low` for the initial models), not the main turn's
-effort, and retains its fixed 512-token allowance. For unknown models, compaction
-leaves reasoning controls unset.
+effort, and uses its own summary token budgets (512, escalating to 4096 only if
+a summary is truncated). For unknown models, compaction leaves reasoning
+controls unset.
 
 An explicit effort applies to the selected model and is saved per project. When
 you omit `-e`, the CLI looks for a compatible saved choice for that model, then
@@ -119,12 +119,11 @@ All per-project data lives under `~/.make-agent/`:
 ```
 ~/.make-agent/
 └── <project-slug>/          # e.g. Users_alice_proj_myapp
-    ├── history              # shell input history
     ├── makefile/
     │   ├── SYSTEM.md        # default system prompt (copied from template on first run)
     │   ├── skills/          # skill directories
     │   ├── reasoning.json   # optional reasoning capability overrides
-    │   └── memory.db        # conversation history
+    │   └── memory.db        # messages, token usage, session preferences
     └── logs/
         └── make-agent.log
 ```
@@ -137,7 +136,8 @@ Priority order (first match wins):
 
 1. `--system PROMPT` flag
 2. `--system-file FILE` flag
-3. `~/.make-agent/<project>/makefile/SYSTEM.md` (created from a bundled template on first run)
+3. `SYSTEM.md` in the current working directory
+4. `~/.make-agent/<project>/makefile/SYSTEM.md` (created from a bundled template on first run)
 
 ## Skills
 
@@ -212,12 +212,17 @@ Three additional built-in tools are available:
 
 ## Context compaction
 
-When the context window is exceeded the agent automatically compacts conversation history and retries. Two strategies are available via `--compact-mode`:
+When the context window is exceeded the agent automatically compacts conversation
+history and retries. Compaction is summarize-based: all turns except the current
+one are replaced by a single LLM-generated summary message, while the current turn
+is kept verbatim. When a single turn has grown too large, it is summarized in
+place and the request restarts from its original user message, so the agent can
+retry with context of the work already done. Repeated compactions replace the
+previous summary instead of stacking nested ones.
 
-- **`drop`** (default) — removes the oldest turns, keeping the most recent two.
-- **`summarize`** — replaces prior turns with LLM-generated summaries, preserving more context at the cost of an extra API call.
-
-Up to 3 compaction attempts are made before the request is aborted.
+Up to 3 compaction attempts are made before the request is aborted. A failed
+summary (empty or truncated beyond the retry budget) never replaces the history —
+the request fails instead of corrupting the conversation.
 
 ## Development checks
 
