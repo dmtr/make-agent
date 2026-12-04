@@ -3,7 +3,7 @@
 The database lives at ``~/.make-agent/<project-slug>/<mode>/memory.db``.
 
 Schema overview:
-- ``messages``      — base table (id, created_at, sender, message)
+- ``messages``      — base table (id, created_at, session_id, sender, message)
 - ``messages_fts``  — FTS5 content table over ``messages``
 - ``user_memory``   — view: messages WHERE sender = 'user'
 - ``agent_memory``  — view: messages WHERE sender = 'agent'
@@ -28,6 +28,7 @@ _SCHEMA_STATEMENTS = [
     CREATE TABLE IF NOT EXISTS messages (
         id         INTEGER PRIMARY KEY,
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        session_id TEXT NOT NULL,
         sender     TEXT NOT NULL CHECK(sender IN ('user', 'agent')),
         message    TEXT NOT NULL
     )
@@ -101,6 +102,12 @@ class Memory:
 
     def _migrate(self, conn: sqlite3.Connection) -> None:
         """Apply in-place schema migrations for existing databases."""
+        if not any(
+            row[1] == "session_id"
+            for row in conn.execute("PRAGMA table_info(messages)")
+        ):
+            # Older messages have no reliable session attribution. Keep them searchable.
+            conn.execute("ALTER TABLE messages ADD COLUMN session_id TEXT")
         col_names = {
             row[1] for row in conn.execute("PRAGMA table_info(token_usage)").fetchall()
         }
@@ -112,12 +119,12 @@ class Memory:
             conn.execute("DROP TABLE token_usage")
             conn.execute("ALTER TABLE token_usage_new RENAME TO token_usage")
 
-    def store(self, sender: str, message: str) -> None:
+    def store(self, session_id: str, sender: str, message: str) -> None:
         """Store a message from *sender* (``'user'`` or ``'agent'``)."""
         conn = self._get_conn()
         conn.execute(
-            "INSERT INTO messages (sender, message) VALUES (?, ?)",
-            (sender, message),
+            "INSERT INTO messages (session_id, sender, message) VALUES (?, ?, ?)",
+            (session_id, sender, message),
         )
         conn.commit()
 
@@ -134,6 +141,17 @@ class Memory:
             (session_id, json.dumps(state)),
         )
         conn.commit()
+
+    def has_conversation(self, session_id: str) -> bool:
+        """Check for a checkpoint without reading its wire history."""
+        row = (
+            self._get_conn()
+            .execute(
+                "SELECT 1 FROM conversation_state WHERE session_id = ?", (session_id,)
+            )
+            .fetchone()
+        )
+        return row is not None
 
     def load_conversation(self, session_id: str) -> dict | None:
         """Return the complete checkpoint for an explicitly resumed session."""

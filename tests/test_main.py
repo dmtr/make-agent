@@ -76,6 +76,11 @@ class TestRunPromptInput:
         ):
             main_module._cmd_run(args)
 
+        db = captured["memory"]._get_conn()
+        assert (
+            db.execute("SELECT session_id FROM sessions").fetchone()[0]
+            == captured["session_id"]
+        )
         assert captured["prompt"] == "hello from file"
         assert captured["system_prompt"] == ""
         assert captured["tool_handler"].tool_names == builtin_tool_names("makefile")

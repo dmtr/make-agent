@@ -259,7 +259,7 @@ class TestSharedDatabase:
 
         db_path = tmp_path / "memory.db"
         mem = Memory(db_path)
-        mem.store("user", "hello")
+        mem.store("sid-shared", "user", "hello")
 
         mgr = UserSessionManager(db_path)
         mgr.save_session_params("sid-shared", "model-x", {})
@@ -283,7 +283,7 @@ class TestSharedDatabase:
 
         db_path = tmp_path / "memory.db"
         mem = Memory(db_path)
-        mem.store("user", "unique keyword wombat")
+        mem.store("sid-1", "user", "unique keyword wombat")
 
         mgr = UserSessionManager(db_path)
         mgr.save_session_params("sid-1", "model-x", {})

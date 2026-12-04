@@ -568,7 +568,7 @@ async def test_tool_continuation_checkpoint_resume_and_no_thinking_leak(
     config = AgentConfig(
         "Be useful.", model, provider=provider, reasoning_effort="high"
     )
-    manager = AgentManager(handler, [SessionMiddleware(memory)])
+    manager = AgentManager(handler, [SessionMiddleware(memory, checkpoints=True)])
     sid = manager.create_session(config)
     try:
         events = [event async for event in manager.astream_events(sid, "List skills.")]
@@ -595,8 +595,15 @@ async def test_tool_continuation_checkpoint_resume_and_no_thinking_leak(
 
         # A new manager and SQLite connection must retain the exact signed history.
         restored_memory = Memory(tmp_path / "memory.db")
-        restored = AgentManager(handler, [SessionMiddleware(restored_memory)])
-        assert restored.create_session(config._replace(session_id=sid)) == sid
+        restored = AgentManager(
+            handler, [SessionMiddleware(restored_memory, checkpoints=True)]
+        )
+        with pytest.raises(ValueError, match="checkpoint already exists"):
+            restored.create_session(config._replace(session_id=sid))
+        assert restored_memory.load_conversation(sid) == saved
+        assert (
+            restored.create_session(config._replace(session_id=sid), resume=True) == sid
+        )
         assert restored.get_agent(sid).messages == saved["messages"]
         assert await restored.arun_agent(sid, "Continue.") == "Done."
         resumed_assistant = next(
@@ -606,8 +613,10 @@ async def test_tool_continuation_checkpoint_resume_and_no_thinking_leak(
         )
         assert resumed_assistant == assistant
         with pytest.raises(ValueError, match="different model"):
-            AgentManager(handler, [SessionMiddleware(restored_memory)]).create_session(
-                config._replace(session_id=sid, model="other")
+            AgentManager(
+                handler, [SessionMiddleware(restored_memory, checkpoints=True)]
+            ).create_session(
+                config._replace(session_id=sid, model="other"), resume=True
             )
         restored_memory.close()
     finally:
@@ -656,7 +665,7 @@ async def test_output_limit_preserves_text_and_usage_without_replaying_partial_t
     handler = ToolHandler(str(tmp_path), memory, base_dir=tmp_path)
     handler.execute = AsyncMock()
     config = AgentConfig("", model, provider=provider)
-    manager = AgentManager(handler, [SessionMiddleware(memory)])
+    manager = AgentManager(handler, [SessionMiddleware(memory, checkpoints=True)])
     sid = manager.create_session(config)
     try:
         events = []
@@ -684,8 +693,8 @@ async def test_output_limit_preserves_text_and_usage_without_replaying_partial_t
         assert manager.get_agent(sid).messages == expected_history
         assert memory.load_conversation(sid)["messages"] == expected_history
 
-        restored = AgentManager(handler, [SessionMiddleware(memory)])
-        restored.create_session(config._replace(session_id=sid))
+        restored = AgentManager(handler, [SessionMiddleware(memory, checkpoints=True)])
+        restored.create_session(config._replace(session_id=sid), resume=True)
         assert await restored.arun_agent(sid, "Continue.") == "Done."
         assert requests[1]["messages"] == expected_history + [
             {"role": "user", "content": "Continue."}
@@ -881,7 +890,7 @@ async def test_local_gpt_oss_native_efforts_and_tool_continuation(
             provider=provider,
             reasoning_effort="low",
         )
-        manager = AgentManager(handler, [SessionMiddleware(memory)])
+        manager = AgentManager(handler, [SessionMiddleware(memory, checkpoints=True)])
         sid = manager.create_session(config)
         answer = await manager.arun_agent(
             sid,
@@ -894,8 +903,8 @@ async def test_local_gpt_oss_native_efforts_and_tool_continuation(
         )
         assert tool_assistant["tool_calls"][0]["function"]["name"] == "list_skills"
         assert any(message["role"] == "tool" for message in loop.messages)
-        restored = AgentManager(handler, [SessionMiddleware(memory)])
-        restored.create_session(config._replace(session_id=sid))
+        restored = AgentManager(handler, [SessionMiddleware(memory, checkpoints=True)])
+        restored.create_session(config._replace(session_id=sid), resume=True)
         assert restored.get_agent(sid).messages == loop.messages
         assert await restored.arun_agent(sid, "Check the available skills once more.")
     finally:

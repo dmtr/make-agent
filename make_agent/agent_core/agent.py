@@ -83,21 +83,32 @@ class AgentManager:
     def get_session_id() -> str:
         return str(uuid4())
 
-    def create_session(self, config: AgentConfig) -> str:
-        """Create a session, or restore a checkpoint for an explicit session_id.
-
-        Normal CLI launches still start new conversations. Continuation state is
-        loaded only when a caller deliberately supplies the saved session ID.
-        """
+    def create_session(self, config: AgentConfig, *, resume: bool = False) -> str:
+        """Start fresh unless an internal caller explicitly requests a checkpoint."""
+        if resume and not config.session_id:
+            raise ValueError("Resuming requires a session ID.")
         session_id = config.session_id or self.get_session_id()
         if session_id in self._sessions:
             raise ValueError(f"Session {session_id!r} is already active.")
+        stores = [
+            mw
+            for mw in self._middlewares
+            if isinstance(mw, SessionMiddleware) and mw.checkpoints
+        ]
         state = None
-        if config.session_id:
-            for mw in self._middlewares:
-                if isinstance(mw, SessionMiddleware):
-                    state = mw._memory.load_conversation(session_id)
-                    break
+        if resume:
+            if not stores:
+                raise ValueError("Resume requires SessionMiddleware(checkpoints=True).")
+            state = stores[0].load_checkpoint(session_id)
+            if state is None:
+                raise SessionNotFoundError(
+                    f"No checkpoint available for {session_id!r}."
+                )
+        elif config.session_id and any(mw.has_checkpoint(session_id) for mw in stores):
+            raise ValueError(
+                f"A checkpoint already exists for {session_id!r}. "
+                "Use resume=True or choose a new session ID."
+            )
         if state and state["model"] != config.model:
             raise ValueError("Cannot resume conversation state with a different model.")
         loop = AgenticLoop(
@@ -291,7 +302,10 @@ class AgentManager:
             content = exc.partial_content
 
         state = None
-        if any(isinstance(mw, SessionMiddleware) for mw in self._middlewares):
+        if any(
+            isinstance(mw, SessionMiddleware) and mw.checkpoints
+            for mw in self._middlewares
+        ):
             state = self.get_agent(session_id).conversation_state()
         response = Response(
             session_id=session_id,

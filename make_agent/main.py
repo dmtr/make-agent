@@ -282,6 +282,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         asyncio.run(
             run(
                 system_prompt=system_prompt,
+                session_id=session_id,
                 model=args.model,
                 memory=memory,
                 tool_handler=tool_handler,

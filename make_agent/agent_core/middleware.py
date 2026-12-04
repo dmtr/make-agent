@@ -53,8 +53,15 @@ class MiddlewareBase:
 class SessionMiddleware(MiddlewareBase):
     """Pass-through middleware that persists messages and token usage after each turn."""
 
-    def __init__(self, memory: MemoryProtocol) -> None:
+    def __init__(self, memory: MemoryProtocol, *, checkpoints: bool = False) -> None:
         self._memory = memory
+        self.checkpoints = checkpoints
+
+    def has_checkpoint(self, session_id: str) -> bool:
+        return self._memory.has_conversation(session_id)
+
+    def load_checkpoint(self, session_id: str) -> dict | None:
+        return self._memory.load_conversation(session_id)
 
     def __call__(
         self,
@@ -68,9 +75,9 @@ class SessionMiddleware(MiddlewareBase):
         return _passthrough()
 
     async def after_response(self, request: Request, response: Response) -> None:
-        self._memory.store("user", request.message)
-        self._memory.store("agent", response.content)
-        if response.conversation_state is not None:
+        self._memory.store(request.session_id, "user", request.message)
+        self._memory.store(response.session_id, "agent", response.content)
+        if self.checkpoints and response.conversation_state is not None:
             self._memory.save_conversation(
                 response.session_id, response.conversation_state
             )

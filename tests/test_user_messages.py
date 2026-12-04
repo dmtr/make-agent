@@ -15,11 +15,11 @@ def memory(tmp_path: Path) -> Memory:
     db_path = tmp_path / "test_memory.db"
     mem = Memory(db_path)
     # Insert test user messages
-    mem.store("user", "first message")
-    mem.store("user", "second message")
-    mem.store("agent", "agent reply")
-    mem.store("user", "third message")
-    mem.store("user", "fourth message")
+    mem.store("s1", "user", "first message")
+    mem.store("s1", "user", "second message")
+    mem.store("s1", "agent", "agent reply")
+    mem.store("s1", "user", "third message")
+    mem.store("s1", "user", "fourth message")
     return mem
 
 
@@ -94,7 +94,7 @@ class TestUserMessagesManager:
         mgr.previous("text")
         assert len(mgr._messages) == 4
         # Add a new user message after navigation started
-        memory.store("user", "fifth message")
+        memory.store("s1", "user", "fifth message")
         # Start a new navigation session — should pick up the new message
         mgr.submit()
         result = mgr.previous("new text")

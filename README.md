@@ -107,12 +107,10 @@ and finally falls back to `auto`. For example, pass `-e high` to request high ef
 or `-e auto` to retain the provider default for that model on future launches.
 
 Thinking is not displayed or included in searchable message memory or HTML
-exports. Provider continuation data (including signed/redacted Claude blocks)
-is kept in history and a separate `conversation_state` SQLite table after each
-completed turn. This data is local but **not encrypted**. API callers can resume
-a checkpoint by supplying its session ID in `AgentConfig(session_id=...)` to an
-`AgentManager` using `SessionMiddleware` with the same database and model. Normal
-CLI launches still start a new conversation; no new resume UI is introduced.
+exports. Each CLI launch starts a new conversation. Searchable user messages,
+agent replies, and token usage are stored locally under the same internal session
+ID as the run’s settings. The CLI does not save full-history checkpoints or
+restore earlier conversations.
 
 ## Project data
 

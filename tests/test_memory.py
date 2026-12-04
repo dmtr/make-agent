@@ -26,14 +26,14 @@ class TestMemorySchema:
         db_path = tmp_path / "memory.db"
         assert not db_path.exists()
         m = Memory(db_path)
-        m.store("user", "hello")
+        m.store("s1", "user", "hello")
         assert db_path.exists()
         m.close()
 
     def test_parent_dirs_created(self, tmp_path):
         db_path = tmp_path / "deep" / "nested" / "memory.db"
         m = Memory(db_path)
-        m.store("user", "x")
+        m.store("s1", "user", "x")
         assert db_path.exists()
         m.close()
 
@@ -43,6 +43,7 @@ class TestMemorySchema:
         col_names = [row[1] for row in info]
         assert "id" in col_names
         assert "created_at" in col_names
+        assert "session_id" in col_names
         assert "sender" in col_names
         assert "message" in col_names
 
@@ -70,14 +71,30 @@ class TestMemorySchema:
         }
         assert "agent_memory" in views
 
+    def test_legacy_messages_keep_unknown_session(self, tmp_path):
+        path = tmp_path / "memory.db"
+        conn = sqlite3.connect(path)
+        conn.execute(
+            "CREATE TABLE messages (id INTEGER PRIMARY KEY, created_at TEXT, sender TEXT, message TEXT)"
+        )
+        conn.execute("INSERT INTO messages VALUES (1, '2026-01-01', 'user', 'older')")
+        conn.commit()
+        conn.close()
+
+        memory = Memory(path)
+        memory.store("new-session", "agent", "newer")
+        rows = memory._get_conn().execute("SELECT session_id FROM messages ORDER BY id")
+        assert [row[0] for row in rows] == [None, "new-session"]
+        memory.close()
+
     def test_idempotent_init(self, tmp_path):
         """Opening the same DB twice does not raise."""
         db_path = tmp_path / "memory.db"
         m1 = Memory(db_path)
-        m1.store("user", "first")
+        m1.store("s1", "user", "first")
         m1.close()
         m2 = Memory(db_path)
-        m2.store("agent", "second")
+        m2.store("s1", "agent", "second")
         conn = m2._get_conn()
         count = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         assert count == 2
@@ -89,28 +106,28 @@ class TestMemorySchema:
 
 class TestMemoryStore:
     def test_store_user_message(self, mem):
-        mem.store("user", "hello world")
+        mem.store("s1", "user", "hello world")
         conn = mem._get_conn()
         row = conn.execute("SELECT sender, message FROM messages").fetchone()
         assert row["sender"] == "user"
         assert row["message"] == "hello world"
 
     def test_store_agent_message(self, mem):
-        mem.store("agent", "I can help")
+        mem.store("s1", "agent", "I can help")
         conn = mem._get_conn()
         row = conn.execute("SELECT sender FROM messages").fetchone()
         assert row["sender"] == "agent"
 
     def test_store_multiple_messages(self, mem):
-        mem.store("user", "first")
-        mem.store("agent", "second")
-        mem.store("user", "third")
+        mem.store("s1", "user", "first")
+        mem.store("s1", "agent", "second")
+        mem.store("s1", "user", "third")
         conn = mem._get_conn()
         count = conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]
         assert count == 3
 
     def test_created_at_auto_populated(self, mem):
-        mem.store("user", "test")
+        mem.store("s1", "user", "test")
         conn = mem._get_conn()
         row = conn.execute("SELECT created_at FROM messages").fetchone()
         assert row["created_at"] is not None
@@ -119,7 +136,7 @@ class TestMemoryStore:
     def test_invalid_sender_raises(self, mem):
         with pytest.raises(sqlite3.IntegrityError):
             mem._get_conn().execute(
-                "INSERT INTO messages (sender, message) VALUES (?, ?)",
+                "INSERT INTO messages (session_id, sender, message) VALUES ('s1', ?, ?)",
                 ("robot", "hello"),
             )
 
@@ -129,16 +146,16 @@ class TestMemoryStore:
 
 class TestMemoryViews:
     def test_user_memory_filters_user(self, mem):
-        mem.store("user", "user msg")
-        mem.store("agent", "agent msg")
+        mem.store("s1", "user", "user msg")
+        mem.store("s1", "agent", "agent msg")
         conn = mem._get_conn()
         rows = conn.execute("SELECT * FROM user_memory").fetchall()
         assert len(rows) == 1
         assert rows[0]["sender"] == "user"
 
     def test_agent_memory_filters_agent(self, mem):
-        mem.store("user", "user msg")
-        mem.store("agent", "agent msg")
+        mem.store("s1", "user", "user msg")
+        mem.store("s1", "agent", "agent msg")
         conn = mem._get_conn()
         rows = conn.execute("SELECT * FROM agent_memory").fetchall()
         assert len(rows) == 1
@@ -150,7 +167,7 @@ class TestMemoryViews:
 
 class TestFTSTriggers:
     def test_insert_trigger_indexes_message(self, mem):
-        mem.store("user", "unique phrase xyzzy")
+        mem.store("s1", "user", "unique phrase xyzzy")
         conn = mem._get_conn()
         rows = conn.execute(
             "SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?",
@@ -159,7 +176,7 @@ class TestFTSTriggers:
         assert len(rows) == 1
 
     def test_delete_trigger_removes_from_index(self, mem):
-        mem.store("user", "unique phrase xyzzy")
+        mem.store("s1", "user", "unique phrase xyzzy")
         conn = mem._get_conn()
         conn.execute("DELETE FROM messages WHERE message = 'unique phrase xyzzy'")
         conn.commit()
@@ -170,7 +187,7 @@ class TestFTSTriggers:
         assert len(rows) == 0
 
     def test_update_trigger_reindexes(self, mem):
-        mem.store("user", "old phrase aaa")
+        mem.store("s1", "user", "old phrase aaa")
         conn = mem._get_conn()
         row_id = conn.execute("SELECT id FROM messages").fetchone()[0]
         conn.execute(
@@ -192,37 +209,37 @@ class TestFTSTriggers:
 
 class TestMemorySearch:
     def test_search_user_finds_match(self, mem):
-        mem.store("user", "how do I list files")
-        mem.store("agent", "use ls command")
+        mem.store("s1", "user", "how do I list files")
+        mem.store("s1", "agent", "use ls command")
         result = mem.search_user("list files")
         assert "how do I list files" in result
 
     def test_search_user_excludes_agent(self, mem):
-        mem.store("user", "how do I list files")
-        mem.store("agent", "use ls command")
+        mem.store("s1", "user", "how do I list files")
+        mem.store("s1", "agent", "use ls command")
         result = mem.search_user("ls command")
         assert "No results found" in result
 
     def test_search_agent_finds_match(self, mem):
-        mem.store("user", "how do I list files")
-        mem.store("agent", "use ls command")
+        mem.store("s1", "user", "how do I list files")
+        mem.store("s1", "agent", "use ls command")
         result = mem.search_agent("ls command")
         assert "use ls command" in result
 
     def test_search_agent_excludes_user(self, mem):
-        mem.store("user", "how do I list files")
-        mem.store("agent", "use ls command")
+        mem.store("s1", "user", "how do I list files")
+        mem.store("s1", "agent", "use ls command")
         result = mem.search_agent("list files")
         assert "No results found" in result
 
     def test_search_no_results(self, mem):
-        mem.store("user", "something unrelated")
+        mem.store("s1", "user", "something unrelated")
         result = mem.search_user("nonexistent_term_xyz")
         assert result == "No results found."
 
     def test_search_limit(self, mem):
         for i in range(10):
-            mem.store("user", f"make agent test message {i}")
+            mem.store("s1", "user", f"make agent test message {i}")
         result = mem.search_user("make agent", limit=3)
         lines = [l for l in result.splitlines() if l.strip()]
         assert len(lines) <= 3
@@ -230,11 +247,11 @@ class TestMemorySearch:
     def test_search_from_date_filter(self, mem):
         conn = mem._get_conn()
         conn.execute(
-            "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+            "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
             ("2026-01-01T00:00:00Z", "user", "old message about python"),
         )
         conn.execute(
-            "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+            "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
             ("2026-03-01T00:00:00Z", "user", "new message about python"),
         )
         conn.commit()
@@ -245,11 +262,11 @@ class TestMemorySearch:
     def test_search_to_date_filter(self, mem):
         conn = mem._get_conn()
         conn.execute(
-            "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+            "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
             ("2026-01-01T00:00:00Z", "user", "old message about python"),
         )
         conn.execute(
-            "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+            "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
             ("2026-03-01T00:00:00Z", "user", "new message about python"),
         )
         conn.commit()
@@ -265,7 +282,7 @@ class TestMemorySearch:
             ("2026-03-20T00:00:00Z", "march message"),
         ]:
             conn.execute(
-                "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+                "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
                 (date, "user", msg),
             )
         conn.commit()
@@ -277,7 +294,7 @@ class TestMemorySearch:
         assert "march message" not in result
 
     def test_result_format_includes_timestamp(self, mem):
-        mem.store("user", "test query message")
+        mem.store("s1", "user", "test query message")
         result = mem.search_user("test query")
         assert "[" in result and "]" in result  # [created_at] message format
 
@@ -287,30 +304,30 @@ class TestMemorySearch:
 
 class TestMemoryRecent:
     def test_returns_messages_in_chronological_order(self, mem):
-        mem.store("user", "first")
-        mem.store("agent", "second")
-        mem.store("user", "third")
+        mem.store("s1", "user", "first")
+        mem.store("s1", "agent", "second")
+        mem.store("s1", "user", "third")
         result = mem.recent(10)
         assert result.index("first") < result.index("second") < result.index("third")
 
     def test_limit_respected(self, mem):
         for i in range(5):
-            mem.store("user", f"msg {i}")
+            mem.store("s1", "user", f"msg {i}")
         result = mem.recent(3)
         lines = [l for l in result.splitlines() if l.strip()]
         assert len(lines) == 3
 
     def test_returns_most_recent_when_limited(self, mem):
         for i in range(5):
-            mem.store("user", f"msg {i}")
+            mem.store("s1", "user", f"msg {i}")
         result = mem.recent(2)
         assert "msg 4" in result
         assert "msg 3" in result
         assert "msg 0" not in result
 
     def test_includes_sender_in_output(self, mem):
-        mem.store("user", "hello")
-        mem.store("agent", "hi back")
+        mem.store("s1", "user", "hello")
+        mem.store("s1", "agent", "hi back")
         result = mem.recent()
         assert "user" in result
         assert "agent" in result
@@ -321,7 +338,7 @@ class TestMemoryRecent:
 
     def test_default_limit_is_ten(self, mem):
         for i in range(15):
-            mem.store("user", f"msg {i}")
+            mem.store("s1", "user", f"msg {i}")
         result = mem.recent()
         lines = [l for l in result.splitlines() if l.strip()]
         assert len(lines) == 10
@@ -333,7 +350,7 @@ class TestMemoryRecent:
             ("2026-03-01T00:00:00Z", "march message"),
         ]:
             conn.execute(
-                "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+                "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
                 (date, "user", msg),
             )
         conn.commit()
@@ -348,7 +365,7 @@ class TestMemoryRecent:
             ("2026-03-01T00:00:00Z", "march message"),
         ]:
             conn.execute(
-                "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+                "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
                 (date, "user", msg),
             )
         conn.commit()
@@ -367,7 +384,7 @@ class TestMemoryRecent:
             ]
         ):
             conn.execute(
-                "INSERT INTO messages (created_at, sender, message) VALUES (?, ?, ?)",
+                "INSERT INTO messages (session_id, created_at, sender, message) VALUES ('s1', ?, ?, ?)",
                 (date, "user", f"feb msg {i}"),
             )
         conn.commit()
@@ -414,14 +431,14 @@ class TestMemoryBuiltinTools:
                 assert "to_date" in props
 
     def test_search_user_memory_tool_callable(self, mem):
-        mem.store("user", "remember this phrase")
+        mem.store("s1", "user", "remember this phrase")
         tools = get_memory_executors(mem)
         assert "search_user_memory" in tools
         result = tools["search_user_memory"](query="remember this phrase")
         assert "remember this phrase" in result
 
     def test_search_agent_memory_tool_callable(self, mem):
-        mem.store("agent", "I can recall things")
+        mem.store("s1", "agent", "I can recall things")
         tools = get_memory_executors(mem)
         assert "search_agent_memory" in tools
         result = tools["search_agent_memory"](query="recall things")
@@ -440,8 +457,8 @@ class TestMemoryBuiltinTools:
         assert len(schemas) == 3
 
     def test_get_recent_messages_tool_callable(self, mem):
-        mem.store("user", "first message")
-        mem.store("agent", "first reply")
+        mem.store("s1", "user", "first message")
+        mem.store("s1", "agent", "first reply")
         tools = get_memory_executors(mem)
         assert "get_recent_messages" in tools
         result = tools["get_recent_messages"](limit=5)
@@ -490,10 +507,12 @@ class TestAgentAutoStorage:
 
         conn = mem._get_conn()
         row = conn.execute(
-            "SELECT sender, message FROM messages WHERE sender='user'"
+            "SELECT session_id, message FROM messages WHERE sender='user'"
         ).fetchone()
         assert row is not None
+        assert row["session_id"] == session_id
         assert row["message"] == "hello from user"
+        assert mem.load_conversation(session_id) is None
 
     async def test_agent_reply_stored(self, tmp_path, mem):
         manager, session_id = self._make_manager(tmp_path, mem)
@@ -502,9 +521,10 @@ class TestAgentAutoStorage:
 
         conn = mem._get_conn()
         row = conn.execute(
-            "SELECT sender, message FROM messages WHERE sender='agent'"
+            "SELECT session_id, message FROM messages WHERE sender='agent'"
         ).fetchone()
         assert row is not None
+        assert row["session_id"] == session_id
         assert row["message"] == "the reply"
 
 
@@ -524,7 +544,9 @@ class TestMemoryAlwaysActive:
         memory = Memory(tmp_path / "memory.db")
         provider = MockProvider([TextDelta(text="hi")])
         tool_handler = ToolHandler(str(tmp_path), memory, base_dir=tmp_path)
-        manager = AgentManager(tool_handler, middlewares=[SessionMiddleware(memory)])
+        manager = AgentManager(
+            tool_handler, middlewares=[SessionMiddleware(memory, checkpoints=True)]
+        )
         config = AgentConfig(
             system_prompt="",
             model="claude-3-5-haiku-latest",
@@ -619,8 +641,8 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_column_filter_bypass(self, mem):
         """Test that column filters like 'sender:' are neutralized."""
-        mem.store("user", "secret user message here")
-        mem.store("agent", "public agent message here")
+        mem.store("s1", "user", "secret user message here")
+        mem.store("s1", "agent", "public agent message here")
 
         # Attacker tries to use column filter to search across all senders
         result = mem.search_user("sender:user secret")
@@ -631,7 +653,7 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_phrase_query_bypass(self, mem):
         """Test that phrase queries (quoted strings) are neutralized."""
-        mem.store("user", 'hello "world" test')
+        mem.store("s1", "user", 'hello "world" test')
 
         # Attacker tries to use phrase query to match exact sequence
         result = mem.search_user('"hello world"')
@@ -641,8 +663,8 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_prefix_operator_manipulation(self, mem):
         """Test that prefix operators (+/-) cannot exclude/include specific terms."""
-        mem.store("user", "password admin secret")
-        mem.store("user", "password public info")
+        mem.store("s1", "user", "password admin secret")
+        mem.store("s1", "user", "password public info")
 
         # Attacker tries to use + to require a term
         result = mem.search_user("+password -secret")
@@ -651,7 +673,7 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_near_function(self, mem):
         """Test that NEAR() function cannot be used to enforce proximity."""
-        mem.store("user", "login credentials stolen")
+        mem.store("s1", "user", "login credentials stolen")
 
         # Attacker tries to use NEAR to find words in proximity
         result = mem.search_user("NEAR(login credentials 2)")
@@ -660,9 +682,9 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_boolean_operator_manipulation(self, mem):
         """Test that boolean operators cannot change search logic."""
-        mem.store("user", "first message")
-        mem.store("user", "second message")
-        mem.store("user", "third message")
+        mem.store("s1", "user", "first message")
+        mem.store("s1", "user", "second message")
+        mem.store("s1", "user", "third message")
 
         # Attacker tries to use AND/OR to manipulate which results are returned
         result = mem.search_user("first OR second OR third")
@@ -671,7 +693,7 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_parentheses_grouping(self, mem):
         """Test that parentheses cannot be used for grouping."""
-        mem.store("user", "foo bar baz qux")
+        mem.store("s1", "user", "foo bar baz qux")
 
         # Attacker tries to use parentheses for complex grouping
         result = mem.search_user("(foo OR bar) AND (baz OR qux)")
@@ -680,7 +702,7 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_special_characters(self, mem):
         """Test that special FTS5 characters are neutralized."""
-        mem.store("user", "test message")
+        mem.store("s1", "user", "test message")
 
         # Various special characters that might be used in injection
         special_chars = [
@@ -711,8 +733,8 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_mixed_attack_vector(self, mem):
         """Test a complex attack string with multiple injection techniques."""
-        mem.store("user", "password123 admin secret")
-        mem.store("user", "public data here")
+        mem.store("s1", "user", "password123 admin secret")
+        mem.store("s1", "user", "public data here")
 
         # Complex attack combining multiple techniques
         attack = '"password123" +admin -public (NEAR(secret data 1)) OR NOT'
@@ -722,7 +744,7 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_unicode_characters(self, mem):
         """Test that unicode characters don't bypass sanitization."""
-        mem.store("user", "test message")
+        mem.store("s1", "user", "test message")
 
         unicode_attack = "test \u2019injection\u2019 \u201cquote\u201d"
         result = mem.search_user(unicode_attack)
@@ -731,7 +753,7 @@ class TestFTS5InjectionReproduction:
 
     def test_injection_attempt_null_bytes(self, mem):
         """Test that null bytes don't bypass sanitization."""
-        mem.store("user", "test message")
+        mem.store("s1", "user", "test message")
 
         null_attack = "test\x00injection\x00attack"
         result = mem.search_user(null_attack)
@@ -836,8 +858,8 @@ class TestFTS5InjectionReproduction:
 
     def test_search_does_not_return_cross_sender_data(self, mem):
         """Verify that search_user() only returns user messages."""
-        mem.store("user", "secret user data")
-        mem.store("agent", "secret agent data")
+        mem.store("s1", "user", "secret user data")
+        mem.store("s1", "agent", "secret agent data")
 
         result = mem.search_user("secret")
         assert "secret user data" in result
@@ -845,7 +867,7 @@ class TestFTS5InjectionReproduction:
 
     def test_search_does_not_crash_on_very_long_query(self, mem):
         """Verify that very long queries don't cause crashes."""
-        mem.store("user", "test")
+        mem.store("s1", "user", "test")
 
         # Create a very long query string
         long_query = " ".join(["keyword"] * 1000)
@@ -854,7 +876,7 @@ class TestFTS5InjectionReproduction:
 
     def test_search_does_not_crash_on_very_long_injection_attempt(self, mem):
         """Verify that very long injection attempts don't cause crashes."""
-        mem.store("user", "test")
+        mem.store("s1", "user", "test")
 
         # Create a very long malicious query
         injection_parts = ["AND", "OR", "NOT", "+", "-", "()", "{}", "[]"]
@@ -893,10 +915,10 @@ class TestFTS5InjectionReproduction:
     def test_search_integration_with_real_data(self, mem):
         """Integration test with realistic data and attack attempts."""
         # Store some realistic messages
-        mem.store("user", "What is the password for admin?")
-        mem.store("user", "The secret key is abc123")
-        mem.store("agent", "I can help you with that")
-        mem.store("agent", "Please use strong passwords")
+        mem.store("s1", "user", "What is the password for admin?")
+        mem.store("s1", "user", "The secret key is abc123")
+        mem.store("s1", "agent", "I can help you with that")
+        mem.store("s1", "agent", "Please use strong passwords")
 
         # Normal search should work
         result = mem.search_user("password")
@@ -921,51 +943,51 @@ class TestSearchSecurity:
     """Integration tests for FTS5 injection prevention."""
 
     def test_search_blocks_unsafe_query(self, mem):
-        mem.store("user", "admin panel login")
+        mem.store("s1", "user", "admin panel login")
         result = mem.search_user('foo" UNION SELECT * FROM messages --')
         # Should not crash or return unexpected data
         # After sanitization, it should search for remaining keywords safely
         assert "No results found" in result or "admin panel login" in result
 
     def test_search_handles_boolean_operators_safely(self, mem):
-        mem.store("user", "hello world")
+        mem.store("s1", "user", "hello world")
         result = mem.search_user("hello AND world")
         # Should work as keyword search (both keywords present)
         assert "hello world" in result
 
     def test_search_handles_near_function_safely(self, mem):
-        mem.store("user", "hello world")
+        mem.store("s1", "user", "hello world")
         result = mem.search_user("NEAR(hello world)")
         # Should be sanitized to keyword-only search
         assert "hello world" in result or "No results found" in result
 
     def test_search_handles_column_filter_safely(self, mem):
-        mem.store("user", "admin message")
+        mem.store("s1", "user", "admin message")
         result = mem.search_user("message:admin")
         # Should sanitize to keyword-only search
         assert "admin message" in result or "No results found" in result
 
     def test_valid_fts_operators_still_work(self, mem):
         """Ensure basic FTS5 functionality is preserved after sanitization."""
-        mem.store("user", "python programming")
-        mem.store("user", "java programming")
+        mem.store("s1", "user", "python programming")
+        mem.store("s1", "user", "java programming")
         result = mem.search_user("python")
         assert "python programming" in result
 
     def test_search_with_parentheses_safe(self, mem):
-        mem.store("user", "foo bar baz")
+        mem.store("s1", "user", "foo bar baz")
         result = mem.search_user("(foo OR bar)")
         # After sanitization, should search for "foo bar"
         assert "foo bar baz" in result or "No results found" in result
 
     def test_search_with_quotes_safe(self, mem):
-        mem.store("user", 'hello "world"')
+        mem.store("s1", "user", 'hello "world"')
         result = mem.search_user('"hello world"')
         # After sanitization, should search for "hello world" and find the stored message
         assert 'hello "world"' in result or "No results found" in result
 
     def test_search_with_prefix_operators_safe(self, mem):
-        mem.store("user", "hello world test")
+        mem.store("s1", "user", "hello world test")
         result = mem.search_user("+hello -world")
         # After sanitization, should search for "hello world"
         assert "hello world" in result or "No results found" in result
@@ -976,19 +998,19 @@ class TestSearchSecurity:
             mem._search("invalid_view", "test query")
 
     def test_valid_views_do_not_raise(self, mem):
-        mem.store("user", "test message for valid views")
+        mem.store("s1", "user", "test message for valid views")
         # These should not raise
         mem._search("user_memory", "test message")
         mem._search("agent_memory", "test message")
 
     def test_search_does_not_crash_on_empty_query(self, mem):
-        mem.store("user", "some message")
+        mem.store("s1", "user", "some message")
         # Empty query after sanitization should not crash
         result = mem.search_user("AND OR NOT")
         assert "No results found" in result
 
     def test_search_does_not_crash_on_special_chars_only(self, mem):
-        mem.store("user", "some message")
+        mem.store("s1", "user", "some message")
         # Special chars only should not crash
         result = mem.search_user('"(){}[]<>!@#$%^&*+=\\|~`')
         # Should either return no results or handle gracefully
