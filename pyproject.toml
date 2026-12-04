@@ -47,6 +47,9 @@ Homepage = "https://github.com/dmtr/make-agent"
 Repository = "https://github.com/dmtr/make-agent"
 Issues = "https://github.com/dmtr/make-agent/issues"
 
+[tool.setuptools.packages.find]
+include = ["make_agent*"]
+
 [tool.setuptools.package-data]
 make_agent = ["templates/makefile/SYSTEM.md", "provider/reasoning.json"]
 
