@@ -5,7 +5,7 @@ description: The native reasoning-effort registry (reasoning.json), strict valid
 tags: [reasoning, effort, validation, custom-endpoints, configuration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-d08674c6c77daa9b09696154
     resource: repo://make_agent/main.py
@@ -13,7 +13,7 @@ sources:
     resource: repo://make_agent/provider/reasoning.json
   - id: openwiki-source-73973915022a0f5d6250a8d3
     resource: repo://make_agent/provider/reasoning.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Reasoning effort configuration
@@ -48,8 +48,7 @@ prefix (never arbitrary path components).
 **Effort order matters**: lists must be ordered lowest → highest because
 `compaction_reasoning_effort()` takes `efforts[0]` as the low-effort level for
 compaction summaries (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Context compaction](/openwiki/agent-core/context-compaction.md)).
+[Context compaction](../agent-core/context-compaction.md)).
 
 ## Effort semantics
 
@@ -77,8 +76,7 @@ without ever altering token limits:
 
 Effort never increases `--max-tokens`: thinking and the visible reply share
 the same output allowance, and exhausting it surfaces as `OutputLimitError`
-<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-(see [Agentic conversation loop](/openwiki/agent-core/conversation-loop.md)).
+(see [Agentic conversation loop](../agent-core/conversation-loop.md)).
 
 ## Custom-endpoint passthrough
 
@@ -110,8 +108,7 @@ OPENAI_BASE_URL="http://localhost:8080" OPENAI_API_KEY=dummy \
 
 The CLI (`-e / --reasoning-effort`, choices = `REASONING_EFFORT_VALUES`)
 resolves the effort at startup (see
-<!-- openwiki: broken internal link [/openwiki/memory/session-preferences.md] link "/openwiki/memory/session-preferences.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Session preferences](/openwiki/memory/session-preferences.md)):
+[Session preferences](../memory/session-preferences.md)):
 
 1. explicit `-e` → validated immediately (with passthrough detection) and
    saved as the model's preference (`reasoning_effort_explicit = true`);

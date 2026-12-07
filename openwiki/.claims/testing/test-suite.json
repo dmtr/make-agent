@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4dcf09595c23e159ac154578042a6cd35700f93462119e3c8af656c540ccc5ee",
+  "pageVersion": "sha256:83600ffac5f1eb759ba057fcbd39a42b8e8200e44419e336a37c4b70968ee417",
   "claims": [
     {
       "id": "claim_8be225c22bd7407eb7adb2ad3bec4728",
-      "statement": "The test suite runs under pytest with asyncio_mode='auto' and one custom marker 'e2e'; conftest.py registers the --e2e option and attaches a skip marker to every @pytest.mark.e2e test unless --e2e is passed, so plain 'uv run pytest' never calls a real API.",
+      "statement": "The test suite runs under pytest with asyncio_mode='auto' and one custom marker 'e2e'; conftest.py registers the --e2e option, attaches a skip marker to every @pytest.mark.e2e test when the flag is absent (so plain 'uv run pytest' never calls a real API), and when --e2e is passed selects only the e2e tests, deselecting everything else.",
       "evidence": [
         {
           "resource": "repo://pyproject.toml#L52-L57",
-          "version": "repo-lines-v1:sha256:7ff02f41552d1341005b569f31908509b4383b72a8c4581eb4d95384d9b507eb:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2UzNzBkOThiOTA0Y2NiZGYyNDhhNTI3YTk2ODRhYjc5Nzg1MGVlODFiYWRjZTc0YTY4MzhkYjgzMDExZjJjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTMzYjgwMDM3YzRiMDk5MGM1YTNlZGJlM2RlOTYyNmI1YmY3M2UxNDkxOTY5M2FlNzIyNzJiNWI3YmMzYTlkZiJ9"
+          "version": "repo-lines-v1:sha256:7561787cadc6f6439835aeaef313aa606498bdeb03d11f590e3890adb79d4b63:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTAxZGZhOTgyZWZmZDMxZjAxMGVlOTdmMTM2ZTFmNWY3MDNlYjcwYTJjN2ZjODgzOWIxMTQyYzIwNTgwNGQ0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODZhNTMwZWQ0YzJiMjBmOTE3NTNjMTcxNzJjMTZmZWJiNDM4YzViNWZjYjNkM2Y4YzYxYjMzYjU2ZDA5ODYxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjU3ZThlMjk3NTg1ZjQzYWE1YTE2NzVjMGNiZDUyZmY2ODIxY2UyN2YzNWJmMzY2NGM1ODRhOWRjZjBkM2UzNiJ9"
         },
         {
-          "resource": "repo://tests/conftest.py#L1-L17",
-          "version": "repo-lines-v1:sha256:0fd1818f64221bf1febce58e8fe11b63354afc1b3e65e2c5a19a159603d8d862:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NWE4MzAyYzYyMTkwNzQ2Y2Q4ZmMyMjljNjE4NmYxMWZiNTMxNDIxOGIyMGQxYjc0MjkyMDMwMWE0OTViNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMzgyODQzOTAzMmI1YmViMGI5ZDFmOWJlZDJiMzM0ZTVlMzM3ZGU2NDgzYTM2NjZhZjFhNThhOWI4OWQ4NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZjdmOGUwYmMyMzI1YzNhODc1YTZkOWRiMGE2NmU3NDgwYjBhYjcyMTI1YzY2YmM3MjYxMWEwODAyYjk5NDAifQ"
+          "resource": "repo://tests/conftest.py#L10-L24",
+          "version": "repo-lines-v1:sha256:37523e6a0efb29b73a812568d54e32f2b9c217130ee6b443a254b640895a940c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhODAwNmE4ZjA2OWNlZjU5NDVkZjBlZTdiODY5MmMyZjMxNmYzY2NkZDcwMjYyZjlkYzAxZTRjMDBhZjQwYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmOGViOTU2NDExOTRhNTIwODFkNTc4MDY2ODQ3MDg1MzZlMTE5NGI4Yzk3NWFhY2RmMDM5YjhiMzhiNjdjODEifQ"
         }
       ]
     },
@@ -60,10 +60,10 @@
       "evidence": [
         {
           "resource": "repo://AGENTS.md#L8-L27",
-          "version": "repo-lines-v1:sha256:25006d007d198692ac286149b3204de3e832039da4ec2b797a878b6d0f2eb07a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMTI1ZTNmYmVkNTQyY2NlNjllNzExYjgxZjQyMmIyNzEwNGQ5Yjg1ODU2NWY2MjA2ZTNkMmVmODlhMzQ4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOGY2N2MzNmNlMzRjNjM2YTk0ZDc3MmE5ODFjNDg5NTYyOTZjOWE2MGQxODdmOGNjYWU5M2JmZDcwMTJlZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZTE5Yjc3OTZkYTEyMWZmMmVlZTNkMzhmY2Q3MzZmOTU4MDE2YmM5OTRmNTE2M2Q4OTA5NzBiY2I1MWY2MDcifQ"
+          "version": "repo-lines-v1:sha256:b527e5c2c0ab4c4694d125ded70d57d048421ce88a5b2e3eb767fecb9fef2460:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMTI1ZTNmYmVkNTQyY2NlNjllNzExYjgxZjQyMmIyNzEwNGQ5Yjg1ODU2NWY2MjA2ZTNkMmVmODlhMzQ4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOGY2N2MzNmNlMzRjNjM2YTk0ZDc3MmE5ODFjNDg5NTYyOTZjOWE2MGQxODdmOGNjYWU5M2JmZDcwMTJlZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZTE5Yjc3OTZkYTEyMWZmMmVlZTNkMzhmY2Q3MzZmOTU4MDE2YmM5OTRmNTE2M2Q4OTA5NzBiY2I1MWY2MDcifQ"
         },
         {
-          "resource": "repo://pyproject.toml#L58-L60",
+          "resource": "repo://pyproject.toml#L61-L63",
           "version": "repo-lines-v1:sha256:e33b80037c4b0990c5a3edbe3de9626b5bf73e14919693ae72272b5b7bc3a9df:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q5NzQzZjdkN2Q0ZjJkYjU5YmQxZmVmMmNjY2FmODI3ZGY2NjgxY2NlMzYwYmM2NjM4NDI3ZTM5YzY4OTViYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU2NDM1MGUxMGE3NjdlNzlkZTIzMjI3YTc2MmFmYWYyYTM1NzI1YjA1MmIyN2EyY2JmNDEyZGU1NjM2MTkwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -71,6 +71,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T14:52:47.275Z"
+    "at": "2026-12-07T08:43:32.035Z"
   }
 }

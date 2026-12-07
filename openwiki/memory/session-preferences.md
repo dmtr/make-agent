@@ -5,7 +5,7 @@ description: How make-agent persists startup parameters per launch in memory.db'
 tags: [sessions, preferences, persistence, reasoning-effort, cli]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-ee8f26b22c25fedc3f5808ba
     resource: repo://docs/backlog/session-resume-semantics.md
@@ -13,15 +13,14 @@ sources:
     resource: repo://make_agent/main.py
   - id: openwiki-source-22e9235dee29a983a1d275e1
     resource: repo://make_agent/memory/session.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Session preferences
 
 `UserSessionManager` (`make_agent/memory/session.py`) records one row per CLI
 launch in the same `memory.db` used by conversation memory (see
-<!-- openwiki: broken internal link [/openwiki/memory/conversation-memory.md] link "/openwiki/memory/conversation-memory.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Conversation memory](/openwiki/memory/conversation-memory.md)). The CLI uses
+[Conversation memory](conversation-memory.md)). The CLI uses
 it for two things: recalling last-session defaults on startup, and remembering
 per-model reasoning-effort choices.
 
@@ -59,8 +58,7 @@ candidates, but `_cmd_run` does not save them today.)
 ## Startup flow in the CLI
 
 `main.py::_cmd_run` (see
-<!-- openwiki: broken internal link [/openwiki/cli/startup-and-configuration.md] link "/openwiki/cli/startup-and-configuration.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[CLI startup and configuration](/openwiki/cli/startup-and-configuration.md)):
+[CLI startup and configuration](../cli/startup-and-configuration.md)):
 
 1. Opens a `UserSessionManager` on the mode's `memory.db`.
 2. Calls `get_last_session_params()`; if a previous launch exists, computes
@@ -94,8 +92,7 @@ An explicit `-e` is validated immediately and saved as the new preference for
 that model — so the next launch without `-e` picks it up at step 1.
 Custom-endpoint passthrough efforts are validated but deliberately not
 persisted as explicit preferences. Details of the capability registry itself
-<!-- openwiki: broken internal link [/openwiki/providers/reasoning-effort.md] link "/openwiki/providers/reasoning-effort.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-are in [Reasoning effort configuration](/openwiki/providers/reasoning-effort.md).
+are in [Reasoning effort configuration](../providers/reasoning-effort.md).
 
 ## Relationship to conversation restore
 
@@ -104,8 +101,7 @@ Session IDs are persisted on messages (via `SessionMiddleware`) and on session
 rows, but the CLI intentionally exposes no conversation-restore command —
 per the project decision and `docs/backlog/session-resume-semantics.md`,
 session restore remains an internal `AgentManager` capability (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/sessions-and-middleware.md] link "/openwiki/agent-core/sessions-and-middleware.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Agent sessions and middleware](/openwiki/agent-core/sessions-and-middleware.md)).
+[Agent sessions and middleware](../agent-core/sessions-and-middleware.md)).
 Each CLI launch is a new conversation that simply *inherits configuration*
 from the last one.
 

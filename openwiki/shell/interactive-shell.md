@@ -5,7 +5,7 @@ description: The prompt_toolkit full-screen REPL — five-region layout, slash c
 tags: [shell, repl, prompt-toolkit, ui, keybindings]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-234047d385c36d15fd42a8e9
     resource: repo://make_agent/agent_shell/run.py
@@ -13,7 +13,7 @@ sources:
     resource: repo://make_agent/agent_shell/shell.py
   - id: openwiki-source-dab40f1142921d2e257107a8
     resource: repo://make_agent/agent_shell/user_messages.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Interactive shell
@@ -32,8 +32,7 @@ composer history navigation backed by persistent memory.
   "Sending initial prompt...", runs `agent_manager.arun_agent(session_id,
   prompt)`, prints the reply, and returns — no UI is ever built. In this mode
   untrusted-skill confirmations are auto-denied (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/sessions-and-middleware.md] link "/openwiki/agent-core/sessions-and-middleware.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Agent sessions and middleware](/openwiki/agent-core/sessions-and-middleware.md)).
+  [Agent sessions and middleware](../agent-core/sessions-and-middleware.md)).
 - **Interactive mode**: constructs `MakeAgentShell` and awaits `shell.run()`.
 
 ## The five-region layout
@@ -92,8 +91,7 @@ agent.
 `_run_turn` allocates a `turn_id`, appends a `TurnBlock`, enqueues
 `StartTurn`, and `_consume_turn_events` reads `ShellEvent`s from the bridge
 queue (see
-<!-- openwiki: broken internal link [/openwiki/architecture/bridge-and-events.md] link "/openwiki/architecture/bridge-and-events.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Bridge protocol and agent events](/openwiki/architecture/bridge-and-events.md))
+[Bridge protocol and agent events](../architecture/bridge-and-events.md))
 until the turn ends:
 
 - `TokenEmitted` appends streamed text to the response pane (splitting on
@@ -106,8 +104,7 @@ until the turn ends:
   then enqueues `ApproveSkill`/`DenySkill` with the request's `request_id`;
 - `HistoryCompacted` raises a `COMPACT` alert ("context limit — dropped N
   messages (retry N/3)") while keeping streaming status alive — see
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Context compaction](/openwiki/agent-core/context-compaction.md);
+  [Context compaction](../agent-core/context-compaction.md);
 - `TurnFinished`/`TurnCancelled`/`ManagerError` finish the turn (computing
   the turn's token delta from session stats), clear a stale COMPACT alert on
   success, and end the event loop.
@@ -121,11 +118,9 @@ reloads the newest `limit` (default 200) user messages via
 composer's current text as the restore point, and steps an index through
 newest→oldest; `↓` walks back, returning the saved text when leaving
 navigation, and `submit()` resets navigation state when a message is sent.
-Unlike `README.md`'s mention of a `~/.make-agent/<slug>/history` file, there
-is no prompt_toolkit `FileHistory` — persistence comes from the messages
-already stored in `memory.db` (see
-<!-- openwiki: broken internal link [/openwiki/memory/conversation-memory.md] link "/openwiki/memory/conversation-memory.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Conversation memory](/openwiki/memory/conversation-memory.md)).
+There is no prompt_toolkit `FileHistory` and no separate history file —
+persistence comes from the messages already stored in `memory.db` (see
+[Conversation memory](../memory/conversation-memory.md)).
 
 ## HTML export
 
@@ -134,8 +129,7 @@ the loop's message list through `make_agent/agent_core/export.py` into a
 self-contained `conversation-<timestamp>.html` (inline CSS, escaped text,
 tool calls as collapsible `<details>` blocks with arguments and results).
 Thinking content is never rendered — only `content` and `tool_calls` (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/sessions-and-middleware.md] link "/openwiki/agent-core/sessions-and-middleware.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Agent sessions and middleware](/openwiki/agent-core/sessions-and-middleware.md)).
+[Agent sessions and middleware](../agent-core/sessions-and-middleware.md)).
 
 ## Lifecycle
 

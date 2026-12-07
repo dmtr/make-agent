@@ -5,7 +5,7 @@ description: The SQLite + FTS5 persistent store at ~/.make-agent/<slug>/makefile
 tags: [memory, sqlite, fts5, search, persistence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-6cca6065cf6f263cb939c72f
     resource: repo://make_agent/agent_core/middleware.py
@@ -13,7 +13,7 @@ sources:
     resource: repo://make_agent/memory/memory.py
   - id: openwiki-source-c0980d2110996a036a087852
     resource: repo://make_agent/memory/tools.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Conversation memory
@@ -22,13 +22,11 @@ generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
 conversation store. The database lives at
 `~/.make-agent/<project-slug>/makefile/memory.db` (path from
 `make_agent/app_dirs.py`, see
-<!-- openwiki: broken internal link [/openwiki/cli/startup-and-configuration.md] link "/openwiki/cli/startup-and-configuration.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[CLI startup and configuration](/openwiki/cli/startup-and-configuration.md))
+[CLI startup and configuration](../cli/startup-and-configuration.md))
 and is created lazily with its full schema on first use. The same database
 also holds the startup-preference `sessions` table managed by
 `UserSessionManager` (see
-<!-- openwiki: broken internal link [/openwiki/memory/session-preferences.md] link "/openwiki/memory/session-preferences.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Session preferences](/openwiki/memory/session-preferences.md)).
+[Session preferences](session-preferences.md)).
 
 ## Schema
 
@@ -48,8 +46,7 @@ pre-existing rows searchable.
 ## What gets stored, and when
 
 `SessionMiddleware.after_response` (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/sessions-and-middleware.md] link "/openwiki/agent-core/sessions-and-middleware.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Agent sessions and middleware](/openwiki/agent-core/sessions-and-middleware.md))
+[Agent sessions and middleware](../agent-core/sessions-and-middleware.md))
 persists, once per turn: the user message, the agent's final reply text, and
 token usage for every model call in the turn. Every row carries the launch's
 session ID, so `get_recent_messages`, searches, and `/stats` are scoped to
@@ -98,8 +95,7 @@ The tool descriptions in `memory/tools.py` coach the model explicitly:
 `memory/tools.py` defines the JSON schemas (`MEMORY_SCHEMAS`) and bound
 executor factories (`get_memory_executors`) for three tools, registered into
 the `ToolHandler` alongside the skill and file tools (see
-<!-- openwiki: broken internal link [/openwiki/tools/tool-dispatch-and-builtin-tools.md] link "/openwiki/tools/tool-dispatch-and-builtin-tools.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Tool dispatch and built-in tools](/openwiki/tools/tool-dispatch-and-builtin-tools.md)):
+[Tool dispatch and built-in tools](../tools/tool-dispatch-and-builtin-tools.md)):
 
 | Tool | Parameters | Behavior |
 |---|---|---|
@@ -115,8 +111,7 @@ Empty results render as the literal strings `"No results found."` /
 Two extra methods serve the interactive shell rather than the model:
 `recent_user(limit)` returns the newest user messages as plain strings for
 up-arrow history navigation (see
-<!-- openwiki: broken internal link [/openwiki/shell/interactive-shell.md] link "/openwiki/shell/interactive-shell.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Interactive shell](/openwiki/shell/interactive-shell.md)), and
+[Interactive shell](../shell/interactive-shell.md)), and
 `get_session_stats(session_id)` aggregates a launch's token usage (input
 sum, output sum, total, distinct model names) to power the `/stats` command.
 

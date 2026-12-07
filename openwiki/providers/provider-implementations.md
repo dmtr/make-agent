@@ -5,7 +5,7 @@ description: The provider abstraction — provider-neutral stream chunks, model-
 tags: [providers, anthropic, openai, streaming, wire-format]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-5d12b7131491047cb359a55f
     resource: repo://make_agent/provider/__init__.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://make_agent/provider/base.py
   - id: openwiki-source-7053757006ca893601febec2
     resource: repo://make_agent/provider/openai.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # LLM providers
@@ -63,10 +63,8 @@ signaling in-stream: `is_context_exceeded` (HTTP 400 with context-overflow
 wording) and `is_corrupt_message_history` (HTTP 400 with a tool-call parse
 failure). Both providers convert caught context-limit exceptions into
 `ContextExceededChunk`, which the loop turns into compaction-and-retry (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Agentic conversation loop](/openwiki/agent-core/conversation-loop.md) and
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Context compaction](/openwiki/agent-core/context-compaction.md)).
+[Agentic conversation loop](../agent-core/conversation-loop.md) and
+[Context compaction](../agent-core/context-compaction.md)).
 
 ## AnthropicProvider
 
@@ -106,13 +104,11 @@ the malformed arguments to the model.
 `retry-after`) and falling back to exponential backoff capped at
 `BACKOFF_CAP = 60`s. (The `--max-retries` CLI flag is stored on `AgentConfig`
 but does not reach this constant; see
-<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Agentic conversation loop](/openwiki/agent-core/conversation-loop.md).)
+[Agentic conversation loop](../agent-core/conversation-loop.md).)
 
 **Compaction interplay** — `strip_invalidated_thinking` removes
 thinking blocks whose signature was invalidated by a rewritten history
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-prefix (see [Context compaction](/openwiki/agent-core/context-compaction.md)).
+prefix (see [Context compaction](../agent-core/context-compaction.md)).
 
 ## OpenAIProvider
 
@@ -135,8 +131,7 @@ It mirrors the Anthropic provider's rate-limit retry (same
 context-exceeded and custom-endpoint effort-error conversion.
 
 Both providers accept `reasoning_kwargs(...)` from
-<!-- openwiki: broken internal link [/openwiki/providers/reasoning-effort.md] link "/openwiki/providers/reasoning-effort.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Reasoning effort configuration](/openwiki/providers/reasoning-effort.md)
+[Reasoning effort configuration](reasoning-effort.md)
 to attach native effort controls (or custom-endpoint passthrough values) to
 the request.
 

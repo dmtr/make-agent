@@ -5,7 +5,7 @@ description: The major systems of make-agent and the end-to-end journey of a use
 tags: [architecture, data-flow, layers, overview]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-e84e669e4b7fdc5cfca53e84
     resource: repo://make_agent/agent_core/__init__.py
@@ -27,7 +27,7 @@ sources:
     resource: repo://make_agent/provider/openai.py
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Architecture overview
@@ -60,42 +60,34 @@ events, middleware, constants).
 1. **Entry** — `main.py::_cmd_run` builds `AgentConfig`, a `Memory` (SQLite)
    and a `ToolHandler`, then calls `agent_shell.run.run(...)`, which creates
    an `AgentManager` with a `SessionMiddleware` and one session per launch.
-<!-- openwiki: broken internal link [/openwiki/cli/startup-and-configuration.md] link "/openwiki/cli/startup-and-configuration.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   See [CLI startup and configuration](/openwiki/cli/startup-and-configuration.md).
+   See [CLI startup and configuration](../cli/startup-and-configuration.md).
 2. **Input** — in interactive mode the shell composes a message and enqueues
    `StartTurn` on the command queue; with `--prompt`/`--prompt-file` the shell
    sends a single turn and exits. See
-<!-- openwiki: broken internal link [/openwiki/shell/interactive-shell.md] link "/openwiki/shell/interactive-shell.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Interactive shell](/openwiki/shell/interactive-shell.md).
+   [Interactive shell](../shell/interactive-shell.md).
 3. **Bridge** — `AgentManager.run_shell_bridge` spawns the turn as a task and
    translates `AgentEvent`s into `ShellEvent`s on the event queue. See
-<!-- openwiki: broken internal link [/openwiki/architecture/bridge-and-events.md] link "/openwiki/architecture/bridge-and-events.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Bridge protocol and agent events](/openwiki/architecture/bridge-and-events.md).
+   [Bridge protocol and agent events](bridge-and-events.md).
 4. **Manager** — `astream_events` runs the middleware chain around
    `_run_loop`, which converts the loop's callbacks into `AgentEvent`s,
    executes tool calls through `ToolHandlerProtocol`, and handles untrusted
    skill approvals. See
-<!-- openwiki: broken internal link [/openwiki/agent-core/sessions-and-middleware.md] link "/openwiki/agent-core/sessions-and-middleware.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Agent sessions and middleware](/openwiki/agent-core/sessions-and-middleware.md).
+   [Agent sessions and middleware](../agent-core/sessions-and-middleware.md).
 5. **Loop** — `AgenticLoop._run` appends the user message, streams the
    provider, accumulates text/tool-call chunks, executes tools (awaiting each
    `ToolCallback`), and loops until a final tool-free response, subject to
    per-request rails. See
-<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Agentic conversation loop](/openwiki/agent-core/conversation-loop.md).
+   [Agentic conversation loop](../agent-core/conversation-loop.md).
 6. **Providers** — `provider_for(model)` picks `AnthropicProvider` or
    `OpenAIProvider` based on the model string; the stream is normalized to
    provider-neutral chunks (`TextDelta`, `ToolCallStart`, `ToolCallDelta`,
    `UsageDelta`, `AssistantState`, `StreamEnd`, `ContextExceededChunk`). See
-<!-- openwiki: broken internal link [/openwiki/providers/provider-implementations.md] link "/openwiki/providers/provider-implementations.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [LLM providers](/openwiki/providers/provider-implementations.md).
+   [LLM providers](../providers/provider-implementations.md).
 7. **Tools** — `ToolHandler.execute` dispatches to built-in executors (skill
    tools, sandboxed file tools, memory tools); `execute_skill` runs a make
    subprocess. See
-<!-- openwiki: broken internal link [/openwiki/tools/tool-dispatch-and-builtin-tools.md] link "/openwiki/tools/tool-dispatch-and-builtin-tools.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Tool dispatch and built-in tools](/openwiki/tools/tool-dispatch-and-builtin-tools.md)
-<!-- openwiki: broken internal link [/openwiki/skills/skill-execution-and-trust.md] link "/openwiki/skills/skill-execution-and-trust.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   and [Skill execution and trust](/openwiki/skills/skill-execution-and-trust.md).
+   [Tool dispatch and built-in tools](../tools/tool-dispatch-and-builtin-tools.md)
+   and [Skill execution and trust](../skills/skill-execution-and-trust.md).
 8. **Persistence** — after the stream, `SessionMiddleware.after_response`
    stores the user message, reply text, and token usage in `memory.db`; the
    shell renders `TokenEmitted`/`ToolStarted`/… into its panes.
@@ -146,8 +138,7 @@ used across layers:
 | `MAX_COMPACT_RETRIES` | 3 | context-overflow retries |
 | `COMPACT_SUMMARY_TOKEN_BUDGETS` | (512, 4096) | compaction summary budgets |
 
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-See [Context compaction](/openwiki/agent-core/context-compaction.md) for how
+See [Context compaction](../agent-core/context-compaction.md) for how
 these interact on the overflow path.
 
 ## Extension seams

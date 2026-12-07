@@ -5,7 +5,7 @@ description: How execute_skill runs make targets with validated KEY=VALUE parame
 tags: [skills, make, security, trust, approvals, sandbox]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-084beacc92bc8845d21d9fb9
     resource: repo://make_agent/agent_core/agent.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://make_agent/builtin_tools/skill_tools.py
   - id: openwiki-source-e194f3607068bf54757ca931
     resource: repo://make_agent/tool_handler/handler.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Skill execution and trust
@@ -83,8 +83,7 @@ the output as failed while remaining a string. `ToolHandler.execute` converts
 a `ToolFailure` result into `ToolExecutionResult(is_error=True, ...)`
 (truncated to `--max-tool-output`), so the model sees the error text and can
 react, while `arun`/`AgentManager` count it toward the repeated-failure rail
-<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-(see [Agentic conversation loop](/openwiki/agent-core/conversation-loop.md)).
+(see [Agentic conversation loop](../agent-core/conversation-loop.md)).
 
 ## The other skill tools
 
@@ -126,8 +125,7 @@ When `execute_skill` targets an untrusted skill:
 1. `AgentManager._run_loop` yields a `ConfirmEvent` (carrying the exact
    skill/command the model wants) and pauses the turn.
 2. **Interactive**: the bridge converts it to `ApprovalRequested`
-<!-- openwiki: broken internal link [/openwiki/architecture/bridge-and-events.md] link "/openwiki/architecture/bridge-and-events.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   (see [Bridge protocol and agent events](/openwiki/architecture/bridge-and-events.md));
+   (see [Bridge protocol and agent events](../architecture/bridge-and-events.md));
    the shell shows `[Y] approve / [N] deny` with the `skill/command(args)`
    call and resolves with `ApproveSkill`/`DenySkill`. A denial becomes a
    tool result ("User denied execution of …") so the model continues.

@@ -5,7 +5,7 @@ description: How make-agent is tested — pytest layout with asyncio auto-mode, 
 tags: [testing, pytest, mocking, e2e, ruff]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -19,7 +19,7 @@ sources:
     resource: repo://tests/test_critical_issues.py
   - id: openwiki-source-ec4de8c11fb00f109dd22d51
     resource: repo://tests/test_reasoning.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Test suite
@@ -50,13 +50,10 @@ the time of writing) and run with `uv run pytest`.
 
 | Module | Contract |
 |---|---|
-<!-- openwiki: broken internal link [/openwiki/skills/skill-format-and-parsing.md] link "/openwiki/skills/skill-format-and-parsing.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| `test_parser.py` (569 lines) | Makefile-subset grammar (see [Skill format and parsing](/openwiki/skills/skill-format-and-parsing.md)) |
+| `test_parser.py` (569 lines) | Makefile-subset grammar (see [Skill format and parsing](../skills/skill-format-and-parsing.md)) |
 | `test_reasoning.py` (912 lines) | Provider/reasoning wire contracts, mocked transports |
-<!-- openwiki: broken internal link [/openwiki/memory/conversation-memory.md] link "/openwiki/memory/conversation-memory.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| `test_memory.py` (1074 lines) | SQLite/FTS5 store (see [Conversation memory](/openwiki/memory/conversation-memory.md)) |
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| `test_compact.py` | Compaction strategies and retry aborts (see [Context compaction](/openwiki/agent-core/context-compaction.md)) |
+| `test_memory.py` (1074 lines) | SQLite/FTS5 store (see [Conversation memory](../memory/conversation-memory.md)) |
+| `test_compact.py` | Compaction strategies and retry aborts (see [Context compaction](../agent-core/context-compaction.md)) |
 | `test_agent.py`, `test_middleware.py`, `test_bridge.py` | Manager, middleware chain, bridge queues |
 | `test_agent_shell.py`, `test_user_messages.py`, `test_commands.py` | Shell events, history navigation, HTML export |
 | `test_tools.py`, `test_builtin_tools.py`, `test_enabled_skills.py`, `test_trusted_skill.py`, `test_restricted_skills.py` | Tool dispatch, skill tools, trust/approval, command validation |

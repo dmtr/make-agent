@@ -5,7 +5,7 @@ description: AgentManager session lifecycle, the checkpoint/resume mechanism, an
 tags: [sessions, middleware, persistence, checkpoints, token-usage]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-084beacc92bc8845d21d9fb9
     resource: repo://make_agent/agent_core/agent.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://make_agent/agent_core/middleware.py
   - id: openwiki-source-f57e9a3f9ab0b3905184cede
     resource: repo://make_agent/protocols.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Agent sessions and middleware
@@ -59,8 +59,7 @@ messages, token usage, optional conversation checkpoints — flows through
    first;
 3. re-raises `OutputLimitError` *after* the middleware bookkeeping if the
    response was truncated (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/conversation-loop.md] link "/openwiki/agent-core/conversation-loop.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Agentic conversation loop](/openwiki/agent-core/conversation-loop.md)).
+   [Agentic conversation loop](conversation-loop.md)).
 
 `_run_loop` is where callbacks become events and tools actually execute:
 `AgentManager` intercepts each `ToolCallback`, enforces the untrusted-skill
@@ -112,8 +111,7 @@ Only visible text is persisted and exported:
   saved only when the internal checkpoints mode is on; they are not part of the
   default CLI flow, which stores no full-history restore data.
 
-<!-- openwiki: broken internal link [/openwiki/memory/conversation-memory.md] link "/openwiki/memory/conversation-memory.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-See [Conversation memory](/openwiki/memory/conversation-memory.md) for the
+See [Conversation memory](../memory/conversation-memory.md) for the
 storage side.
 
 ## Testing
@@ -121,7 +119,6 @@ storage side.
 `tests/test_middleware.py` pins the middleware chain order, persistence calls,
 and checkpoint save/load; `tests/test_session_manager.py` covers the
 `UserSessionManager` startup-preference side (a separate mechanism — see
-<!-- openwiki: broken internal link [/openwiki/memory/session-preferences.md] link "/openwiki/memory/session-preferences.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Session preferences](/openwiki/memory/session-preferences.md));
+[Session preferences](../memory/session-preferences.md));
 `tests/test_agent.py` covers `AgentManager` turn execution, confirm flows, and
 error paths.

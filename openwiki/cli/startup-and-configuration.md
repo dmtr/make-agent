@@ -5,7 +5,7 @@ description: The make_agent CLI — argument parsing, system-prompt discovery, s
 tags: [cli, argparse, configuration, paths, logging]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-756c2350893ee0751d0c01f5
     resource: repo://make_agent/app_dirs.py
@@ -13,7 +13,7 @@ sources:
     resource: repo://make_agent/builtin_tools/__init__.py
   - id: openwiki-source-d08674c6c77daa9b09696154
     resource: repo://make_agent/main.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # CLI startup and configuration
@@ -43,10 +43,8 @@ and `_cmd_run` assembles the runtime.
 | `--prompt-cache` | off | Anthropic system-prompt caching |
 | `--loglevel LEVEL` | `INFO` | Log file level |
 
-Note: the `--compact-mode` flag listed in `README.md` does not exist in the
-current CLI; compaction behavior is fixed (see
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Context compaction](/openwiki/agent-core/context-compaction.md)).
+There is no `--compact-mode` flag; compaction behavior is fixed (see
+[Context compaction](../agent-core/context-compaction.md)).
 
 ## Startup sequence (`_cmd_run`)
 
@@ -58,8 +56,7 @@ current CLI; compaction behavior is fixed (see
    `sys.argv` inspection (`_dest_from_option`) to detect provided flags.
    `--model` itself may come from the last session; without one,
    `--model is required (no previous session found)`. See
-<!-- openwiki: broken internal link [/openwiki/memory/session-preferences.md] link "/openwiki/memory/session-preferences.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   [Session preferences](/openwiki/memory/session-preferences.md).
+   [Session preferences](../memory/session-preferences.md).
 3. **Reasoning effort resolution** — if `-e` was not passed,
    `_resolve_saved_effort(model, sessions)` finds a saved preference: exact
    model match first, then the most recent explicit level from another model
@@ -101,7 +98,6 @@ Nothing is ever written into the repository at runtime.
 
 ```
 ~/.make-agent/<project-slug>/
-├── history                  # shell input history (prompt_toolkit)
 ├── logs/make-agent.log      # --loglevel-controlled file log
 └── makefile/                # the only valid skill mode today
     ├── SYSTEM.md            # default system prompt (copied from template on first run)
