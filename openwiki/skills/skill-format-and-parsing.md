@@ -5,7 +5,7 @@ description: The skill.mk skill format, directory-based discovery, the GNU Make 
 tags: [skills, makefile, parser, discovery, system-prompt]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:43:32.035Z
+    at: 2026-12-07T10:40:31.719Z
 sources:
   - id: openwiki-source-756c2350893ee0751d0c01f5
     resource: repo://make_agent/app_dirs.py
