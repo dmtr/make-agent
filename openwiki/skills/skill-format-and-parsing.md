@@ -5,7 +5,7 @@ description: The skill.mk skill format, directory-based discovery, the GNU Make 
 tags: [skills, makefile, parser, discovery, system-prompt]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-756c2350893ee0751d0c01f5
     resource: repo://make_agent/app_dirs.py
@@ -21,7 +21,7 @@ sources:
     resource: repo://make_agent/tool_handler/__init__.py
   - id: openwiki-source-3db38f1e374f9e047026fe6d
     resource: repo://make_agent/tool_handler/runner.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Skill format and Makefile parsing
@@ -29,8 +29,7 @@ generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
 Skills are the extension mechanism of make-agent: directories under the
 skills dir, each containing a single `skill.mk` Makefile. The model discovers
 and invokes them through the built-in skill tools (see
-<!-- openwiki: broken internal link [/openwiki/skills/skill-execution-and-trust.md] link "/openwiki/skills/skill-execution-and-trust.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[Skill execution and trust](/openwiki/skills/skill-execution-and-trust.md));
+[Skill execution and trust](skill-execution-and-trust.md));
 `make_agent/parser.py` models the files structurally for validation and
 listing.
 
@@ -67,8 +66,7 @@ search-files:
 - `--skills-dir` overrides the default
   `~/.make-agent/<slug>/makefile/skills/`; `--enabled-skills` restricts the
   visible set (validated against discovered names at startup, see
-<!-- openwiki: broken internal link [/openwiki/cli/startup-and-configuration.md] link "/openwiki/cli/startup-and-configuration.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [CLI startup and configuration](/openwiki/cli/startup-and-configuration.md)).
+  [CLI startup and configuration](../cli/startup-and-configuration.md)).
 
 ## The Makefile parser (`parser.py`)
 
@@ -121,8 +119,7 @@ and instructs it to call `read_skill` before `execute_skill`. On first run
 (`ensure_mode_system_prompt`) it is copied to
 `~/.make-agent/<slug>/makefile/SYSTEM.md`, which the user can then edit;
 discovery order (`--system` > `--system-file` > `./SYSTEM.md` > mode dir) is
-<!-- openwiki: broken internal link [/openwiki/cli/startup-and-configuration.md] link "/openwiki/cli/startup-and-configuration.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-covered in [CLI startup and configuration](/openwiki/cli/startup-and-configuration.md).
+covered in [CLI startup and configuration](../cli/startup-and-configuration.md).
 
 ## Testing
 

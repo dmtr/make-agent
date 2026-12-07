@@ -5,7 +5,7 @@ description: AgenticLoop's streaming turn engine — provider chunk accumulation
 tags: [agent-loop, streaming, tool-calls, retries, safety-limits]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-760f0d74a645283526ba2df3
     resource: repo://make_agent/agent_core/constants.py
@@ -17,7 +17,7 @@ sources:
     resource: repo://make_agent/builtin_tools/skill_tools.py
   - id: openwiki-source-f18a3a08519844e0597c0ee5
     resource: repo://make_agent/provider/anthropic.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Agentic conversation loop
@@ -53,8 +53,7 @@ inline for scripts and tests and returns the final `MessageCallback` text.
 `_run()` appends the user message, then loops over model calls:
 
 1. **Snapshot** `self._messages` (so a context-overflow request can be rolled back —
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-   see [Context compaction](/openwiki/agent-core/context-compaction.md)).
+   see [Context compaction](context-compaction.md)).
 2. **Stream** `provider.astream(model, messages, tools, max_tokens, use_prompt_cache=..., reasoning_effort=...)`, folding the provider-neutral chunk types from
    folding the provider-neutral chunk types from
    `make_agent/provider/base.py`:
@@ -104,8 +103,7 @@ appending any non-empty partial text as the assistant message. Tool calls from
 an incomplete response are discarded — they are never executed. The error
 carries `partial_content`; reasoning effort never increases the token
 allowance, so thinking and the visible reply share `--max-tokens`
-<!-- openwiki: broken internal link [/openwiki/providers/reasoning-effort.md] link "/openwiki/providers/reasoning-effort.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-(see [Reasoning effort configuration](/openwiki/providers/reasoning-effort.md)).
+(see [Reasoning effort configuration](../providers/reasoning-effort.md)).
 `AgentManager.astream_events` converts the exception into its post-stream
 middleware bookkeeping and re-raises it to the consumer.
 
@@ -130,14 +128,11 @@ middleware bookkeeping and re-raises it to the consumer.
 ## Relationship map
 
 - Upstream: `AgentManager` (and the shell bridge) consume callbacks — see
-<!-- openwiki: broken internal link [/openwiki/agent-core/sessions-and-middleware.md] link "/openwiki/agent-core/sessions-and-middleware.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Agent sessions and middleware](/openwiki/agent-core/sessions-and-middleware.md)
-<!-- openwiki: broken internal link [/openwiki/architecture/bridge-and-events.md] link "/openwiki/architecture/bridge-and-events.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  and [Bridge protocol and agent events](/openwiki/architecture/bridge-and-events.md).
+  [Agent sessions and middleware](sessions-and-middleware.md)
+  and [Bridge protocol and agent events](../architecture/bridge-and-events.md).
 - Downstream: providers (`make_agent/provider/`) supply the stream chunks;
   the tool handler dispatches built-in and skill tools — see
-<!-- openwiki: broken internal link [/openwiki/tools/tool-dispatch-and-builtin-tools.md] link "/openwiki/tools/tool-dispatch-and-builtin-tools.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Tool dispatch and built-in tools](/openwiki/tools/tool-dispatch-and-builtin-tools.md).
+  [Tool dispatch and built-in tools](../tools/tool-dispatch-and-builtin-tools.md).
 - The loop's constructor validates the reasoning effort up front and resolves
   the compaction effort via `compaction_reasoning_effort`, refusing to start a
   session whose effort is invalid for the model.
@@ -149,5 +144,4 @@ middleware bookkeeping and re-raises it to the consumer.
 `tests/test_reasoning.py` exercises output-limit, tool-continuation, and
 partial-content contracts with mocked SDK transports;
 `tests/test_compact.py` covers the context-overflow path (see the
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-[compaction page](/openwiki/agent-core/context-compaction.md)).
+[compaction page](context-compaction.md)).

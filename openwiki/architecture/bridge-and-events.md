@@ -5,7 +5,7 @@ description: The typed asyncio queue protocol between the interactive shell and 
 tags: [bridge, events, asyncio-queues, protocol, approvals]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-084beacc92bc8845d21d9fb9
     resource: repo://make_agent/agent_core/agent.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://make_agent/agent_core/events.py
   - id: openwiki-source-a0ff8c05f9c56dbeaebfeb60
     resource: repo://make_agent/agent_shell/shell.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Bridge protocol and agent events
@@ -65,8 +65,7 @@ Bridge rules enforced in `run_shell_bridge`:
 | `ToolStarted` | `turn_id, tool_id, name, args, description` | A tool call was dispatched |
 | `ToolFinished` | `turn_id, tool_id, name, output, is_error, duration_ms` | A tool call completed |
 | `ApprovalRequested` | `request_id, turn_id, skill_name, target, kwargs` | An untrusted skill needs user confirmation |
-<!-- openwiki: broken internal link [/openwiki/agent-core/context-compaction.md] link "/openwiki/agent-core/context-compaction.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-| `HistoryCompacted` | `turn_id, attempt, messages_dropped` | History was compacted after a context-window error (see [Context compaction](/openwiki/agent-core/context-compaction.md)) |
+| `HistoryCompacted` | `turn_id, attempt, messages_dropped` | History was compacted after a context-window error (see [Context compaction](../agent-core/context-compaction.md)) |
 | `TurnFinished` | `turn_id, content` | The turn completed with a final response |
 | `TurnCancelled` | `turn_id` | The active turn was cancelled |
 | `ManagerError` | `message, turn_id?` | Bridge/manager orchestration error — distinct from tool failures, which surface as `ToolFinished(is_error=True)` |
@@ -116,8 +115,7 @@ Because the pending-approval map is per-bridge, the decision always refers to
 the exact request the user saw; approving a request from a cancelled turn is
 rejected as unknown. The trust rules themselves (which skills need
 confirmation, fingerprint rechecks at dispatch time) live in `AgentManager`
-<!-- openwiki: broken internal link [/openwiki/skills/skill-execution-and-trust.md] link "/openwiki/skills/skill-execution-and-trust.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-and are covered in [Skill execution and trust](/openwiki/skills/skill-execution-and-trust.md).
+and are covered in [Skill execution and trust](../skills/skill-execution-and-trust.md).
 
 ## Testing
 

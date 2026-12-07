@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c4142cfbe38d90b8da38389997fd596e1d2f77ba33f5e20e04287ef60e031b9d",
+  "pageVersion": "sha256:0c8dfc50dfa2b65db304c78df08aaf98b30bdf406a0631de2a3805934ff27c01",
   "claims": [
     {
       "id": "claim_b8ba56cc8176485ca19e11dc727fb5fb",
@@ -36,11 +36,11 @@
     },
     {
       "id": "claim_6ec938fa17044f21a3384a908eb86c97",
-      "statement": "Development is uv-based: uv run pytest (with --e2e to include real-API tests), uv run ruff check/format on make_agent/ with E741 ignored, uv.lock committed, and open issues tracked as one Markdown file each under docs/backlog/ (resolved ones moved to docs/backlog/done/).",
+      "statement": "Development is uv-based: uv run pytest for all tests with e2e skipped, uv run pytest --e2e to run only the real-API end-to-end tests, uv run ruff check/format on make_agent/ with E741 ignored, uv.lock committed, and open issues tracked as one Markdown file each under docs/backlog/ (resolved ones moved to docs/backlog/done/).",
       "evidence": [
         {
           "resource": "repo://AGENTS.md#L8-L27",
-          "version": "repo-lines-v1:sha256:25006d007d198692ac286149b3204de3e832039da4ec2b797a878b6d0f2eb07a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMTI1ZTNmYmVkNTQyY2NlNjllNzExYjgxZjQyMmIyNzEwNGQ5Yjg1ODU2NWY2MjA2ZTNkMmVmODlhMzQ4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOGY2N2MzNmNlMzRjNjM2YTk0ZDc3MmE5ODFjNDg5NTYyOTZjOWE2MGQxODdmOGNjYWU5M2JmZDcwMTJlZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZTE5Yjc3OTZkYTEyMWZmMmVlZTNkMzhmY2Q3MzZmOTU4MDE2YmM5OTRmNTE2M2Q4OTA5NzBiY2I1MWY2MDcifQ"
+          "version": "repo-lines-v1:sha256:b527e5c2c0ab4c4694d125ded70d57d048421ce88a5b2e3eb767fecb9fef2460:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkZTJmNTMyOGVlNmU4MDUwZThhYWZkOGRjODY5YTA2OWNkOTU4NGVkYWFmNTRmZTU4OWQ3M2MzYjdkY2Q3OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMTI1ZTNmYmVkNTQyY2NlNjllNzExYjgxZjQyMmIyNzEwNGQ5Yjg1ODU2NWY2MjA2ZTNkMmVmODlhMzQ4NDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOGY2N2MzNmNlMzRjNjM2YTk0ZDc3MmE5ODFjNDg5NTYyOTZjOWE2MGQxODdmOGNjYWU5M2JmZDcwMTJlZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZTE5Yjc3OTZkYTEyMWZmMmVlZTNkMzhmY2Q3MzZmOTU4MDE2YmM5OTRmNTE2M2Q4OTA5NzBiY2I1MWY2MDcifQ"
         },
         {
           "resource": "repo://docs/backlog/session-resume-semantics.md#L1-L5",
@@ -61,6 +61,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T14:52:47.275Z"
+    "at": "2026-12-07T08:43:32.035Z"
   }
 }

@@ -5,7 +5,7 @@ description: How the agent reacts when a model request exceeds the context windo
 tags: [compaction, context-window, retry, summarization, agent-loop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-04T14:52:47.275Z
+    at: 2026-12-07T08:43:32.035Z
 sources:
   - id: openwiki-source-760f0d74a645283526ba2df3
     resource: repo://make_agent/agent_core/constants.py
@@ -15,7 +15,7 @@ sources:
     resource: repo://make_agent/provider/anthropic.py
   - id: openwiki-source-73973915022a0f5d6250a8d3
     resource: repo://make_agent/provider/reasoning.py
-generated: { by: "pi", at: "2026-12-04T14:52:47.275Z" }
+generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 ---
 
 # Context compaction
@@ -27,12 +27,12 @@ provider's overflow signal during a turn) and **summarize-based**: prior turns
 are replaced by LLM-generated summaries while the current turn is kept
 verbatim. A bounded number of attempts is made before the request is aborted.
 
-> **Note:** the `--compact-mode` flag documented in `README.md` (choosing
-> between `drop` and `summarize`) does not exist in the current CLI. The
-> drop policy survives only as the `AgenticLoop.compact_history()` method,
-> which is no longer part of the live overflow path. `docs/auto-compact-fix-plan.md`
-> describes an older design (proactive token-threshold triggers in
-> `AgentManager`) that has since been simplified into the loop-only flow below.
+The compaction strategy is fixed in the CLI: the live overflow path is
+summarize-based only. The older *drop* policy survives as the
+`AgenticLoop.compact_history()` method, which is no longer part of the
+overflow path (see below); `docs/auto-compact-fix-plan.md` describes an
+older design (proactive token-threshold triggers in `AgentManager`) that
+has since been simplified into the loop-only flow below.
 
 ## Trigger: provider overflow signal
 
@@ -96,8 +96,7 @@ tool-call names), and truncated tool-result lines. Constraints:
   model in `reasoning.json` (`compaction_reasoning_effort`), independent of
   the main turn's `--reasoning-effort`. Unknown models keep reasoning controls
   unset rather than inventing a level. See
-<!-- openwiki: broken internal link [/openwiki/providers/reasoning-effort.md] link "/openwiki/providers/reasoning-effort.md" is root-absolute, which no real consumer resolves against the repository root (not a coding agent reading the page, not GitHub's Markdown renderer, not a local viewer); use a path relative to this file instead. Fix the href or restore the target, then delete this comment. -->
-  [Reasoning effort configuration](/openwiki/providers/reasoning-effort.md).
+  [Reasoning effort configuration](../providers/reasoning-effort.md).
 - **Token budget:** summaries are generated with the escalating budget
   sequence `COMPACT_SUMMARY_TOKEN_BUDGETS = (512, 4096)`. A `length` stop
   reason retries with the next budget; exhausting the sequence fails
