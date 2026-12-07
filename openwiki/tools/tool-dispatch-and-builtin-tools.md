@@ -5,7 +5,7 @@ description: ToolHandler's schema registry and dispatch loop, the full built-in 
 tags: [tools, dispatch, schemas, sandbox, file-tools]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:43:32.035Z
+    at: 2026-12-07T10:40:31.719Z
 sources:
   - id: openwiki-source-084beacc92bc8845d21d9fb9
     resource: repo://make_agent/agent_core/agent.py
