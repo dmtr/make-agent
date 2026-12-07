@@ -1,11 +1,9 @@
-"""Tool schema builders and execution result type."""
+"""Tool execution result type."""
 
 from __future__ import annotations
 
 import logging
-from typing import Any, NamedTuple
-
-from make_agent.parser import Makefile, Param
+from typing import NamedTuple
 
 logger = logging.getLogger(__name__)
 
@@ -24,39 +22,6 @@ class ToolExecutionResult(NamedTuple):
         return ToolExecutionResult(
             self.is_error, self.output[:available] + notice[:max_output]
         )
-
-
-def _param_schema(p: Param) -> dict[str, str]:
-    """Return the JSON Schema fragment for a single tool parameter."""
-    json_type = (
-        p.type if p.type in ("string", "number", "integer", "boolean") else "string"
-    )
-    return {"type": json_type, "description": p.description}
-
-
-def build_tools(makefile: Makefile) -> list[dict[str, Any]]:
-    """Return a list of OpenAI function-tool dicts for every rule that has a
-    ``# <tool>`` description block."""
-    tools = []
-    for rule in makefile.rules:
-        if rule.description is None:
-            continue
-        properties = {p.name: _param_schema(p) for p in rule.params}
-        tools.append(
-            {
-                "type": "function",
-                "function": {
-                    "name": rule.target,
-                    "description": rule.description,
-                    "parameters": {
-                        "type": "object",
-                        "properties": properties,
-                        "required": [p.name for p in rule.params],
-                    },
-                },
-            }
-        )
-    return tools
 
 
 def get_tool_result(

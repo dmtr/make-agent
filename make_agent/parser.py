@@ -6,25 +6,8 @@ Parses a subset of GNU Make syntax into structured data:
   - .PHONY declarations
   - Special comment blocks:
       # <system> … # </system>  — system prompt for the agent (legacy)
-      # <tool>   … # </tool>    — tool description + @param declarations
   - ``define SYSTEM_PROMPT … endef`` — system prompt (preferred; takes
     precedence over ``# <system>`` blocks)
-
-Inside a ``# <tool>`` block:
-  - Lines starting with ``# @param NAME type description`` declare tool
-    parameters.
-  - All other lines form the human-readable tool description sent to the LLM.
-
-Param types
------------
-``string``, ``number``, ``integer``, ``boolean``
-    Standard JSON Schema primitives.  Values are injected via a temporary
-    ``params.mk`` file using ``define``/``endef`` blocks, so the LLM can pass
-    any text — including ``$``, quotes, and newlines — without escaping.
-
-Recipes reference parameters as ``$(PARAM)`` (Make-expanded) or
-``$(value PARAM)`` (raw literal, preserves ``$`` signs and special
-characters).
 """
 
 from __future__ import annotations
@@ -57,9 +40,6 @@ _PHONY_RE = re.compile(r"^\.PHONY\s*:(.*)")
 # Matches: $(VAR), ${VAR}, or $X variable references
 _VAR_REF_RE = re.compile(r"\$(?:\(([^)]+)\)|\{([^}]+)\}|([A-Za-z_]))")
 
-# Matches: @param NAME type description  (inside a <tool> block)
-_PARAM_RE = re.compile(r"^@param\s+(\w+)\s+(\w+)\s+(.+)")
-
 
 @dataclass
 class Variable:
@@ -69,20 +49,11 @@ class Variable:
 
 
 @dataclass
-class Param:
-    name: str
-    type: str  # JSON Schema primitive: string, number, integer, boolean
-    description: str
-
-
-@dataclass
 class Rule:
     target: str
     prerequisites: list[str] = field(default_factory=list)
     recipes: list[str] = field(default_factory=list)
     is_phony: bool = False
-    description: str | None = None
-    params: list[Param] = field(default_factory=list)
 
 
 @dataclass
@@ -121,7 +92,6 @@ class _State(Enum):
     NORMAL = auto()
     RECIPE = auto()
     SYSTEM_BLOCK = auto()
-    TOOL_BLOCK = auto()
     DEFINE = auto()
 
 
@@ -130,11 +100,7 @@ def parse(text: str) -> Makefile:
     result = Makefile()
     state = _State.NORMAL
     current_recipes: list[str] | None = None
-    pending_description: str | None = None
-    pending_params: list[Param] = []
     system_lines: list[str] = []
-    tool_lines: list[str] = []
-    tool_params: list[Param] = []
     phony_targets: set[str] = set()
     define_name: str = ""
     define_lines: list[str] = []
@@ -194,9 +160,7 @@ def parse(text: str) -> Makefile:
         if state == _State.RECIPE:
             stripped_peek = line.strip()
             if stripped_peek.startswith("#") and stripped_peek not in (
-                "# <tool>",
                 "# <system>",
-                "# </tool>",
                 "# </system>",
             ):
                 continue
@@ -218,40 +182,10 @@ def parse(text: str) -> Makefile:
                 system_lines.append("")
             continue
 
-        if state == _State.TOOL_BLOCK:
-            if stripped == "# </tool>":
-                pending_description = "\n".join(tool_lines).strip() or None
-                pending_params = tool_params
-                tool_lines = []
-                tool_params = []
-                state = _State.NORMAL
-            elif stripped.startswith("# "):
-                content = stripped[2:]
-                param_m = _PARAM_RE.match(content)
-                if param_m:
-                    tool_params.append(
-                        Param(
-                            name=param_m.group(1),
-                            type=param_m.group(2),
-                            description=param_m.group(3).strip(),
-                        )
-                    )
-                else:
-                    tool_lines.append(content)
-            elif stripped == "#":
-                tool_lines.append("")
-            continue
-
-        # ── Block-opening tags ───────────────────────────────────────────────
+        # ── Block-opening tag ───────────────────────────────────────────────
         if stripped == "# <system>":
             system_lines = []
             state = _State.SYSTEM_BLOCK
-            continue
-
-        if stripped == "# <tool>":
-            tool_lines = []
-            tool_params = []
-            state = _State.TOOL_BLOCK
             continue
 
         # ── Skip regular comments and blank lines ────────────────────────────
@@ -302,20 +236,16 @@ def parse(text: str) -> Makefile:
             targets = [_expand_vars(t, result.variables) for t in targets_str.split()]
             prereqs = [_expand_vars(p, result.variables) for p in prereqs_str.split()]
             shared_recipes: list[str] = []
-            for i, target in enumerate(targets):
+            for target in targets:
                 rule = Rule(
                     target=target,
                     prerequisites=prereqs,
                     recipes=shared_recipes,
                     is_phony=target in phony_targets,
-                    description=pending_description if i == 0 else None,
-                    params=pending_params if i == 0 else [],
                 )
                 result.rules.append(rule)
                 if result.default_target is None and not target.startswith("."):
                     result.default_target = target
-            pending_description = None
-            pending_params = []
             state = _State.RECIPE
             current_recipes = shared_recipes
 
@@ -325,44 +255,3 @@ def parse(text: str) -> Makefile:
 def parse_file(path: str | Path) -> Makefile:
     """Parse a Makefile from disk."""
     return parse(Path(path).read_text(encoding="utf-8"))
-
-
-# Matches $(NAME), ${NAME}, or $$NAME in recipe text.
-# The optional ``value `` prefix handles the ``$(value NAME)`` raw-literal form.
-_RECIPE_VAR_RE = re.compile(
-    r"\$\((?:value\s+)?([^)]+)\)|\$\{(?:value\s+)?([^}]+)\}|\$\$(\w+)"
-)
-
-
-def validate(makefile: Makefile) -> list[str]:
-    """Check that every ``@param NAME`` is referenced in the rule's recipe body.
-
-    Accepts ``$(NAME)``, ``${NAME}``, or ``$$NAME`` as valid references.
-
-    Returns a list of human-readable error strings (empty list means valid).
-    """
-    errors: list[str] = []
-    for rule in makefile.rules:
-        if not rule.params:
-            continue
-        recipe_text = "\n".join(rule.recipes)
-        used_vars = {
-            m.group(1) or m.group(2) or m.group(3)
-            for m in _RECIPE_VAR_RE.finditer(recipe_text)
-        }
-        for param in rule.params:
-            if param.name not in used_vars:
-                errors.append(
-                    f"Tool '{rule.target}': @param {param.name} declared but never "
-                    f"referenced in recipe.\n"
-                    f"  Expected $({param.name}), ${{{param.name}}}, or $${param.name} "
-                    f"in the recipe body."
-                )
-    return errors
-
-
-def validate_or_raise(makefile: Makefile) -> None:
-    """Like :func:`validate` but raises :exc:`ValueError` if any errors are found."""
-    errors = validate(makefile)
-    if errors:
-        raise ValueError("\n".join(errors))

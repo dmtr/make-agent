@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Skill format and Makefile parsing
-description: The skill.mk skill format, directory-based discovery, the GNU Make subset parser in parser.py (including its legacy tool-declaration blocks), and the bundled SYSTEM.md template.
+description: The skill.mk skill format, directory-based discovery, the GNU Make subset parser in parser.py, and the bundled SYSTEM.md template.
 tags: [skills, makefile, parser, discovery, system-prompt]
 verified:
   - by: openwiki/0.9.0
@@ -55,10 +55,11 @@ search-files:
 - Targets are ordinary Make rules with **tab-indented recipes**; `.PHONY` is
   conventional.
 - **Parameters**: the caller passes `KEY=VALUE` assignments with
-  `execute_skill`, which arrive as environment variables — `$$PATTERN` in a
-  recipe becomes `$PATTERN` for the shell (Make's escape for a literal
-  `$`). Recipes may also use `$(PARAM)` (Make-expanded) or
-  `$(value PARAM)` (raw literal) forms per the parser docs.
+  `execute_skill`. Leading assignments (before the optional `make` keyword)
+  arrive as **environment variables** — `$$PATTERN` in a recipe becomes
+  `$PATTERN` for the shell (Make's escape for a literal `$`). Assignments
+  placed after the `make` keyword or a target are **Make command-line
+  variables** instead.
 - Discovery is purely structural: a directory is a skill iff it contains a
   `skill.mk` (`_discover_skill_names` in `main.py`, `list_skills` in
   `skill_tools.py`). There is no registration or manifest beyond the
@@ -71,7 +72,7 @@ search-files:
 ## The Makefile parser (`parser.py`)
 
 `parse(text) → Makefile` handles a pragmatic subset of GNU Make, as a
-state machine (`NORMAL`, `RECIPE`, `SYSTEM_BLOCK`, `TOOL_BLOCK`, `DEFINE`)
+state machine (`NORMAL`, `RECIPE`, `SYSTEM_BLOCK`, `DEFINE`)
 over logical lines (backslash continuations joined *outside* define blocks;
 define content is literal):
 
@@ -91,25 +92,9 @@ define content is literal):
   (`is_phony`).
 - **Special comment blocks** (legacy mechanism):
   - `# <system> … # </system>` — a system prompt (used only if no
-    `define SYSTEM_PROMPT` block set one);
-  - `# <tool> … # </tool>` — a tool description block that attaches to the
-    next rule: plain lines become `rule.description`, and
-    `# @param NAME type description` lines declare JSON-Schema-typed params
-    (`string`/`number`/`integer`/`boolean`).
-- `validate(makefile)` checks that every `@param` is referenced in its rule's
-  recipe as `$(NAME)`, `${NAME}`, or `$$NAME` — errors are human-readable
-  strings, or `ValueError` via `validate_or_raise`.
-
-### What the legacy tool blocks do today
-
-The `# <tool>` machinery feeds `build_tools(makefile)` in
-`tool_handler/runner.py`, which converts described rules into OpenAI
-function-tool schemas. It is exported but **not wired into the current
-`ToolHandler`** — today the model sees only the fixed built-in tools
-(`list_skills`, `read_skill`, `execute_skill`, `create_skill`,
-`validate_skill`, plus file and memory tools), and reaches Makefile targets
-through `execute_skill` with `KEY=VALUE` parameters. The schema-builder
-remains for future/internal use.
+    `define SYSTEM_PROMPT` block set one).
+  Lines from older `# <tool>` … `# </tool>` blocks (with `# @param`
+  declarations) are no longer parsed — they are treated as plain comments.
 
 ## The bundled system prompt
 
@@ -123,9 +108,10 @@ covered in [CLI startup and configuration](../cli/startup-and-configuration.md).
 
 ## Testing
 
-`tests/test_parser.py` (569 lines) is the contract for the subset grammar:
+`tests/test_parser.py` is the contract for the subset grammar:
 variable flavors and expansion, define blocks, system-prompt precedence,
-rules/recipes/.PHONY, continuation joining, comment handling, and
-`@param` validation. `tests/test_skill_registry.py`/`test_create_agent.py`
+rules/recipes/.PHONY, continuation joining, comment handling (including
+legacy `# <tool>`/`# @param` lines parsing as plain comments), and a full
+Makefile example. `tests/test_skill_registry.py`/`test_create_agent.py`
 cover discovery-adjacent behavior; `tests/test_enabled_skills.py` covers
 filtering; `tests/test_builtin_tools.py` covers create/validate round-trips.

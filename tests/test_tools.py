@@ -3,64 +3,7 @@
 from __future__ import annotations
 
 from make_agent.memory import Memory
-from make_agent.parser import parse
-from make_agent.tool_handler import ToolHandler, build_tools
-
-
-def test_build_tools_no_tool_rules():
-    mf = parse("build:\n\tgcc main.c")
-    assert build_tools(mf) == []
-
-
-def test_build_tools_single_no_params():
-    mf = parse("# <tool>\n# Build the project.\n# </tool>\nbuild:")
-    tools = build_tools(mf)
-    assert len(tools) == 1
-    fn = tools[0]["function"]
-    assert fn["name"] == "build"
-    assert fn["description"] == "Build the project."
-    assert fn["parameters"]["properties"] == {}
-    assert fn["parameters"]["required"] == []
-
-
-def test_build_tools_single_with_params():
-    text = (
-        "# <tool>\n"
-        "# Greet someone.\n"
-        "# @param NAME string The name\n"
-        "# @param GREETING string The greeting\n"
-        "# </tool>\n"
-        "greet:"
-    )
-    mf = parse(text)
-    tools = build_tools(mf)
-    assert len(tools) == 1
-    fn = tools[0]["function"]
-    assert fn["name"] == "greet"
-    assert fn["description"] == "Greet someone."
-    assert fn["parameters"]["properties"] == {
-        "NAME": {"type": "string", "description": "The name"},
-        "GREETING": {"type": "string", "description": "The greeting"},
-    }
-    assert fn["parameters"]["required"] == ["NAME", "GREETING"]
-
-
-def test_build_tools_multiple_rules():
-    text = (
-        "# <tool>\n# Build it.\n# </tool>\nbuild:\n"
-        "# <tool>\n# Test it.\n# </tool>\ntest:\n"
-        "clean:"
-    )
-    mf = parse(text)
-    tools = build_tools(mf)
-    names = [t["function"]["name"] for t in tools]
-    assert names == ["build", "test"]
-
-
-def test_build_tools_type_is_string():
-    """The outer type wrapper is always 'function'."""
-    mf = parse("# <tool>\n# Desc.\n# </tool>\nbuild:")
-    assert build_tools(mf)[0]["type"] == "function"
+from make_agent.tool_handler import ToolHandler
 
 
 # ── format_tool_result ────────────────────────────────────────────────────────

@@ -56,11 +56,6 @@ for the named tools (`all` disables everything; names are validated against
 The handler also captures launch-time skill fingerprints for
 `--trusted-skills` here.
 
-Note: `runner.py`'s `build_tools(makefile)` — schema builders for
-`# <tool>`-described Makefile rules — is *not* registered by the handler;
-it is a retained legacy seam (see
-[Skill format and parsing](../skills/skill-format-and-parsing.md)).
-
 ## The tool surface the LLM sees
 
 `llm_tool_kwargs` returns `{"tools": schemas, "tool_choice": "auto"}` when any

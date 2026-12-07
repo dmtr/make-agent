@@ -1,6 +1,4 @@
-import pytest
-
-from make_agent.parser import Param, Variable, parse, validate, validate_or_raise
+from make_agent.parser import Variable, parse
 
 
 def test_empty():
@@ -209,54 +207,28 @@ def test_system_prompt_does_not_create_rule():
     assert len(mf.rules) == 1
 
 
-def test_tool_description_single_line():
-    mf = parse("# <tool>\n# Build the project.\n# </tool>\nbuild:")
-    assert mf.rules[0].description == "Build the project."
-
-
-def test_tool_description_multiline():
-    mf = parse(
-        "# <tool>\n# Build the project.\n# Run this to compile.\n# </tool>\nbuild:"
-    )
-    assert mf.rules[0].description == "Build the project.\nRun this to compile."
-
-
-def test_tool_description_empty_line_preserved():
-    mf = parse("# <tool>\n# Part one.\n#\n# Part two.\n# </tool>\nbuild:")
-    assert mf.rules[0].description == "Part one.\n\nPart two."
-
-
-def test_no_tool_description():
-    mf = parse("build:\n\tgcc main.c")
-    assert mf.rules[0].description is None
-
-
-def test_tool_description_only_first_target():
-    """Only the first target in a multi-target line gets the description."""
-    mf = parse("# <tool>\n# Desc.\n# </tool>\nfoo bar:")
-    foo = next(r for r in mf.rules if r.target == "foo")
-    bar = next(r for r in mf.rules if r.target == "bar")
-    assert foo.description == "Desc."
-    assert bar.description is None
-
-
-def test_tool_description_separate_rules():
+def test_tool_block_lines_are_ignored_as_plain_comments():
+    """Legacy `# <tool>`/`# @param` blocks are no longer parsed; the lines are
+    plain comments. A block placed between two recipes of the same target must
+    not end recipe collection (matching GNU Make's comment handling inside a
+    rule body)."""
     text = (
-        "# <tool>\n# Build it.\n# </tool>\nbuild:\n\tgcc main.c\n"
-        "# <tool>\n# Test it.\n# </tool>\ntest:\n\tpytest"
+        ".PHONY: build\n"
+        "build: main.c\n"
+        "\t@echo step one\n"
+        "# <tool>\n"
+        "# Legacy description.\n"
+        "# @param NAME string Legacy param\n"
+        "# </tool>\n"
+        "\t@echo step two\n"
     )
     mf = parse(text)
-    build = next(r for r in mf.rules if r.target == "build")
-    test = next(r for r in mf.rules if r.target == "test")
-    assert build.description == "Build it."
-    assert test.description == "Test it."
-
-
-def test_tool_description_not_attached_across_other_rules():
-    """A tool block not immediately followed by a rule is lost."""
-    mf = parse("# <tool>\n# Desc.\n# </tool>\n\nbuild:\ntest:")
-    build = next(r for r in mf.rules if r.target == "build")
-    assert build.description == "Desc."  # blank line doesn't reset pending desc
+    assert len(mf.rules) == 1
+    rule = mf.rules[0]
+    assert rule.target == "build"
+    assert rule.prerequisites == ["main.c"]
+    assert rule.is_phony is True
+    assert rule.recipes == ["@echo step one", "@echo step two"]
 
 
 def test_line_continuation_variable():
@@ -281,16 +253,9 @@ CFLAGS = -Wall -O2
 
 .PHONY: build test clean
 
-# <tool>
-# Compile the project from source.
-# Use this when the user wants to build the binary.
-# </tool>
 build: main.c
 \t$(CC) $(CFLAGS) -o output main.c
 
-# <tool>
-# Run the test suite.
-# </tool>
 test: build
 \tpython -m pytest tests/
 
@@ -313,257 +278,90 @@ def test_full_example():
     assert build.is_phony
     assert build.prerequisites == ["main.c"]
     assert build.recipes == ["$(CC) $(CFLAGS) -o output main.c"]
-    assert build.description == (
-        "Compile the project from source.\n"
-        "Use this when the user wants to build the binary."
-    )
 
     test = next(r for r in mf.rules if r.target == "test")
     assert test.is_phony
     assert test.prerequisites == ["build"]
-    assert test.description == "Run the test suite."
+    assert test.recipes == ["python -m pytest tests/"]
 
     clean = next(r for r in mf.rules if r.target == "clean")
     assert clean.is_phony
-    assert clean.description is None
     assert clean.recipes == ["rm -f output"]
 
 
-def test_param_single():
-    mf = parse(
-        "# <tool>\n# Greet someone.\n# @param NAME string The name\n# </tool>\ngreet:"
-    )
-    rule = mf.rules[0]
-    assert rule.description == "Greet someone."
-    assert rule.params == [Param(name="NAME", type="string", description="The name")]
+# ── define SYSTEM_PROMPT ──────────────────────────────────────────────────
 
 
-def test_param_multiple():
+def test_define_system_prompt_single_line():
+    mf = parse("define SYSTEM_PROMPT\nYou are a bot.\nendef")
+    assert mf.system_prompt == "You are a bot."
+
+
+def test_define_system_prompt_multiline():
+    mf = parse("define SYSTEM_PROMPT\nLine one.\nLine two.\nendef")
+    assert mf.system_prompt == "Line one.\nLine two."
+
+
+def test_define_system_prompt_blank_line_preserved():
+    mf = parse("define SYSTEM_PROMPT\nFirst.\n\nSecond.\nendef")
+    assert mf.system_prompt == "First.\n\nSecond."
+
+
+def test_define_system_prompt_takes_precedence_over_comment_block():
+    """define SYSTEM_PROMPT wins over the legacy # <system> block."""
     text = (
+        "# <system>\n# Legacy prompt.\n# </system>\n"
+        "define SYSTEM_PROMPT\nNew prompt.\nendef"
+    )
+    mf = parse(text)
+    assert mf.system_prompt == "New prompt."
+
+
+def test_define_system_prompt_with_dollar_signs():
+    mf = parse("define SYSTEM_PROMPT\nYou cost $5 today.\nendef")
+    assert mf.system_prompt == "You cost $5 today."
+
+
+def test_define_non_system_stored_as_variable():
+    mf = parse("define FRAG\nhello world\nendef")
+    assert mf.variables["FRAG"].value == "hello world"
+    assert mf.variables["FRAG"].flavor == "define"
+
+
+def test_define_does_not_create_rule():
+    mf = parse("define SYSTEM_PROMPT\nHi.\nendef\nbuild:")
+    assert len(mf.rules) == 1
+
+
+def test_indented_endef_does_not_terminate_define_block():
+    # An indented `endef` (e.g. inside a system-prompt example) must NOT
+    # end the outer define block — only a column-0 `endef` terminates it.
+    mk = (
+        "define SYSTEM_PROMPT\n"
+        "Use this format:\n"
+        "  define SYSTEM_PROMPT\n"
+        "  You are ...\n"
+        "  endef\n"  # indented — must be ignored
+        "  # <tool>\n"  # must be ignored (still inside define block)
+        "  # @param X string desc\n"
+        "  # </tool>\n"
+        "  tool:\n"
+        "\t@echo $(X)\n"
+        "endef\n"  # column-0 — terminates the block
+        ".PHONY: real-tool\n"
         "# <tool>\n"
-        "# Greet someone.\n"
-        "# @param NAME string The name to greet\n"
-        "# @param GREETING string The greeting word\n"
+        "# Real tool.\n"
+        "# @param Y string desc\n"
         "# </tool>\n"
-        "greet:"
+        "real-tool:\n"
+        "\t@echo $(Y)\n"
     )
-    mf = parse(text)
-    rule = mf.rules[0]
-    assert rule.description == "Greet someone."
-    assert rule.params == [
-        Param(name="NAME", type="string", description="The name to greet"),
-        Param(name="GREETING", type="string", description="The greeting word"),
-    ]
-
-
-def test_param_different_types():
-    text = (
-        "# <tool>\n"
-        "# Do something.\n"
-        "# @param COUNT integer How many times\n"
-        "# @param VERBOSE boolean Enable verbose output\n"
-        "# </tool>\n"
-        "run:"
-    )
-    mf = parse(text)
-    params = mf.rules[0].params
-    assert params[0] == Param(
-        name="COUNT", type="integer", description="How many times"
-    )
-    assert params[1] == Param(
-        name="VERBOSE", type="boolean", description="Enable verbose output"
-    )
-
-
-def test_param_description_only_non_param_lines():
-    """@param lines are excluded from the description text."""
-    text = (
-        "# <tool>\n"
-        "# First line.\n"
-        "# @param X string Something\n"
-        "# Second line.\n"
-        "# </tool>\n"
-        "run:"
-    )
-    mf = parse(text)
-    rule = mf.rules[0]
-    assert rule.description == "First line.\nSecond line."
-    assert len(rule.params) == 1
-
-
-def test_no_params_when_absent():
-    mf = parse("# <tool>\n# Build it.\n# </tool>\nbuild:")
-    assert mf.rules[0].params == []
-
-
-def test_params_only_on_first_target():
-    """Params should only be attached to the first target in a multi-target line."""
-    text = "# <tool>\n# Desc.\n# @param X string A thing\n# </tool>\nfoo bar:"
-    mf = parse(text)
-    foo = next(r for r in mf.rules if r.target == "foo")
-    bar = next(r for r in mf.rules if r.target == "bar")
-    assert foo.params == [Param(name="X", type="string", description="A thing")]
-    assert bar.params == []
-
-
-# ── validate() / validate_or_raise() ─────────────────────────────────────────
-
-
-class TestValidate:
-    def _tool(self, param: str, recipe: str) -> str:
-        return (
-            f"# <tool>\n# A tool.\n# @param {param} string A param\n# </tool>\n"
-            f"target:\n\t{recipe}\n"
-        )
-
-    def test_valid_paren_ref(self):
-        mf = parse(self._tool("FILE", "@pip install -r $(FILE)"))
-        assert validate(mf) == []
-
-    def test_valid_brace_ref(self):
-        mf = parse(self._tool("FILE", "@pip install -r ${FILE}"))
-        assert validate(mf) == []
-
-    def test_missing_ref_returns_error(self):
-        mf = parse(self._tool("FILE", "@pip install -r"))
-        errors = validate(mf)
-        assert len(errors) == 1
-        assert "FILE" in errors[0]
-        assert "target" in errors[0]
-
-    def test_error_message_mentions_expected_syntax(self):
-        mf = parse(self._tool("DIR", "@ls"))
-        errors = validate(mf)
-        assert "$(DIR)" in errors[0]
-        assert "${DIR}" in errors[0]
-        assert "$$DIR" in errors[0]
-        assert "DIR_FILE" not in errors[0]
-
-    def test_file_var_ref_is_not_valid(self):
-        """$(PARAM_FILE) is no longer a supported reference form."""
-        mf = parse(self._tool("CONTENT", '@cat "$(CONTENT_FILE)"'))
-        errors = validate(mf)
-        assert len(errors) == 1
-        assert "CONTENT" in errors[0]
-
-    def test_multiple_params_all_missing(self):
-        text = (
-            "# <tool>\n# Do stuff.\n"
-            "# @param A string First\n"
-            "# @param B string Second\n"
-            "# </tool>\n"
-            "run:\n\t@echo nothing\n"
-        )
-        mf = parse(text)
-        errors = validate(mf)
-        assert len(errors) == 2
-
-    def test_multiple_params_one_missing(self):
-        text = (
-            "# <tool>\n# Do stuff.\n"
-            "# @param A string First\n"
-            "# @param B string Second\n"
-            "# </tool>\n"
-            "run:\n\t@echo $(A)\n"
-        )
-        mf = parse(text)
-        errors = validate(mf)
-        assert len(errors) == 1
-        assert "B" in errors[0]
-
-    def test_no_params_always_valid(self):
-        mf = parse("# <tool>\n# No params.\n# </tool>\ntarget:\n\t@echo hi\n")
-        assert validate(mf) == []
-
-    def test_rule_without_tool_block_ignored(self):
-        mf = parse("build:\n\t@gcc main.c\n")
-        assert validate(mf) == []
-
-    def test_validate_or_raise_passes_on_valid(self):
-        mf = parse(self._tool("X", "@cmd $(X)"))
-        validate_or_raise(mf)  # should not raise
-
-    def test_validate_or_raise_raises_on_invalid(self):
-        mf = parse(self._tool("X", "@cmd"))
-        with pytest.raises(ValueError, match="X"):
-            validate_or_raise(mf)
-
-    def test_validate_or_raise_includes_all_errors(self):
-        text = (
-            "# <tool>\n# T1.\n# @param A string A\n# </tool>\nfoo:\n\t@echo\n"
-            "# <tool>\n# T2.\n# @param B string B\n# </tool>\nbar:\n\t@echo\n"
-        )
-        mf = parse(text)
-        with pytest.raises(ValueError) as exc_info:
-            validate_or_raise(mf)
-        msg = str(exc_info.value)
-        assert "foo" in msg
-        assert "bar" in msg
-
-    # ── define SYSTEM_PROMPT ──────────────────────────────────────────────────
-
-    def test_define_system_prompt_single_line(self):
-        mf = parse("define SYSTEM_PROMPT\nYou are a bot.\nendef")
-        assert mf.system_prompt == "You are a bot."
-
-    def test_define_system_prompt_multiline(self):
-        mf = parse("define SYSTEM_PROMPT\nLine one.\nLine two.\nendef")
-        assert mf.system_prompt == "Line one.\nLine two."
-
-    def test_define_system_prompt_blank_line_preserved(self):
-        mf = parse("define SYSTEM_PROMPT\nFirst.\n\nSecond.\nendef")
-        assert mf.system_prompt == "First.\n\nSecond."
-
-    def test_define_system_prompt_takes_precedence_over_comment_block(self):
-        """define SYSTEM_PROMPT wins over the legacy # <system> block."""
-        text = (
-            "# <system>\n# Legacy prompt.\n# </system>\n"
-            "define SYSTEM_PROMPT\nNew prompt.\nendef"
-        )
-        mf = parse(text)
-        assert mf.system_prompt == "New prompt."
-
-    def test_define_system_prompt_with_dollar_signs(self):
-        mf = parse("define SYSTEM_PROMPT\nYou cost $5 today.\nendef")
-        assert mf.system_prompt == "You cost $5 today."
-
-    def test_define_non_system_stored_as_variable(self):
-        mf = parse("define FRAG\nhello world\nendef")
-        assert mf.variables["FRAG"].value == "hello world"
-        assert mf.variables["FRAG"].flavor == "define"
-
-    def test_define_does_not_create_rule(self):
-        mf = parse("define SYSTEM_PROMPT\nHi.\nendef\nbuild:")
-        assert len(mf.rules) == 1
-
-    def test_indented_endef_does_not_terminate_define_block(self):
-        # An indented `endef` (e.g. inside a system-prompt example) must NOT
-        # end the outer define block — only a column-0 `endef` terminates it.
-        mk = (
-            "define SYSTEM_PROMPT\n"
-            "Use this format:\n"
-            "  define SYSTEM_PROMPT\n"
-            "  You are ...\n"
-            "  endef\n"  # indented — must be ignored
-            "  # <tool>\n"  # must be ignored (still inside define block)
-            "  # @param X string desc\n"
-            "  # </tool>\n"
-            "  tool:\n"
-            "\t@echo $(X)\n"
-            "endef\n"  # column-0 — terminates the block
-            ".PHONY: real-tool\n"
-            "# <tool>\n"
-            "# Real tool.\n"
-            "# @param Y string desc\n"
-            "# </tool>\n"
-            "real-tool:\n"
-            "\t@echo $(Y)\n"
-        )
-        mf = parse(mk)
-        # System prompt captures everything up to the column-0 endef
-        assert "Use this format:" in mf.system_prompt
-        assert "  endef" in mf.system_prompt
-        # Only one tool rule — the real one, not the example
-        tool_rules = [r for r in mf.rules if r.description is not None]
-        assert len(tool_rules) == 1
-        assert tool_rules[0].target == "real-tool"
+    mf = parse(mk)
+    # System prompt captures everything up to the column-0 endef
+    assert "Use this format:" in mf.system_prompt
+    assert "  endef" in mf.system_prompt
+    # Only one rule — the real one, not the one inside the prompt example
+    assert len(mf.rules) == 1
+    assert mf.rules[0].target == "real-tool"
+    assert mf.rules[0].recipes == ["@echo $(Y)"]
+    assert mf.rules[0].is_phony
