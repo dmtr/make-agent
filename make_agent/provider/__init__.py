@@ -22,6 +22,7 @@ from .base import (
     is_corrupt_message_history,
 )
 from .openai import OpenAIProvider
+from .step import StepResult, StepToolCall, read_step, stream_step
 
 
 def provider_name_for(model: str) -> str:
@@ -69,7 +70,11 @@ __all__ = [
     "ToolCallDelta",
     "ToolCallStart",
     "UsageDelta",
+    "StepResult",
+    "StepToolCall",
     "is_context_exceeded",
+    "read_step",
+    "stream_step",
     "is_corrupt_message_history",
     "provider_for",
     "provider_name_for",
