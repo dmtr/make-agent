@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import asyncio
 import time
-from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -36,8 +35,10 @@ from make_agent.agent_core import (
     ToolStarted,
     TurnCancelled,
     TurnFinished,
+    TurnNotice,
     TurnStarted,
 )
+from make_agent.agent_core.lifecycle import join_cleanup
 from make_agent.memory import Memory
 from prompt_toolkit.application import Application
 from prompt_toolkit.completion import WordCompleter
@@ -48,6 +49,7 @@ from prompt_toolkit.layout.controls import FormattedTextControl
 from prompt_toolkit.styles import Style
 from prompt_toolkit.widgets import Frame, TextArea
 
+from .backend import ManagerShellBackend, ShellBackend
 from .user_messages import UserMessagesManager
 
 # ── status / enums ──────────────────────────────────────────────────────────────
@@ -170,6 +172,10 @@ class TurnBlock:
     elapsed: float = 0.0
     tokens: int = 0
     start_time: float = field(default_factory=time.time)
+    # Bridge identity of this turn; used for backend get_turn_details lookups.
+    turn_id: str = ""
+    # Terminal notices for this turn — rendered distinctly, never as the answer.
+    notices: list[str] = field(default_factory=list)
 
     def render_response(self) -> str:
         """Render only the user message header + LLM answer lines + turn footer."""
@@ -182,6 +188,12 @@ class TurnBlock:
         # Assistant response body
         for line in self.response_lines:
             parts.append(f"  {line}")
+
+        # Terminal notices — kept distinct from the answer, never merged into it
+        if self.notices:
+            parts.append("")
+            for notice in self.notices:
+                parts.append(f"  ℹ {notice}")
 
         # Turn footer — always shown for finished turns
         if self.state != "streaming":
@@ -218,6 +230,12 @@ class TurnBlock:
         # Assistant response body
         for line in self.response_lines:
             parts.append(f"  {line}")
+
+        # Terminal notices — kept distinct from the answer, never merged into it
+        if self.notices:
+            parts.append("")
+            for notice in self.notices:
+                parts.append(f"  ℹ {notice}")
 
         # Tool activity block — show every tool individually, never collapse
         if self.tools:
@@ -257,9 +275,10 @@ class ShellState:
         self.transcript_focused: bool = False
         self.viewed_turn_index: Optional[int] = None  # None = always follow latest
         self.current_alert: Optional[InlineAlert] = None
+        self.details_visible: bool = False
 
-    def new_turn(self, message: str) -> TurnBlock:
-        turn = TurnBlock(user_message=message)
+    def new_turn(self, message: str, turn_id: str = "") -> TurnBlock:
+        turn = TurnBlock(user_message=message, turn_id=turn_id)
         self.transcript.append(turn)
         self.current_turn = turn
         self.status = AgentStatus.STREAMING
@@ -290,17 +309,37 @@ class ShellState:
 
 
 class MakeAgentShell:
-    """Interactive full-screen shell backed by an :class:`AgentManager`."""
+    """Interactive full-screen shell driven by a :class:`ShellBackend`.
+
+    The historical constructor ``MakeAgentShell(agent_manager, session_id, model,
+    memory)`` wraps the manager in the default :class:`ManagerShellBackend`;
+    alternative runtimes pass ``backend=`` (plus ``model=`` for the header and
+    an optional ``application_name`` used to brand the UI).
+    """
 
     def __init__(
         self,
-        agent_manager: AgentManager,
-        session_id: str,
-        model: str,
+        agent_manager: Optional[AgentManager] = None,
+        session_id: Optional[str] = None,
+        model: str = "",
         memory: Optional[Memory] = None,
+        *,
+        backend: Optional[ShellBackend] = None,
+        application_name: str = "make-agent",
     ) -> None:
+        if backend is None:
+            if agent_manager is None or session_id is None:
+                raise ValueError(
+                    "MakeAgentShell requires either backend= or both "
+                    "agent_manager and session_id."
+                )
+            backend = ManagerShellBackend(agent_manager, session_id)
+        self._backend = backend
+        # Kept for backwards compatibility with pre-backend callers/tests.
         self._agent_manager = agent_manager
         self._session_id = session_id
+        self._application_name = application_name
+        self._capabilities = backend.capabilities
         self._command_queue: asyncio.Queue[ShellCommand] = asyncio.Queue()
         self._event_queue: asyncio.Queue[ShellEvent] = asyncio.Queue()
         self._state = ShellState(model=model)
@@ -309,13 +348,23 @@ class MakeAgentShell:
         self._response_area: Optional[TextArea] = None
         self._tools_area: Optional[TextArea] = None
         self._history_manager = UserMessagesManager(memory) if memory else None
+        self._details_cache: dict[str, str] = {}
+        self._rendered_details_turn_id: str | None = None
+        # Reserved synchronously at the input boundary so a rapid second
+        # Enter cannot schedule a competing turn task.
+        self._turn_scheduled: bool = False
+        self._turn_task: asyncio.Future | None = None
+        self._approval_task: asyncio.Task | None = None
+        # Only expose the commands the backend actually supports.
         self._commands: dict[str, Any] = {
             "exit": self._cmd_exit,
             "quit": self._cmd_exit,
-            "export": self._cmd_export,
-            "stats": self._cmd_stats,
-            "help": self._cmd_help,
         }
+        if self._capabilities.export:
+            self._commands["export"] = self._cmd_export
+        if self._capabilities.stats:
+            self._commands["stats"] = self._cmd_stats
+        self._commands["help"] = self._cmd_help
 
     # ── rendering ───────────────────────────────────────────────────────────────
 
@@ -357,7 +406,31 @@ class MakeAgentShell:
 
     def _render_tools(self) -> str:
         turn = self._viewed_turn()
-        return turn.render_tools() if turn else ""
+        if turn is None:
+            return ""
+        if self._state.details_visible and self._capabilities.details:
+            return self._render_turn_details(turn)
+        return turn.render_tools()
+
+    def _render_turn_details(self, turn: TurnBlock) -> str:
+        """Render the backend-provided code & output panel for *turn*.
+
+        While the turn is still streaming, details are fetched live on every
+        render — an early view must not freeze an empty or partial result.
+        Once the turn is finished, the fetched value is cached.
+        """
+        if not turn.turn_id:
+            return turn.render_tools()
+        finished = turn.state != "streaming"
+        text = self._details_cache.get(turn.turn_id) if finished else None
+        if text is None:
+            try:
+                text = self._backend.get_turn_details(turn.turn_id)
+            except Exception as exc:
+                text = f"details unavailable: {exc}"
+            if finished:
+                self._details_cache[turn.turn_id] = text
+        return text
 
     def _refresh(self) -> None:
         """Update the response and tools areas and invalidate the app."""
@@ -373,8 +446,27 @@ class MakeAgentShell:
                 self._response_area.window.vertical_scroll = 999999
         if self._tools_area is not None:
             tools_text = self._render_tools()
-            self._tools_area.text = tools_text
-            if self._state.viewed_turn_index is None:
+            viewed = self._viewed_turn()
+            details_id = (
+                viewed.turn_id if viewed and self._state.details_visible else None
+            )
+            same_details = (
+                details_id is not None and details_id == self._rendered_details_turn_id
+            )
+            if self._tools_area.text != tools_text:
+                cursor = self._tools_area.buffer.cursor_position
+                scroll = self._tools_area.window.vertical_scroll
+                self._tools_area.text = tools_text
+                if same_details:
+                    self._tools_area.buffer.cursor_position = min(
+                        cursor, len(tools_text)
+                    )
+                    self._tools_area.window.vertical_scroll = scroll
+            self._rendered_details_turn_id = details_id
+            if (
+                self._state.viewed_turn_index is None
+                and not self._state.details_visible
+            ):
                 self._tools_area.window.vertical_scroll = 999999
         if self._app is not None:
             self._app.invalidate()
@@ -400,7 +492,7 @@ class MakeAgentShell:
             text="",
             height=8,
             scrollbar=True,
-            focusable=False,
+            focusable=Condition(lambda: state.details_visible),
             read_only=True,
             wrap_lines=True,
             style="fg:#7a8494",
@@ -451,12 +543,10 @@ class MakeAgentShell:
                 position = f"Turn {n}"
             else:
                 position = f"Turn {idx + 1}/{n}"
-            return [
-                (
-                    "class:hint.transcript",
-                    f"  ► {position}  Ctrl+P prev  Ctrl+N next  ↑↓ scroll  Ctrl+T exit",
-                )
-            ]
+            keys = f"  ► {position}  Ctrl+P prev  Ctrl+N next  ↑↓ scroll  Ctrl+T exit"
+            if self._capabilities.details:
+                keys += "  Ctrl+O code/output"
+            return [("class:hint.transcript", keys)]
 
         hint_control = FormattedTextControl(
             lambda: (
@@ -471,7 +561,8 @@ class MakeAgentShell:
                         else [
                             (
                                 "class:hint",
-                                "  /help /stats /export /exit   ↑↓ history   Alt+Enter newline   Ctrl+T transcript",
+                                f"  {' '.join('/' + name for name in self._commands)}"
+                                "   ↑↓ history   Alt+Enter newline   Ctrl+T transcript",
                             )
                         ]
                     )
@@ -494,11 +585,16 @@ class MakeAgentShell:
         )
         header_window = VSplit([header_left, header_right], height=1)
 
-        # Tools separator line
+        # Tools separator line — relabelled when the code & output panel is shown
+        def _tools_sep_text() -> str:
+            if state.details_visible and self._capabilities.details:
+                return "  ──── code & output ────"
+            return "  ──── tools ────"
+
         tools_sep = Window(
             height=1,
             content=FormattedTextControl(
-                lambda: [("class:tools.sep", "  ──── tools ────")]
+                lambda: [("class:tools.sep", _tools_sep_text())]
             ),
         )
 
@@ -530,7 +626,10 @@ class MakeAgentShell:
         root = HSplit(
             [
                 header_window,
-                Frame(body=HSplit([composer_input, hint_window]), title=""),
+                Frame(
+                    body=HSplit([composer_input, hint_window]),
+                    title=self._application_name,
+                ),
                 turn_frame,
                 footer_window,
             ]
@@ -541,7 +640,7 @@ class MakeAgentShell:
         def _set_transcript_focus(enabled: bool) -> None:
             state.transcript_focused = enabled
             if enabled:
-                layout.focus(response_area)
+                layout.focus(tools_area if state.details_visible else response_area)
             else:
                 # Reset history view when exiting — return to live latest turn
                 state.viewed_turn_index = None
@@ -555,7 +654,8 @@ class MakeAgentShell:
             if state.status != AgentStatus.IDLE or state.transcript_focused:
                 return
 
-            text = composer_input.text.strip()
+            raw = composer_input.text
+            text = raw.strip()
             if not text:
                 return
 
@@ -564,13 +664,17 @@ class MakeAgentShell:
                 self._history_manager.submit()  # Reset nav state after sending
 
             if text.startswith("/"):
-                should_exit = self._dispatch_command(text[1:])
+                should_exit = self._dispatch_command(text, original=raw)
                 if should_exit:
                     event.app.exit()
                 else:
                     self._refresh()
             else:
-                asyncio.ensure_future(self._run_turn(text))
+                # Chat input is sent exactly as typed — leading/trailing
+                # whitespace and multiline content preserved.
+                self._start_turn(
+                    raw if self._capabilities.unknown_commands_to_chat else text
+                )
 
         # Only bind up/down for history navigation when composer is focused,
         # idle, and memory is available — so arrow keys still scroll the
@@ -655,6 +759,18 @@ class MakeAgentShell:
                 state.viewed_turn_index += 1
             self._refresh()
 
+        # Opt-in per-turn code & output panel, backed by the backend.
+        if self._capabilities.details:
+
+            @kb.add("c-o")
+            def _on_ctrl_o(event) -> None:
+                if not state.transcript:
+                    return
+                state.details_visible = not state.details_visible
+                state.transcript_focused = True
+                layout.focus(tools_area if state.details_visible else response_area)
+                self._refresh()
+
         @kb.add("y", filter=approval_active)
         def _on_y(event) -> None:
             fut = state._approval_future
@@ -709,15 +825,25 @@ class MakeAgentShell:
         return True
 
     def _cmd_export(self) -> bool:
-        path = self._agent_manager.export_conversation(self._session_id)
+        path = self._backend.export_conversation()
         if path:
             self._state.add_alert("INFO", f"Conversation exported to {path}")
         else:
             self._state.add_alert("INFO", "Nothing to export yet.")
         return False
 
+    def _get_turn_stats(self) -> dict:
+        """Token stats via the backend, or {} when unsupported/unavailable."""
+        if not self._capabilities.stats:
+            return {}
+        try:
+            return self._backend.get_token_stats()
+        except Exception as exc:
+            self._state.add_alert("WARNING", f"Stats unavailable: {exc}")
+            return {}
+
     def _cmd_stats(self) -> bool:
-        stats = self._agent_manager.get_token_stats(self._session_id)
+        stats = self._get_turn_stats()
         if not stats:
             self._state.add_alert(
                 "INFO",
@@ -740,9 +866,35 @@ class MakeAgentShell:
         )
         return False
 
-    def _dispatch_command(self, line: str) -> bool:
-        """Dispatch a /command. Returns True if the shell should exit."""
-        name, *_ = line.strip().split(None, 1)
+    def _dispatch_command(self, text: str, original: Optional[str] = None) -> bool:
+        """Dispatch a /command (including its leading slash).
+
+        *original* is the unstripped composer text.  For backends with
+        ``unknown_commands_to_chat`` only exact command-only input dispatches;
+        everything else (extra words/lines, unsupported commands) is routed
+        to chat with *original* preserved verbatim — leading/trailing
+        whitespace and multiline content intact.  Default backends keep the
+        historical parsing: first token dispatches, anything unknown warns.
+        Returns True if the shell should exit.
+        """
+        if original is None:
+            original = text
+        if self._capabilities.unknown_commands_to_chat:
+            body = text.strip()[1:]
+            # Only exact command-only input dispatches; anything with extra
+            # words or lines ("/help please…", "/exit code…") and any
+            # unsupported slash input ("/code …", "/stats" when hidden) is
+            # chat content for this backend and is sent verbatim.
+            handler = self._commands.get(body)
+            if handler is not None:
+                return handler()
+            self._start_turn(original)
+            return False
+        body = text[1:].strip()
+        if not body:
+            self._state.add_alert("WARNING", "Unknown command: /")
+            return False
+        name, *_ = body.split(None, 1)
         handler = self._commands.get(name)
         if handler is None:
             self._state.add_alert(
@@ -753,145 +905,214 @@ class MakeAgentShell:
 
     # ── event consumption ────────────────────────────────────────────────────────
 
-    async def _consume_turn_events(self, turn: TurnBlock, turn_id: str) -> None:  # noqa: ARG002
+    async def _resolve_approval(self, card, future) -> None:
+        approved = await future
+        card.resolved = approved
+        self._state.pending_approval = None
+        self._state._approval_future = None
+        self._state.status = AgentStatus.STREAMING
+        command = ApproveSkill if approved else DenySkill
+        await self._command_queue.put(command(request_id=card.request_id))
+        self._refresh()
+
+    async def _finish_approval(self) -> None:
+        future = self._state._approval_future
+        if future is not None and not future.done():
+            future.cancel()
+        if self._approval_task is not None:
+            self._approval_task.cancel()
+            await join_cleanup(self._approval_task)
+            self._approval_task = None
+        self._state.pending_approval = None
+        self._state._approval_future = None
+
+    async def _consume_turn_events(self, turn: TurnBlock, turn_id: str) -> None:
         """Read events from the bridge until the current turn ends."""
-        while True:
-            event = await self._event_queue.get()
+        try:
+            while True:
+                event = await self._event_queue.get()
 
-            if isinstance(event, TokenEmitted):
-                # Accumulate tokens into the last response line, splitting on newlines
-                combined = (
-                    "\n".join(turn.response_lines) if turn.response_lines else ""
-                ) + event.text
-                turn.response_lines = combined.split("\n")
-                self._refresh()
+                # Ignore stale events that belong to another turn — the bridge
+                # allows only one active turn, but queued events from a cancelled
+                # turn must never corrupt the current one.
+                event_turn_id = getattr(event, "turn_id", None)
+                if event_turn_id is not None and event_turn_id != turn_id:
+                    continue
 
-            elif isinstance(event, ToolStarted):
-                self._state.active_tool = event.name
-                self._state.status = AgentStatus.TOOL
-                turn.tools.append(ToolRow(name=event.name, args=event.args))
-                self._refresh()
-
-            elif isinstance(event, ToolFinished):
-                self._state.active_tool = None
-                self._state.status = AgentStatus.STREAMING
-                for tr in reversed(turn.tools):
-                    if tr.name == event.name and tr.state == "running":
-                        tr.state = "failed" if event.is_error else "done"
-                        tr.elapsed = (event.duration_ms or 0) / 1000.0
-                        tr.output_preview = (event.output or "")[:200]
-                        break
-                self._refresh()
-
-            elif isinstance(event, ApprovalRequested):
-                card = ApprovalCard(
-                    skill_name=event.skill_name,
-                    target=event.target,
-                    kwargs=event.kwargs,
-                    request_id=event.request_id,
-                )
-                turn.approval = card
-                self._state.pending_approval = card
-                self._state.status = AgentStatus.AWAITING_APPROVAL
-                future: asyncio.Future[bool] = (
-                    asyncio.get_running_loop().create_future()
-                )
-                self._state._approval_future = future
-                self._refresh()
-
-                approved = await future
-
-                card.resolved = approved
-                self._state.pending_approval = None
-                self._state._approval_future = None
-                self._state.status = AgentStatus.STREAMING
-                if approved:
-                    await self._command_queue.put(
-                        ApproveSkill(request_id=event.request_id)
-                    )
-                else:
-                    await self._command_queue.put(
-                        DenySkill(request_id=event.request_id)
-                    )
-                self._refresh()
-
-            elif isinstance(event, (TurnFinished, ManagerError)):
-                stats = self._agent_manager.get_token_stats(self._session_id)
-                if stats:
-                    turn.tokens = stats["total_tokens"] - self._state.total_tokens
-                    self._state.total_tokens = stats["total_tokens"]
-                if isinstance(event, ManagerError):
+                if isinstance(event, ManagerError) and event.turn_id is None:
+                    # Command-level errors are alerts, not a terminal event for
+                    # whichever turn happens to consume the queue next.
                     self._state.add_alert("ERROR", event.message)
-                    self._state.finish_turn(turn, failed=True)
-                else:
-                    self._state.finish_turn(turn)
-                    if (
-                        self._state.current_alert
-                        and self._state.current_alert.level == "COMPACT"
-                    ):
-                        self._state.current_alert = None
-                self._refresh()
-                break
+                    self._refresh()
+                    continue
 
-            elif isinstance(event, TurnCancelled):
-                self._state.finish_turn(turn, cancelled=True)
-                self._refresh()
-                break
+                if (
+                    isinstance(event, TokenEmitted)
+                    and self._capabilities.streaming_answers
+                ):
+                    # Accumulate tokens into the last response line, splitting on newlines
+                    combined = (
+                        "\n".join(turn.response_lines) if turn.response_lines else ""
+                    ) + event.text
+                    turn.response_lines = combined.split("\n")
+                    self._refresh()
 
-            elif isinstance(event, HistoryCompacted):
-                self._state.add_alert(
-                    "COMPACT",
-                    f"context limit — dropped {event.messages_dropped} messages"
-                    f" (retry {event.attempt}/{3})",
-                )
-                # Keep the streaming status active when context is compacted during a turn
-                self._state.status = AgentStatus.STREAMING
-                self._refresh()
+                elif isinstance(event, ToolStarted):
+                    self._state.active_tool = event.name
+                    self._state.status = AgentStatus.TOOL
+                    turn.tools.append(ToolRow(name=event.name, args=event.args))
+                    self._refresh()
 
-            elif isinstance(event, TurnStarted):
-                self._state.status = AgentStatus.STREAMING
-                self._refresh()
+                elif isinstance(event, ToolFinished):
+                    self._state.active_tool = None
+                    self._state.status = AgentStatus.STREAMING
+                    for tr in reversed(turn.tools):
+                        if tr.name == event.name and tr.state == "running":
+                            tr.state = "failed" if event.is_error else "done"
+                            tr.elapsed = (event.duration_ms or 0) / 1000.0
+                            tr.output_preview = (event.output or "")[:200]
+                            break
+                    self._refresh()
 
-            elif isinstance(event, StatusChanged):
-                if event.is_busy:
+                elif isinstance(event, ApprovalRequested):
+                    card = ApprovalCard(
+                        skill_name=event.skill_name,
+                        target=event.target,
+                        kwargs=event.kwargs,
+                        request_id=event.request_id,
+                    )
+                    turn.approval = card
+                    self._state.pending_approval = card
+                    self._state.status = AgentStatus.AWAITING_APPROVAL
+                    future: asyncio.Future[bool] = (
+                        asyncio.get_running_loop().create_future()
+                    )
+                    self._state._approval_future = future
+                    self._refresh()
+
+                    # Do not stop consuming terminal events while the approval UI
+                    # waits for input. Ctrl+C/Shutdown must still close this turn.
+                    self._approval_task = asyncio.create_task(
+                        self._resolve_approval(card, future)
+                    )
+
+                elif isinstance(event, (TurnFinished, ManagerError)):
+                    stats = self._get_turn_stats()
+                    if stats:
+                        turn.tokens = stats["total_tokens"] - self._state.total_tokens
+                        self._state.total_tokens = stats["total_tokens"]
+                    if isinstance(event, ManagerError):
+                        self._state.add_alert("ERROR", event.message)
+                        self._state.finish_turn(turn, failed=True)
+                    else:
+                        # TurnFinished.content is the authoritative answer, even
+                        # when the backend emitted no token events at all.
+                        turn.response_lines = (
+                            event.content.split("\n") if event.content else []
+                        )
+                        self._state.finish_turn(turn)
+                        if (
+                            self._state.current_alert
+                            and self._state.current_alert.level == "COMPACT"
+                        ):
+                            self._state.current_alert = None
+                    self._refresh()
+                    break
+
+                elif isinstance(event, TurnCancelled):
+                    self._state.finish_turn(turn, cancelled=True)
+                    self._refresh()
+                    break
+
+                elif isinstance(event, HistoryCompacted):
+                    self._state.add_alert(
+                        "COMPACT",
+                        f"context limit — dropped {event.messages_dropped} messages"
+                        f" (retry {event.attempt}/{3})",
+                    )
+                    # Keep the streaming status active when context is compacted during a turn
                     self._state.status = AgentStatus.STREAMING
                     self._refresh()
 
+                elif isinstance(event, TurnNotice):
+                    # Terminal notice for this turn — stored separately and never
+                    # rendered as the answer.
+                    turn.notices.append(event.message)
+                    turn.response_lines = []
+                    self._state.finish_turn(turn)
+                    self._refresh()
+                    break
+
+                elif isinstance(event, TurnStarted):
+                    self._state.status = AgentStatus.STREAMING
+                    self._refresh()
+
+                elif isinstance(event, StatusChanged):
+                    if event.is_busy:
+                        self._state.status = AgentStatus.STREAMING
+                        self._refresh()
+        finally:
+            await self._finish_approval()
+
     # ── agent turn ───────────────────────────────────────────────────────────────
+
+    def _start_turn(self, message: str) -> None:
+        """Reserve the single active turn synchronously, then schedule it.
+
+        The reservation happens before the event loop can run the task, so
+        a rapid second Enter (while status is still IDLE) cannot attach a
+        second TurnBlock to the shared event queue.
+        """
+        if self._turn_scheduled:
+            return
+        self._turn_scheduled = True
+        task = asyncio.ensure_future(self._run_turn(message))
+        self._turn_task = task
+        task.add_done_callback(lambda _: setattr(self, "_turn_scheduled", False))
 
     async def _run_turn(self, message: str) -> None:
         """Send one turn to the bridge and consume events until it finishes."""
+        if self._state.current_turn is not None:
+            # A turn already owns the event queue — never attach a second
+            # TurnBlock to the shared stream.
+            return
         turn_id = str(uuid4())
-        turn = self._state.new_turn(message)
+        turn = self._state.new_turn(message, turn_id=turn_id)
         self._refresh()
         await self._command_queue.put(StartTurn(message=message, turn_id=turn_id))
         try:
             await self._consume_turn_events(turn, turn_id)
+        except asyncio.CancelledError:
+            if turn.state == "streaming":
+                self._state.finish_turn(turn, cancelled=True)
+            raise
         except Exception as e:
             self._state.add_alert("ERROR", str(e))
             self._state.finish_turn(turn, failed=True)
             self._refresh()
+
+    async def _shutdown(self, bridge_task) -> None:
+        await self._command_queue.put(Shutdown())
+        await join_cleanup(bridge_task)
+        if self._turn_task is not None:
+            self._turn_task.cancel()
+            await join_cleanup(self._turn_task)
 
     # ── main loop ────────────────────────────────────────────────────────────────
 
     async def run(self) -> None:
         """Start the interactive full-screen shell."""
         bridge_task = asyncio.create_task(
-            self._agent_manager.run_shell_bridge(
-                self._session_id, self._command_queue, self._event_queue
-            )
+            self._backend.run_shell_bridge(self._command_queue, self._event_queue)
         )
-        self._app = self._build_app()
-        self._refresh()
         try:
+            self._app = self._build_app()
+            self._refresh()
             await self._app.run_async()
         except (KeyboardInterrupt, EOFError):
             pass
         finally:
-            await self._command_queue.put(Shutdown())
-            try:
-                await asyncio.wait_for(bridge_task, timeout=3.0)
-            except (asyncio.TimeoutError, asyncio.CancelledError, Exception):
-                bridge_task.cancel()
-                with suppress(asyncio.CancelledError, Exception):
-                    await bridge_task
+            cleanup = asyncio.create_task(self._shutdown(bridge_task))
+            interrupted = await join_cleanup(cleanup)
+            if interrupted:
+                raise asyncio.CancelledError
