@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from make_agent.agent_core.events import ToolDoneEvent, ToolStartEvent
 from make_agent.agent_core.tracing import TurnTrace
-from make_agent.app_dirs import default_skills_dir, mode_memory_path
+from make_agent.app_dirs import default_skills_dir
 from make_agent.memory import Memory
 from make_agent.memory.evaluation import baseline
 from make_agent.tool_handler import ToolHandler
@@ -18,7 +18,7 @@ from make_agent.tool_handler import ToolHandler
 from .dispatch import ManagedSkills
 from .engine import Engine, evaluate
 from .experience import experience
-from .store import Store
+from .store import Store, state_path
 
 
 def configure(parser):
@@ -104,7 +104,16 @@ def perform(args, store):
     if action == "compare":
         return [store.show(args.first), store.show(args.second)]
     if action in ("run", "discover", "traces", "experience", "propose"):
-        memory = Memory(mode_memory_path("makefile"))
+        path = state_path("memory.db")
+        read_only = action in ("traces", "experience", "propose")
+        if read_only and not path.exists():
+            if action == "traces":
+                return {"groups": [], "unidentified_events": 0}
+            store.version(args.revision)
+            if action == "experience":
+                return {"status": "insufficient", "patterns": {}}
+            raise ValueError("Insufficient evidence for a header-handling draft")
+        memory = Memory.open_readonly(path) if read_only else Memory(path)
         try:
             if action in ("run", "discover"):
                 return operator_run(args, memory)

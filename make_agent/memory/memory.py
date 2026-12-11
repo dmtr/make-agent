@@ -165,6 +165,15 @@ class Memory:
         outcome: str | None = None,
     ) -> list[dict]:
         """Ordered events. Skill/version filters return one result per attempt."""
+        if (
+            self._readonly
+            and not self._get_conn()
+            .execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='execution_traces'"
+            )
+            .fetchone()
+        ):
+            return []
         clauses = []
         params = []
         for column, value in (("session_id", session_id), ("turn_id", turn_id)):

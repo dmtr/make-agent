@@ -1,6 +1,7 @@
 """Project-scoped revision history and human selections. No model-facing mutations."""
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -9,9 +10,9 @@ from make_agent.app_dirs import project_slug
 from .engine import canonical, identity, validate
 
 
-def registry_path():
+def state_path(filename):
     home = Path.home().resolve()
-    path = home / ".make-agent" / project_slug() / "makefile" / "revisions.db"
+    path = home / ".make-agent" / project_slug() / "makefile" / filename
     for entry in (path, *path.parents):
         if entry == home:
             break
@@ -23,10 +24,16 @@ def registry_path():
     return path
 
 
+def registry_path():
+    return state_path("revisions.db")
+
+
 class Store:
     def __init__(self):
         path = registry_path()
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        os.close(fd)
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
