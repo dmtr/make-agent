@@ -61,3 +61,22 @@ def test_review_and_rollback(tmp_path):
             json.loads(row[0])
             for row in conn.execute("SELECT record FROM selections ORDER BY rowid")
         ] == [evaluated, old]
+
+
+def test_terminal_review_entry_point(tmp_path, monkeypatch, capsys):
+    import sys
+    from examples.skill_evaluation import review
+
+    db = tmp_path / "fixture.db"
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    for action, source in (("promote", CANDIDATE), ("rollback", BASELINE)):
+        monkeypatch.setattr(sys, "argv", ["review", action, "--db", str(db)])
+        expected = f"{action} {review.review_id(evaluate(source))}"
+
+        def confirm(prompt):
+            assert expected in prompt
+            return expected
+
+        monkeypatch.setattr("builtins.input", confirm)
+        review.main()
+        assert "Selection recorded." in capsys.readouterr().out

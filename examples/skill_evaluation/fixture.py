@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from pathlib import Path
+import sys
 
 BASELINE = b'{"skip_header":false}\n'
 CANDIDATE = b'{"skip_header":true}\n'
@@ -33,7 +34,11 @@ def evaluate(source):
             )
         )
     return dict(
-        source=digest(source), runner=digest(Path(__file__).read_bytes()), cases=cases
+        source=digest(source),
+        runner=digest(Path(__file__).read_bytes()),
+        interpreter=digest(Path(sys.executable).read_bytes()),
+        runtime=sys.version,
+        cases=cases,
     )
 
 
