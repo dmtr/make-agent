@@ -147,3 +147,22 @@ fingerprints, edit-invalidates-trust, approval-required after changes, and
 the confirmation round-trip. `tests/test_enabled_skills.py` covers list
 filtering; `tests/test_builtin_tools.py` covers tool dispatch of all five
 skill tools.
+
+## Local CSV evaluation and review example
+
+From the checkout, run `python -m examples.skill_evaluation.review report`
+to see the two exact source digests, the controlled runner digest, and both
+case results. The development example counts three lines where two data rows
+were expected. Its proposed edit changes `skip_header` from false to true.
+The header-only held-out example independently expects zero rows.
+
+For a local fixture selection, use the same command with `promote --db PATH`
+or `rollback --db PATH`. The terminal displays the evidence and requires the
+reviewer to type the action and exact review digest. Accepted selections
+append to a local SQLite history. Rollback selects the original fixed version.
+The fixture ledger has no connection to runtime trust or skill installation.
+
+This demonstration uses two allowlisted data literals and one trusted Python
+runner. It relies on the installed Python runtime. General Make recipes,
+arbitrary executable dependencies and isolation for generated code remain
+outside the example.

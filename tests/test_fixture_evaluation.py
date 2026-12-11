@@ -34,3 +34,30 @@ def test_draft_requires_development_evidence():
     assert draft["after"].encode() == CANDIDATE
     assert propose([{**draft["evidence"], "case": "header_only"}]) is None
     assert propose([{**draft["evidence"], "source": digest(CANDIDATE)}]) is None
+
+
+def test_review_and_rollback(tmp_path):
+    import sqlite3
+    import json
+    from examples.skill_evaluation.review import change_selection, review_id
+
+    db = tmp_path / "ledger.db"
+    evaluated = evaluate(CANDIDATE)
+    approve = "promote " + review_id(evaluated)
+    assert not change_selection(db, CANDIDATE, evaluated, "reject")
+    assert not db.exists()
+    with pytest.raises(ValueError):
+        change_selection(db, CANDIDATE + b" ", evaluated, approve)
+    with pytest.raises(ValueError):
+        change_selection(db, CANDIDATE, {**evaluated, "runner": "changed"}, approve)
+    assert change_selection(db, CANDIDATE, evaluated, approve)
+    old = evaluate(BASELINE)
+    assert not change_selection(db, BASELINE, old, approve, rollback=True)
+    assert change_selection(
+        db, BASELINE, old, "rollback " + review_id(old), rollback=True
+    )
+    with sqlite3.connect(db) as conn:
+        assert [
+            json.loads(row[0])
+            for row in conn.execute("SELECT record FROM selections ORDER BY rowid")
+        ] == [evaluated, old]
