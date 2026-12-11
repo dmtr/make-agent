@@ -15,6 +15,17 @@ def _resolve_safe(path: str, base_dir: Path) -> Path | ToolFailure:
     resolved path escapes *base_dir*.
     """
     resolved = (base_dir / path).resolve()
+    state_root = Path.home().resolve() / ".make-agent"
+    if resolved.is_relative_to(state_root):
+        relative = resolved.relative_to(state_root).parts
+        if (
+            len(relative) == 3
+            and relative[1] == "makefile"
+            and relative[2].startswith("revisions.db")
+        ):
+            return ToolFailure(
+                "Revision state can only be changed through operator review."
+            )
     try:
         resolved.relative_to(base_dir.resolve())
     except ValueError:

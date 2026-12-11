@@ -8,6 +8,9 @@ import sys
 from pathlib import Path
 
 
+WORKER_DIGEST = "b6acec729a3beb1dc6facc771b24112f21336bce523c7faac58ed8c0c555281b"
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -40,10 +43,20 @@ def validate(manifest):
 
 class Engine:
     def __init__(self):
-        self.source = Path(__file__).with_name("worker.py").read_bytes()
+        worker = Path(__file__).with_name("worker.py")
+        if worker.is_symlink():
+            raise ValueError("Unexpected evaluator symlink")
+        self.source = worker.read_bytes()
+        if digest(self.source) != WORKER_DIGEST:
+            raise ValueError("Unexpected evaluator implementation")
         self.executable = Path(sys.executable).resolve()
         self.version = identity(
-            [digest(self.source), digest(self.executable.read_bytes()), sys.version]
+            [
+                digest(Path(__file__).read_bytes()),
+                digest(self.source),
+                digest(self.executable.read_bytes()),
+                sys.version,
+            ]
         )
 
     def run(self, manifest, text):
