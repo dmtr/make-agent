@@ -23,3 +23,14 @@ def test_exact_version_comparison():
         assert all(r["passed"] is passed for r in record["cases"])
     with pytest.raises(ValueError):
         evaluate(CANDIDATE + b" ")
+
+
+def test_draft_requires_development_evidence():
+    from examples.skill_evaluation.draft import propose, synthetic_draft
+
+    draft = synthetic_draft()
+    assert draft["evidence"]["samples"] == 1
+    assert draft["before"].encode() == BASELINE
+    assert draft["after"].encode() == CANDIDATE
+    assert propose([{**draft["evidence"], "case": "header_only"}]) is None
+    assert propose([{**draft["evidence"], "source": digest(CANDIDATE)}]) is None
