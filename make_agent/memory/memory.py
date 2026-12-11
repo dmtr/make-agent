@@ -18,6 +18,17 @@ import sqlite3
 from pathlib import Path
 
 _SCHEMA_STATEMENTS = [
+    """CREATE TABLE IF NOT EXISTS execution_traces (
+        id INTEGER PRIMARY KEY,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        session_id TEXT NOT NULL,
+        turn_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        data TEXT NOT NULL
+    )""",
+    "CREATE INDEX IF NOT EXISTS trace_session ON execution_traces(session_id,id)",
+    "CREATE INDEX IF NOT EXISTS trace_turn ON execution_traces(turn_id,id)",
     """
     CREATE TABLE IF NOT EXISTS conversation_state (
         session_id TEXT PRIMARY KEY,
@@ -118,6 +129,48 @@ class Memory:
             )
             conn.execute("DROP TABLE token_usage")
             conn.execute("ALTER TABLE token_usage_new RENAME TO token_usage")
+
+    def append_trace(
+        self, session_id: str, turn_id: str, sequence: int, kind: str, data: dict
+    ) -> None:
+        """Commit a single projected event independently of turn completion."""
+        with self._get_conn() as conn:
+            conn.execute(
+                "INSERT INTO execution_traces(session_id,turn_id,sequence,kind,data) VALUES(?,?,?,?,?)",
+                (session_id, turn_id, sequence, kind, json.dumps(data)),
+            )
+
+    def get_traces(
+        self,
+        *,
+        session_id: str | None = None,
+        turn_id: str | None = None,
+        skill: str | None = None,
+        fingerprint: str | None = None,
+        outcome: str | None = None,
+    ) -> list[dict]:
+        """Ordered events. Skill/version filters return one result per attempt."""
+        clauses = []
+        params = []
+        for column, value in (("session_id", session_id), ("turn_id", turn_id)):
+            if value is not None:
+                clauses.append(f"{column} = ?")
+                params.append(value)
+        if skill is not None or fingerprint is not None:
+            clauses.append("kind = 'tool_result'")
+        for key, value in (
+            ("skill", skill),
+            ("fingerprint", fingerprint),
+            ("outcome", outcome),
+        ):
+            if value is not None:
+                clauses.append(f"json_extract(data, '$.{key}') = ?")
+                params.append(value)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = self._get_conn().execute(
+            "SELECT * FROM execution_traces" + where + " ORDER BY id", params
+        )
+        return [{**row, "data": json.loads(row["data"])} for row in rows]
 
     def store(self, session_id: str, sender: str, message: str) -> None:
         """Store a message from *sender* (``'user'`` or ``'agent'``)."""

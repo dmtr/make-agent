@@ -43,6 +43,56 @@ In-place migrations (`Memory._migrate`) add `session_id` to older `messages`
 rows and rebuild `token_usage` from a legacy `agent`-column layout, keeping
 pre-existing rows searchable.
 
+## Execution traces
+
+The shell enables `AgentManager(..., trace_sink=memory)` for interactive and
+one-shot runs. Embedded managers can omit the sink. Direct `AgenticLoop.arun`
+has no recorder. Existing databases gain `execution_traces` on first open,
+without backfill. Each event commits independently with an integer `id`, UTC
+`created_at`, `session_id`, `turn_id`, one-based per-turn `sequence`, `kind`
+and a JSON `data` object. Session and turn indexes support chronological reads.
+Trace rows never enter FTS, model tools, checkpoints or exports.
+
+```python
+events = memory.get_traces(session_id=session_id)
+attempts = memory.get_traces(skill="web", fingerprint=sha256_hex, outcome="success")
+turn = memory.get_traces(turn_id=attempts[0]["turn_id"]) if attempts else []
+```
+
+Filters combine by equality. Results are dictionaries ordered by insertion ID
+with decoded data. Skill and fingerprint filters select tool results only.
+Join approval requests, decisions and tool starts to results by `data.call_id`.
+A denied request has no start. Trusted execution records the launch digest,
+and approval records the requested digest. Both remain subject to dispatch
+rechecks. A failed recheck describes the attempted version. Missing digests
+are null. No additional authorization is granted.
+
+- `turn_start` gives the model and configured effort. Sum `usage` deltas per
+  request ID, including those marked `compaction`. A `compaction` event gives
+  the retry number and dropped message count. Session statistics are unchanged.
+- `tool_result` outcomes are `success`, `failed`, `denied` and `cancelled`.
+  Errors use categories, including invalid JSON and failed approval rechecks.
+  `turn_end` records `completed`, `failed` or `cancelled`. A completed turn
+  can contain failed tools. Durations use monotonic milliseconds.
+- Writes are best effort. A failure logs a generic warning and can leave
+  sequence gaps. An abrupt exit can leave an unfinished turn. Neither implies
+  that a side effect is safe to retry.
+
+### Retention and redaction
+
+Rows remain in the project database until explicitly deleted. There is no
+automatic expiry. Protect this file like the rest of local memory. Traces
+store no prompt, reply, hidden reasoning, provider state, environment values,
+raw command, file contents, error text or output text. Output is represented
+by its character count. Argument metadata includes count, allowlisted keys,
+bounded numeric limits, skill names and up to 32 explicit target names
+(128 characters each). Empty targets can mean default, invalid or omitted.
+Assignments are discarded. Unknown keys are omitted. Treat identifiers and
+all derived metadata as untrusted data. Never execute them or infer approval
+from them. Keep secrets out of identifiers, since arbitrary opaque secrets
+cannot reliably be distinguished from names. These rules apply to the trace
+table only. Conversation memory, logs and checkpoints have separate policies.
+
 ## What gets stored, and when
 
 `SessionMiddleware.after_response` (see

@@ -102,6 +102,10 @@ class ToolHandler:
 
     get_tool_result = staticmethod(get_tool_result)
 
+    def trusted_fingerprint(self, skill_name: str) -> bytes | None:
+        """Launch digest used by the trust check. Does not reread skill files."""
+        return self._trusted_fingerprints.get(skill_name)
+
     def is_skill_trusted(self, skill_name: str) -> bool:
         """Return True if *skill_name* may execute without user confirmation.
 

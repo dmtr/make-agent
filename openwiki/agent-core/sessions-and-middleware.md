@@ -22,9 +22,15 @@ generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 
 `AgentManager` (`make_agent/agent_core/agent.py`) owns the mapping from session
 IDs to `AgenticLoop` instances and drives turns through a middleware chain.
-Storage is deliberately outside the loop: everything that persists a turn —
-messages, token usage, optional conversation checkpoints — flows through
-`SessionMiddleware` after the event stream is exhausted.
+`SessionMiddleware` saves conversation messages, usage totals and optional
+checkpoints after the event stream is exhausted. For [execution traces](../memory/conversation-memory.md#execution-traces),
+the manager opens a per-request recorder before entering the chain and closes
+it after middleware bookkeeping, including failures and cancellations. The
+recorder observes core events before middleware can transform them. Approval
+decisions are captured when resolved. The loop reports usage deltas and
+malformed tool calls through an optional observer. It has no database dependency.
+The bridge passes through the turn ID and explicitly closes the stream if
+cancelled while awaiting an approval.
 
 ## Session lifecycle
 

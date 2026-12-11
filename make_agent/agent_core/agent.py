@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from contextlib import nullcontext, suppress
+from contextlib import aclosing, nullcontext, suppress
 from pathlib import Path
 from typing import AsyncIterator, Callable
 from uuid import uuid4
 
 from make_agent.protocols import ToolHandlerProtocol
 
+from .tracing import TraceSink, TurnTrace
 from .bridge import (
     ApprovalRequested,
     ApproveSkill,
@@ -66,7 +67,10 @@ class AgentManager:
         self,
         tool_handler: ToolHandlerProtocol,
         middlewares: list[MiddlewareBase] | None = None,
+        *,
+        trace_sink: TraceSink | None = None,
     ) -> None:
+        self._trace_sink = trace_sink
         self._tool_handler = tool_handler
         self._middlewares: list[MiddlewareBase] = (
             middlewares if middlewares is not None else []
@@ -147,14 +151,19 @@ class AgentManager:
     async def _stream_events_core(self, request: Request) -> AsyncIterator[AgentEvent]:
         """Core event-streaming logic. Compact-and-retry is handled by the loop itself."""
         loop = self.get_agent(request.session_id)
-        async for event in self._run_loop(loop, request.message):
+        async for event in self._run_loop(loop, request.message, request.trace):
+            if request.trace:
+                request.trace.observe(event)
             yield event
 
     async def _run_loop(
-        self, loop: AgenticLoop, message: str
+        self, loop: AgenticLoop, message: str, trace: TurnTrace | None = None
     ) -> AsyncIterator[AgentEvent]:
         """Iterate one agent turn, translating callbacks to AgentEvents."""
-        async for cb in loop.astream(message):
+        stream = (
+            loop.astream(message, observer=trace) if trace else loop.astream(message)
+        )
+        async for cb in stream:
             if isinstance(cb, CompactCallback):
                 yield CompactEvent(
                     attempt=cb.attempt, messages_dropped=cb.messages_dropped
@@ -187,16 +196,32 @@ class AgentManager:
                                 skill_name
                             )
                         confirm = ConfirmEvent(
-                            skill_name=skill_name, target=command, kwargs={}
+                            skill_name=skill_name,
+                            target=command,
+                            kwargs={},
+                            fingerprint=requested_fingerprint,
                         )
                         yield confirm
-                        if not await confirm.wait():
+                        allowed = await confirm.wait()
+                        if trace:
+                            trace.decision(allowed)
+                        if not allowed:
                             denial = (
                                 f"User denied execution of '{skill_name}/{command}'"
                             )
                             cb.set_response(denial)
                             continue
+                    elif trace:
+                        try:
+                            digest = getattr(
+                                self._tool_handler, "trusted_fingerprint", None
+                            )
+                            if digest:
+                                requested_fingerprint = digest(skill_name)
+                        except Exception:
+                            logger.warning("Trusted fingerprint unavailable for trace")
                 yield ToolStartEvent(
+                    fingerprint=requested_fingerprint,
                     name=cb.tool_name,
                     args=cb.tool_args.copy(),
                     description=cb.description,
@@ -248,6 +273,11 @@ class AgentManager:
                     output=result.output,
                     is_error=result.is_error,
                     duration_ms=duration_ms,
+                    error="approval_recheck"
+                    if approval_error
+                    else "tool_error"
+                    if result.is_error
+                    else None,
                 )
 
     def _build_chain(self) -> Callable[[Request], AsyncIterator[AgentEvent]]:
@@ -268,7 +298,7 @@ class AgentManager:
         return current
 
     async def astream_events(
-        self, session_id: str, message: str
+        self, session_id: str, message: str, *, turn_id: str | None = None
     ) -> AsyncIterator[AgentEvent]:
         """Stream :class:`AgentEvent` objects for one agent turn.
 
@@ -282,6 +312,29 @@ class AgentManager:
         """
         request = Request(session_id=session_id, message=message)
 
+        if self._trace_sink is not None:
+            loop = self.get_agent(session_id)
+            request.trace = TurnTrace(
+                self._trace_sink,
+                session_id,
+                turn_id or str(uuid4()),
+                loop.model,
+                loop._reasoning_effort,
+            )
+        status = "failed"
+        try:
+            async for event in self._stream_turn(request):
+                yield event
+            status = "completed"
+        except (asyncio.CancelledError, GeneratorExit):
+            status = "cancelled"
+            raise
+        finally:
+            if request.trace:
+                request.trace.finish(status)
+
+    async def _stream_turn(self, request: Request) -> AsyncIterator[AgentEvent]:
+        session_id = request.session_id
         content = ""
         input_tokens = 0
         output_tokens = 0
@@ -416,63 +469,66 @@ class AgentManager:
         current_tool_id: str | None = None
         content = ""
         try:
-            async for event in self.astream_events(session_id, message):
-                if isinstance(event, TokenEvent):
-                    await event_queue.put(
-                        TokenEmitted(turn_id=turn_id, text=event.text)
-                    )
-                elif isinstance(event, ToolStartEvent):
-                    current_tool_id = str(uuid4())
-                    await event_queue.put(
-                        ToolStarted(
-                            turn_id=turn_id,
-                            tool_id=current_tool_id,
-                            name=event.name,
-                            args=event.args,
-                            description=event.description,
+            async with aclosing(
+                self.astream_events(session_id, message, turn_id=turn_id)
+            ) as events:
+                async for event in events:
+                    if isinstance(event, TokenEvent):
+                        await event_queue.put(
+                            TokenEmitted(turn_id=turn_id, text=event.text)
                         )
-                    )
-                elif isinstance(event, ToolDoneEvent):
-                    await event_queue.put(
-                        ToolFinished(
-                            turn_id=turn_id,
-                            tool_id=current_tool_id or "",
-                            name=event.name,
-                            output=event.output,
-                            is_error=event.is_error,
-                            duration_ms=event.duration_ms,
+                    elif isinstance(event, ToolStartEvent):
+                        current_tool_id = str(uuid4())
+                        await event_queue.put(
+                            ToolStarted(
+                                turn_id=turn_id,
+                                tool_id=current_tool_id,
+                                name=event.name,
+                                args=event.args,
+                                description=event.description,
+                            )
                         )
-                    )
-                    current_tool_id = None
-                elif isinstance(event, DoneEvent):
-                    content = event.content
-                elif isinstance(event, ConfirmEvent):
-                    request_id = str(uuid4())
-                    loop = asyncio.get_running_loop()
-                    approval_future: asyncio.Future[bool] = loop.create_future()
-                    pending_approvals[request_id] = approval_future
-                    await event_queue.put(
-                        ApprovalRequested(
-                            request_id=request_id,
-                            turn_id=turn_id,
-                            skill_name=event.skill_name,
-                            target=event.target,
-                            kwargs=event.kwargs,
+                    elif isinstance(event, ToolDoneEvent):
+                        await event_queue.put(
+                            ToolFinished(
+                                turn_id=turn_id,
+                                tool_id=current_tool_id or "",
+                                name=event.name,
+                                output=event.output,
+                                is_error=event.is_error,
+                                duration_ms=event.duration_ms,
+                            )
                         )
-                    )
-                    allowed = await approval_future
-                    if allowed:
-                        event.allow()
-                    else:
-                        event.deny()
-                elif isinstance(event, CompactEvent):
-                    await event_queue.put(
-                        HistoryCompacted(
-                            turn_id=turn_id,
-                            attempt=event.attempt,
-                            messages_dropped=event.messages_dropped,
+                        current_tool_id = None
+                    elif isinstance(event, DoneEvent):
+                        content = event.content
+                    elif isinstance(event, ConfirmEvent):
+                        request_id = str(uuid4())
+                        loop = asyncio.get_running_loop()
+                        approval_future: asyncio.Future[bool] = loop.create_future()
+                        pending_approvals[request_id] = approval_future
+                        await event_queue.put(
+                            ApprovalRequested(
+                                request_id=request_id,
+                                turn_id=turn_id,
+                                skill_name=event.skill_name,
+                                target=event.target,
+                                kwargs=event.kwargs,
+                            )
                         )
-                    )
+                        allowed = await approval_future
+                        if allowed:
+                            event.allow()
+                        else:
+                            event.deny()
+                    elif isinstance(event, CompactEvent):
+                        await event_queue.put(
+                            HistoryCompacted(
+                                turn_id=turn_id,
+                                attempt=event.attempt,
+                                messages_dropped=event.messages_dropped,
+                            )
+                        )
         except asyncio.CancelledError:
             for fut in list(pending_approvals.values()):
                 if not fut.done():
