@@ -97,6 +97,7 @@ class Memory:
     """
 
     def __init__(self, db_path: Path) -> None:
+        self._readonly = False
         self._db_path = db_path
         self._conn: sqlite3.Connection | None = None
 
@@ -104,14 +105,18 @@ class Memory:
     def open_readonly(cls, db_path: Path) -> Memory:
         """Open an existing database without initializing or migrating its schema."""
         memory = cls(db_path)
-        memory._conn = sqlite3.connect(
-            db_path.resolve().as_uri() + "?mode=ro", uri=True
-        )
-        memory._conn.row_factory = sqlite3.Row
+        memory._readonly = True
+        memory._get_conn()
         return memory
 
     def _get_conn(self) -> sqlite3.Connection:
         if self._conn is None:
+            if self._readonly:
+                self._conn = sqlite3.connect(
+                    self._db_path.resolve().as_uri() + "?mode=ro", uri=True
+                )
+                self._conn.row_factory = sqlite3.Row
+                return self._conn
             self._db_path.parent.mkdir(parents=True, exist_ok=True)
             self._conn = sqlite3.connect(str(self._db_path))
             self._conn.row_factory = sqlite3.Row

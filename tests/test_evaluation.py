@@ -71,3 +71,7 @@ def test_attempts_and_boundaries(tmp_path):
     with pytest.raises(sqlite3.OperationalError):
         reader.append_trace("s", "t", 1, "usage", {})
     reader.close()
+    # Memory supports reuse after close; the reader must reopen in read-only mode.
+    with pytest.raises(sqlite3.OperationalError):
+        reader.append_trace("s", "t", 1, "usage", {})
+    reader.close()
