@@ -5,7 +5,7 @@ from collections import defaultdict
 from make_agent.memory.evaluation import _classify
 
 
-def experience(memory, name, rev):
+def experience(memory, name, rev, targets=("apply",)):
     calls = defaultdict(list)
     for row in memory.get_traces():
         data = row["data"]
@@ -16,7 +16,7 @@ def experience(memory, name, rev):
         if any(
             r["data"].get("fingerprint") != rev
             or r["data"].get("skill") != name
-            or r["data"].get("targets") != ["apply"]
+            or tuple(r["data"].get("targets") or ()) != tuple(targets)
             for r in events
         ):
             continue

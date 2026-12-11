@@ -41,6 +41,13 @@ def configure(parser):
         command = commands.add_parser(action)
         for field in fields:
             command.add_argument(field)
+        if action == "experience":
+            command.add_argument(
+                "--skill", help="Analyze an existing Make skill by its source digest"
+            )
+            command.add_argument(
+                "--target", action="append", help="Recorded target, repeat in order"
+            )
         if action == "draft":
             command.add_argument("--parent")
 
@@ -109,7 +116,8 @@ def perform(args, store):
         if read_only and not path.exists():
             if action == "traces":
                 return {"groups": [], "unidentified_events": 0}
-            store.version(args.revision)
+            if not getattr(args, "skill", None):
+                store.version(args.revision)
             if action == "experience":
                 return {"status": "insufficient", "patterns": {}}
             raise ValueError("Insufficient evidence for a header-handling draft")
@@ -119,6 +127,10 @@ def perform(args, store):
                 return operator_run(args, memory)
             if action == "traces":
                 return baseline(memory)
+            if action == "experience" and args.skill:
+                return experience(memory, args.skill, args.revision, args.target or ())
+            if action == "experience" and args.target:
+                raise ValueError("--target requires --skill")
             manifest = store.version(args.revision)["manifest"]
             data = experience(memory, manifest["name"], args.revision)
             if action == "experience":

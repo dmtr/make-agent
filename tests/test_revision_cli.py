@@ -1,5 +1,6 @@
 """Offline CLI lifecycle using a private temporary home and a real terminal for review."""
 
+import hashlib
 import json
 import os
 import pty
@@ -95,13 +96,19 @@ def test_revision_cli(tmp_path):
     assert name in cli("discover")
     # Drive the ordinary run parser and agent loop with only its provider replaced.
     repo = Path(__file__).resolve().parents[1]
+    manual = dbpath.parent / "skills" / "local-example" / "skill.mk"
+    manual.parent.mkdir(parents=True)
+    manual.write_text("summary:\n\t@echo synthetic-output\n")
+    fingerprint = hashlib.sha256(manual.read_bytes()).hexdigest()
     script = """
 import json, sys
 from unittest.mock import patch
 sys.path.insert(0, sys.argv.pop(1))
 from tests.test_agent import MockProvider, _text_chunks, _tool_call_chunks
 from make_agent.main import main
-provider = MockProvider(_tool_call_chunks('id','execute_skill',json.dumps(
+manual_call = _tool_call_chunks('manual','execute_skill',json.dumps(
+    {'name':'local-example','command':'make summary LABEL=synthetic-private-value'}))
+provider = MockProvider(manual_call, manual_call, _tool_call_chunks('id','execute_skill',json.dumps(
     {'name':'csv-total','command':'private-malformed-argument'})), _text_chunks('done'))
 with patch('make_agent.agent_core.loop.provider_for', return_value=provider):
     main()
@@ -137,6 +144,16 @@ with patch('make_agent.agent_core.loop.provider_for', return_value=provider):
             db.execute("select data from execution_traces").fetchall()
         )
 
+    observed = cli(
+        "experience", fingerprint, "--skill", "local-example", "--target", "summary"
+    )
+    assert len(observed["patterns"]["success"]) == 2
+    with sqlite3.connect(memory) as db:
+        trace_data = str(db.execute("select data from execution_traces").fetchall())
+        assert (
+            "synthetic-private-value" not in trace_data
+            and "synthetic-output" not in trace_data
+        )
     assert cli("run", name, data="private-heading\n8\n") == 8
     cli("rollback", a, first, decision=f"rollback {a} {first}")
     assert cli("run", name, data="2\n4\n") == 6

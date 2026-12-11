@@ -189,3 +189,9 @@ averages observed completed-call durations in milliseconds. Model requests
 have no skill-call attribution, so token usage is unknown. Different inputs,
 models, sessions and approval choices can affect the observed rates. A
 difference between fingerprints alone cannot establish improvement.
+
+To inspect repeated outcomes from a manually authored Make skill, use
+`make_agent skills experience FINGERPRINT --skill NAME --target TARGET`.
+Repeat the target option in invocation order for a multi-target call. This
+reads completed trace evidence and returns row IDs for repeated outcomes.
+Only managed numeric CSV revisions support generating a header-handling draft.
