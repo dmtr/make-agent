@@ -1,5 +1,6 @@
 """Interpret only a fixed declarative grammar; launch the trusted worker from pinned bytes."""
 
+import ctypes
 import hashlib
 import json
 import re
@@ -41,6 +42,35 @@ def validate(manifest):
         raise ValueError("Unsupported operation or header setting")
 
 
+def interpreter_digest(executable):
+    """Bind both the launcher and the image supplying the CPython runtime on POSIX."""
+
+    class ImageInfo(ctypes.Structure):
+        _fields_ = [
+            ("filename", ctypes.c_char_p),
+            ("base", ctypes.c_void_p),
+            ("symbol", ctypes.c_char_p),
+            ("address", ctypes.c_void_p),
+        ]
+
+    info = ImageInfo()
+    resolver = getattr(ctypes.CDLL(None), "dladdr", None)
+    if (
+        resolver is None
+        or not resolver(
+            ctypes.cast(ctypes.pythonapi.Py_GetVersion, ctypes.c_void_p),
+            ctypes.byref(info),
+        )
+        or not info.filename
+    ):
+        raise ValueError("Cannot identify the loaded Python runtime")
+    runtime = Path(info.filename.decode()).resolve()
+    images = [digest(executable.read_bytes())]
+    if runtime != executable:
+        images.append(digest(runtime.read_bytes()))
+    return images
+
+
 class Engine:
     def __init__(self):
         worker = Path(__file__).with_name("worker.py")
@@ -54,7 +84,7 @@ class Engine:
             [
                 digest(Path(__file__).read_bytes()),
                 digest(self.source),
-                digest(self.executable.read_bytes()),
+                interpreter_digest(self.executable),
                 sys.version,
             ]
         )
