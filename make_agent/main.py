@@ -249,6 +249,11 @@ def _cmd_run(args: argparse.Namespace) -> None:
         skills_dir = str(default_skills_dir(_SKILL_MODE))
 
     all_names = _discover_skill_names(skills_dir)
+    from make_agent.revisions.dispatch import discover
+
+    managed = discover(skills_dir) if not args.skills_dir else None
+    if managed:
+        all_names = sorted(set(all_names) | set(managed.selected))
     enabled_skills = _parse_enabled_skills(args.enabled_skills, frozenset(all_names))
 
     memory = Memory(db_path)
@@ -261,6 +266,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         enabled_skills=enabled_skills,
         disabled=disabled,
         trusted_skills=trusted_skills,
+        **({"managed": managed} if managed else {}),
     )
 
     # ── persist the resolved session parameters ───────────────────────────────
