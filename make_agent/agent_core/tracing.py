@@ -121,7 +121,9 @@ class TurnTrace:
             elif isinstance(event, ConfirmEvent):
                 self.call_started = time.monotonic()
                 self.call = self._skill(
-                    event.skill_name, event.target, event.fingerprint
+                    event.skill_name,
+                    "apply" if event.managed_csv else event.target,
+                    event.fingerprint,
                 )
                 self.write("approval_requested", **self.call)
             elif isinstance(event, ToolStartEvent):
@@ -130,7 +132,7 @@ class TurnTrace:
                     self.call = (
                         self._skill(
                             event.args.get("name"),
-                            event.args.get("command"),
+                            "apply" if event.managed_csv else event.args.get("command"),
                             event.fingerprint,
                         )
                         if event.name == "execute_skill"

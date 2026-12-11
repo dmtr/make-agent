@@ -30,10 +30,20 @@ class Store:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
+        CREATE TABLE IF NOT EXISTS scope(id INTEGER PRIMARY KEY CHECK(id=1), directory TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS versions(id TEXT PRIMARY KEY, spec TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS evaluations(id TEXT PRIMARY KEY, record TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS decisions(seq INTEGER PRIMARY KEY, name TEXT, revision TEXT, evaluation TEXT, action TEXT);
         """)
+
+        with self.db:
+            project = str(Path.cwd().resolve())
+            self.db.execute("INSERT OR IGNORE INTO scope VALUES (1,?)", (project,))
+            if (
+                self.db.execute("SELECT directory FROM scope WHERE id=1").fetchone()[0]
+                != project
+            ):
+                raise ValueError("Revision state belongs to another project")
 
     def draft(self, manifest, parent=None, evidence=()):
         validate(manifest)
@@ -108,6 +118,9 @@ class Store:
                 if active and active[0] == rev:
                     raise ValueError("Rollback before rejecting an active revision")
             elif action in ("approve", "rollback"):
+                manual = registry_path().parent / "skills" / name
+                if manual.exists() or manual.is_symlink():
+                    raise ValueError("A manual skill already owns this name")
                 self.verified(rev, key, engine)
                 if action == "rollback" and not approved:
                     raise ValueError("Rollback requires previous exact approval")

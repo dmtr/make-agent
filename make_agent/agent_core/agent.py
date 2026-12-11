@@ -180,6 +180,7 @@ class AgentManager:
                 )
             elif isinstance(cb, ToolCallback):
                 is_skill = cb.tool_name == "execute_skill"
+                managed_csv = False
                 needs_confirmation = False
                 requested_fingerprint = None
                 if is_skill:
@@ -187,6 +188,8 @@ class AgentManager:
                     # Show the exact command that execute_skill will run, not
                     # a separate legacy "target" argument.
                     command = cb.tool_args.get("command", "")
+                    managed = getattr(self._tool_handler, "managed", None)
+                    managed_csv = bool(managed and skill_name in managed.selected)
                     needs_confirmation = not self._tool_handler.is_skill_trusted(
                         skill_name
                     )
@@ -200,6 +203,7 @@ class AgentManager:
                             target=command,
                             kwargs={},
                             fingerprint=requested_fingerprint,
+                            managed_csv=managed_csv,
                         )
                         yield confirm
                         allowed = await confirm.wait()
@@ -222,6 +226,7 @@ class AgentManager:
                             logger.warning("Trusted fingerprint unavailable for trace")
                 yield ToolStartEvent(
                     fingerprint=requested_fingerprint,
+                    managed_csv=managed_csv,
                     name=cb.tool_name,
                     args=cb.tool_args.copy(),
                     description=cb.description,
@@ -275,6 +280,10 @@ class AgentManager:
                     duration_ms=duration_ms,
                     error="approval_recheck"
                     if approval_error
+                    else result.output
+                    if managed_csv
+                    and result.is_error
+                    and result.output in ("first_value_invalid", "value_invalid")
                     else "tool_error"
                     if result.is_error
                     else None,

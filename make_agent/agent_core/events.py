@@ -21,6 +21,7 @@ class ToolStartEvent:
     args: dict
     description: str = ""
     fingerprint: bytes | None = None
+    managed_csv: bool = False
 
 
 @dataclass
@@ -57,6 +58,7 @@ class ConfirmEvent:
     )
 
     fingerprint: bytes | None = None
+    managed_csv: bool = False
 
     def allow(self) -> None:
         if not self._future.done():
