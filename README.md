@@ -224,6 +224,34 @@ Up to 3 compaction attempts are made before the request is aborted. A failed
 summary (empty or truncated beyond the retry budget) never replaces the history —
 the request fails instead of corrupting the conversation.
 
+## Reusable model runtime and terminal shell (development APIs)
+
+Applications can reuse the native provider adapters without adopting Makefile
+conversation policy:
+
+- `make_agent.provider.step.read_step` assembles one response with raw tool-call
+  arguments, usage, stop reason, and opaque provider state; it dispatches nothing
+  and retains no history. `stream_step` provides the same assembly with pull-driven
+  text events. Consumers own argument validation and limit/stop-reason policy.
+- `make_agent.agent_core.bridge.run_shell_bridge` accepts a callable from
+  `StartTurn` to an async stream of agent events. It handles single-active turns,
+  approvals, cancellation, shutdown, and translation to shell events. Closeable
+  streams are closed before terminal events are published. Event consumers must
+  continue draining bounded queues during shutdown.
+- `make_agent.agent_shell.MakeAgentShell(backend=..., model=...)` accepts a backend
+  with `capabilities` and `run_shell_bridge(command_queue, event_queue)`. Existing
+  positional manager/session construction still uses the default adapter.
+  `ShellCapabilities` opts into stats/export methods and per-turn details, controls
+  token previews, and can route unsupported slash input to chat verbatim.
+  `TurnFinished.content` is the authoritative answer, including empty content;
+  `TurnNotice` is a distinct terminal notice, not an answer or token preview.
+  For details-capable backends, Ctrl+O focuses the scrollable code/output pane;
+  Ctrl+T returns to the composer and Ctrl+P/N navigate turns.
+
+These APIs are in the development checkout and require a shared-library release
+before downstream applications can depend on them from PyPI. The default CLI's
+Makefile tools, skill trust/approvals, history, stats, and export remain enabled.
+
 ## Development checks
 
 ```
