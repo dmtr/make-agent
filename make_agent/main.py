@@ -430,10 +430,17 @@ def main() -> None:
         default=DEFAULT_USE_PROMPT_CACHE,
         help="Enable prompt caching for the system prompt (Anthropic models only)",
     )
+    from make_agent.revisions import cli as revision_cli
+
+    revision_cli.configure(
+        subparsers.add_parser("skills", help="Manage reviewed local CSV skills")
+    )
     raw = sys.argv[1:]
-    if not raw or raw[0] not in ("run", "-h", "--help"):
+    if not raw or raw[0] not in ("run", "skills", "-h", "--help"):
         raw = ["run"] + raw
     args = parser.parse_args(raw)
+    if args.command == "skills":
+        return revision_cli.run(args)
     _init_logging(args.loglevel)
     _cmd_run(args)
 
