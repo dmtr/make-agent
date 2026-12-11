@@ -170,3 +170,22 @@ sum, output sum, total, distinct model names) to power the `/stats` command.
 `tests/test_memory.py` (the largest test module) covers lazy schema creation,
 migrations, store/search round-trips, sanitizer edge cases, date filtering,
 checkpoint save/has/load, session stats, and the tool executor bindings.
+
+## Compare observed skill attempts
+
+Open an existing tracing database with `Memory.open_readonly(path)`. Call
+`make_agent.memory.evaluation.baseline(memory)` for all groups, or
+`compare(memory, "csv", ("summary",), first_digest, second_digest)` for two
+exact versions. Close the reader when finished. An absent version returns
+`None`. Each ordered target list identifies one invocation, even when Make
+receives multiple goals. Empty or redacted targets are unknown.
+
+A call ID within one session and turn counts once. Success rate divides
+successful tool results by successful plus failed completed calls. Approval
+rechecks and malformed arguments are pre-execution failures. Denials,
+cancellations and incomplete attempts have separate counts. Events missing
+a call ID cannot establish an attempt and are counted separately. Latency
+averages observed completed-call durations in milliseconds. Model requests
+have no skill-call attribution, so token usage is unknown. Different inputs,
+models, sessions and approval choices can affect the observed rates. A
+difference between fingerprints alone cannot establish improvement.

@@ -100,6 +100,16 @@ class Memory:
         self._db_path = db_path
         self._conn: sqlite3.Connection | None = None
 
+    @classmethod
+    def open_readonly(cls, db_path: Path) -> Memory:
+        """Open an existing database without initializing or migrating its schema."""
+        memory = cls(db_path)
+        memory._conn = sqlite3.connect(
+            db_path.resolve().as_uri() + "?mode=ro", uri=True
+        )
+        memory._conn.row_factory = sqlite3.Row
+        return memory
+
     def _get_conn(self) -> sqlite3.Connection:
         if self._conn is None:
             self._db_path.parent.mkdir(parents=True, exist_ok=True)
