@@ -37,6 +37,7 @@ class ToolHandler:
         enabled_skills: frozenset[str] | None = None,
         disabled: frozenset[str] = frozenset(),
         trusted_skills: frozenset[str] = frozenset(),
+        managed=None,
     ) -> None:
         _base_dir = base_dir if base_dir is not None else Path.cwd()
 
@@ -61,6 +62,36 @@ class ToolHandler:
                 path, old_text, new_text, _base_dir
             ),
         }
+        self.managed = managed
+        if managed and managed.selected:
+
+            def list_available(**kwargs):
+                manual = list_makefile_skills(skills_dir, enabled_skills)
+                approved = [
+                    name + ": reviewed local CSV"
+                    for name in sorted(managed.selected)
+                    if enabled_skills is None or name in enabled_skills
+                ]
+                return "\n".join([manual, *approved])
+
+            async def dispatch(name, command, **kwargs):
+                if name in managed.selected:
+                    if enabled_skills is not None and name not in enabled_skills:
+                        return ToolFailure("Skill disabled")
+                    return managed.execute(name, command)
+                return await execute_makefile_skill(
+                    name, command, skills_dir, tool_timeout
+                )
+
+            skill_executors.update(
+                list_skills=list_available,
+                execute_skill=dispatch,
+                read_skill=lambda name, **kw: (
+                    managed.read(name)
+                    if name in managed.selected
+                    else read_makefile_skill(name, skills_dir)
+                ),
+            )
         all_schemas = MAKEFILE_SKILL_SCHEMAS + FILE_SCHEMAS + MEMORY_SCHEMAS
         all_executors = {**skill_executors, **get_memory_executors(memory)}
 
@@ -102,12 +133,18 @@ class ToolHandler:
 
     get_tool_result = staticmethod(get_tool_result)
 
+    def trusted_fingerprint(self, skill_name: str) -> bytes | None:
+        """Launch digest used by the trust check. Does not reread skill files."""
+        return self._trusted_fingerprints.get(skill_name)
+
     def is_skill_trusted(self, skill_name: str) -> bool:
         """Return True if *skill_name* may execute without user confirmation.
 
         Trust always covers a whole skill: every target and parameter. It is
         bound to the skill.mk contents seen at launch.
         """
+        if self.managed and skill_name in self.managed.selected:
+            return False
         if not isinstance(skill_name, str) or self._trusted_skills.isdisjoint(
             ("*", skill_name)
         ):
@@ -119,6 +156,11 @@ class ToolHandler:
 
     def get_skill_fingerprint(self, skill_name: str) -> bytes | None:
         """Identify the current version of a skill's Makefile."""
+        if self.managed and skill_name in self.managed.selected:
+            from make_agent.revisions.engine import Engine
+
+            self.managed.manifest(skill_name, Engine())
+            return bytes.fromhex(self.managed.selected[skill_name][0])
         return skill_fingerprint(skill_name, self._skills_dir)
 
     @property

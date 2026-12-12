@@ -147,3 +147,81 @@ fingerprints, edit-invalidates-trust, approval-required after changes, and
 the confirmation round-trip. `tests/test_enabled_skills.py` covers list
 filtering; `tests/test_builtin_tools.py` covers tool dispatch of all five
 skill tools.
+
+## Local CSV evaluation and review example
+
+From the checkout, run `python -m examples.skill_evaluation.review report`
+to see the two exact source digests, the controlled runner digest, and both
+case results. The development example counts three lines where two data rows
+were expected. Its proposed edit changes `skip_header` from false to true.
+The header-only held-out example independently expects zero rows.
+
+For a local fixture selection, use the same command with `promote --db PATH`
+or `rollback --db PATH`. The terminal displays the evidence and requires the
+reviewer to type the action and exact review digest. Accepted selections
+append to a local SQLite history. Rollback selects the original fixed version.
+The fixture ledger has no connection to runtime trust or skill installation.
+
+This demonstration uses two allowlisted data literals and one trusted Python
+runner. It relies on the installed Python runtime. General Make recipes,
+arbitrary executable dependencies and isolation for generated code remain
+outside the example.
+
+## Product workflow for reviewed numeric CSV skills
+
+Use `make_agent skills` from the project directory. The operator CLI reads
+manifest JSON, fixture JSON and execution input from standard input. The
+supported data format is one signed decimal integer per line, optionally with
+one header line. The operations are `sum`, `count` and `count_positive`.
+The worker accepts 64 KiB per input, rejects nonnumeric data rows and returns
+one integer. A header setting applies to the first line only.
+
+1. Pipe a manifest such as `{"name":"csv-total","operation":"sum","header":false}`
+   to `make_agent skills draft`. Keep the returned revision ID. To author
+   a revision manually, pass `--parent REV`. A draft is inactive.
+2. Pipe a JSON array to `make_agent skills evaluate REV`. For example,
+   `[{"split":"development","input":"1\n2","expected":3},{"split":"held_out","input":"-3\n8","expected":5}]`.
+   Use distinct inputs in each split. A child and its parent run on the
+   same cases. The report includes an ordered pass vector for each revision,
+   the fixtures digest and the evaluator ID. Keep the fixture file locally
+   to reproduce an evaluation. Users control the splits and expected values.
+3. Run `make_agent skills approve REV EVALUATION` in a terminal, inspect the
+   manifest and results, then type the displayed action and full IDs.
+   `make_agent skills discover` lists the selected skill. Pipe numeric CSV
+   to `make_agent skills run csv-total` for credential-free local execution.
+   The default agent's list/read/execute tools also see selected skills next
+   session. Agent-requested calls still require confirmation. An explicit
+   custom Make skills directory uses its own existing discovery behavior.
+4. After repeated runs, inspect `make_agent skills experience REV`. Two
+   distinct completed calls with the same categorized result establish a
+   repeated observation. Example: two first-row numeric failures on the
+   headerless revision support trying `make_agent skills propose REV`.
+   The result is a child revision with header skipping enabled and trace row
+   references. The first row could instead be malformed. Evaluate the draft
+   against representative inputs, including a held-out case, before selecting
+   it. A caller who needs mixed header formats should use separate skills.
+5. Inspect `skills list`, `skills show REV` and `skills compare OLD NEW`.
+   `skills reject REV` records rejection. `skills rollback OLD EVALUATION`
+   requires a prior exact approval and another terminal decision. Existing
+   agent sessions refuse to invoke a selection changed since discovery.
+
+The project memory database retains projected execution events. `skills
+traces` summarizes attempts and `experience` cites local result row IDs.
+The sibling `revisions.db` retains manifests, lineage, evidence references,
+case split labels, digests, pass flags and decision history. These databases
+have no automatic expiry. Deleting revision state removes the corresponding
+ability to rediscover approved skills and roll back. Fixture contents and
+operator stdin/stdout are omitted from both records. Ordinary agent
+conversation history has its own retention, so use the operator stdin path
+for private numeric data.
+
+The candidate selects enums and a boolean. The trusted worker receives
+only these settings and input bytes, with an empty environment, isolated
+Python startup, a neutral working directory and a timeout. No candidate
+can request a path, import, socket or subprocess. This interpreter is for
+the documented grammar only. The installed application, interpreter, OS and
+the operator's private local state are trust dependencies. Digests detect
+content drift and do not authenticate a database rewritten by another
+process acting as the same operating-system user. Use a trusted installation
+outside model-writable project files. The CLI requires a POSIX terminal for
+human review in the tested workflow.

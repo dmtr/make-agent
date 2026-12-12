@@ -56,6 +56,7 @@ async def run(
     agent_manager = AgentManager(
         tool_handler,
         middlewares=[SessionMiddleware(memory)],
+        trace_sink=memory,
     )
     session_id = agent_manager.create_session(agent_config)
     if system_prompt:

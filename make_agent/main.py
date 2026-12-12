@@ -249,6 +249,11 @@ def _cmd_run(args: argparse.Namespace) -> None:
         skills_dir = str(default_skills_dir(_SKILL_MODE))
 
     all_names = _discover_skill_names(skills_dir)
+    from make_agent.revisions.dispatch import discover
+
+    managed = discover(skills_dir) if not args.skills_dir else None
+    if managed:
+        all_names = sorted(set(all_names) | set(managed.selected))
     enabled_skills = _parse_enabled_skills(args.enabled_skills, frozenset(all_names))
 
     memory = Memory(db_path)
@@ -261,6 +266,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
         enabled_skills=enabled_skills,
         disabled=disabled,
         trusted_skills=trusted_skills,
+        **({"managed": managed} if managed else {}),
     )
 
     # ── persist the resolved session parameters ───────────────────────────────
@@ -424,10 +430,17 @@ def main() -> None:
         default=DEFAULT_USE_PROMPT_CACHE,
         help="Enable prompt caching for the system prompt (Anthropic models only)",
     )
+    from make_agent.revisions import cli as revision_cli
+
+    revision_cli.configure(
+        subparsers.add_parser("skills", help="Manage reviewed local CSV skills")
+    )
     raw = sys.argv[1:]
-    if not raw or raw[0] not in ("run", "-h", "--help"):
+    if not raw or raw[0] not in ("run", "skills", "-h", "--help"):
         raw = ["run"] + raw
     args = parser.parse_args(raw)
+    if args.command == "skills":
+        return revision_cli.run(args)
     _init_logging(args.loglevel)
     _cmd_run(args)
 
