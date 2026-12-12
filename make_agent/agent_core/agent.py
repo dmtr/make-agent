@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 import time
 from contextlib import aclosing, nullcontext, suppress
 from pathlib import Path
@@ -148,6 +149,16 @@ class AgentManager:
                 event.deny()
         return result
 
+    def _approval_fingerprint(self, name: str, managed: bool) -> bytes | None:
+        if self._get_skill_fingerprint is None:
+            return None
+        try:
+            return self._get_skill_fingerprint(name)
+        except (ValueError, OSError, sqlite3.Error):
+            if not managed:
+                raise
+            return None
+
     async def _stream_events_core(self, request: Request) -> AsyncIterator[AgentEvent]:
         """Core event-streaming logic. Compact-and-retry is handled by the loop itself."""
         loop = self.get_agent(request.session_id)
@@ -194,10 +205,18 @@ class AgentManager:
                         skill_name
                     )
                     if needs_confirmation:
-                        if self._get_skill_fingerprint is not None:
-                            requested_fingerprint = self._get_skill_fingerprint(
-                                skill_name
+                        requested_fingerprint = self._approval_fingerprint(
+                            skill_name, managed_csv
+                        )
+                        if managed_csv and requested_fingerprint is None:
+                            message = f"Could not verify the selected revision of '{skill_name}'. Review the active revision before retrying."
+                            cb.set_response(message, is_error=True)
+                            if trace:
+                                trace.unverified_skill(skill_name)
+                            yield ToolDoneEvent(
+                                cb.tool_name, message, True, error="approval_recheck"
                             )
+                            continue
                         confirm = ConfirmEvent(
                             skill_name=skill_name,
                             target=command,
@@ -253,11 +272,13 @@ class AgentManager:
                             approval_error = (
                                 f"Could not read skill '{skill_name}' for approval."
                             )
-                        elif requested_fingerprint != self._get_skill_fingerprint(
-                            skill_name
+                        elif requested_fingerprint != self._approval_fingerprint(
+                            skill_name, managed_csv
                         ):
                             approval_error = (
-                                f"Skill '{skill_name}' changed before execution."
+                                f"Could not verify the approved revision of '{skill_name}' before execution."
+                                if managed_csv
+                                else f"Skill '{skill_name}' changed before execution."
                             )
                     if approval_error is None:
                         result = await self._tool_handler.execute(

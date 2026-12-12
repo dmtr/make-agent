@@ -235,3 +235,53 @@ async def test_invalid_arguments_and_optional_sink(tmp_path, enabled):
         assert "private" not in json.dumps(rows)
     else:
         assert rows == []
+
+
+@pytest.mark.parametrize("stage", ["precheck", "dispatch", "verified"])
+async def test_managed_verification_is_per_call(tmp_path, stage):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from make_agent.agent_core.events import ToolDoneEvent
+
+    memory = Memory(tmp_path / "db")
+    handler = _make_handler(tmp_path)
+    handler.managed = SimpleNamespace(selected={"web": True})
+    digest = b"a" * 32
+    failure = ValueError("private verifier detail")
+    reads = {
+        "precheck": [failure],
+        "dispatch": [digest, failure],
+        "verified": [digest, digest],
+    }
+    handler.get_skill_fingerprint = Mock(side_effect=reads[stage])
+    handler.execute = AsyncMock(return_value=get_tool_result("ok", "", 0))
+    manager, sid = setup_turn(
+        memory,
+        handler,
+        SKILL,
+        _tool_call_chunks("b", "list_skills", "{}"),
+        _text_chunks("done"),
+    )
+    confirmations = []
+    async for event in manager.astream_events(sid, "go"):
+        if isinstance(event, ConfirmEvent):
+            confirmations.append(event.fingerprint)
+            event.allow()
+        if (
+            isinstance(event, ToolDoneEvent)
+            and event.name == "execute_skill"
+            and stage != "verified"
+        ):
+            assert event.is_error and event.error == "approval_recheck"
+            assert "verify" in event.output and "private" not in event.output
+    assert confirmations == ([] if stage == "precheck" else [digest])
+    assert [call.args[0] for call in handler.execute.await_args_list] == (
+        ["execute_skill"] if stage == "verified" else []
+    ) + ["list_skills"]
+    rows = memory.get_traces(session_id=sid)
+    assert rows[-1]["data"]["outcome"] == "completed"
+    if stage != "verified":
+        (result,) = memory.get_traces(skill="web")
+        assert result["data"]["error"] == "approval_recheck"
+    if stage == "precheck":
+        assert not any(r["kind"].startswith("approval") for r in rows)

@@ -88,6 +88,10 @@ class TurnTrace:
         except Exception:
             LOGGER.warning("Could not save execution trace event")
 
+    def unverified_skill(self, name: str) -> None:
+        """Attach the failed precheck to its result without recording approval."""
+        self.call = self._skill(name, "apply", None)
+
     def invalid_arguments(self, tool: str) -> None:
         self.write(
             "tool_result",
