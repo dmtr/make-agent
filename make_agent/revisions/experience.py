@@ -7,14 +7,15 @@ from make_agent.memory.evaluation import _classify
 
 def experience(memory, name, rev, targets=("apply",)):
     calls = defaultdict(list)
-    for row in memory.get_traces():
+    for row in memory.experience_events(name, rev, targets):
         data = row["data"]
-        if data.get("tool") == "execute_skill" and data.get("call_id"):
+        if data.get("call_id"):
             calls[row["session_id"], row["turn_id"], data["call_id"]].append(row)
     observations = defaultdict(list)
     for events in calls.values():
         if any(
-            r["data"].get("fingerprint") != rev
+            r["data"].get("tool") != "execute_skill"
+            or r["data"].get("fingerprint") != rev
             or r["data"].get("skill") != name
             or tuple(r["data"].get("targets") or ()) != tuple(targets)
             for r in events

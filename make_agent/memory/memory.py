@@ -17,6 +17,23 @@ import re
 import sqlite3
 from pathlib import Path
 
+EXPERIENCE_EVENTS_SQL = """
+    WITH candidates AS (
+        SELECT DISTINCT session_id, turn_id, json_extract(data, '$.call_id') AS call_id
+        FROM execution_traces
+        WHERE kind = 'tool_result' AND json_extract(data, '$.tool') = 'execute_skill'
+          AND json_extract(data, '$.skill') = ?
+          AND json_extract(data, '$.fingerprint') = ?
+          AND coalesce(json_extract(data, '$.targets'), '[]') = ?
+          AND json_extract(data, '$.call_id') IS NOT NULL
+    )
+    SELECT e.id, e.session_id, e.turn_id, e.kind, e.data
+    FROM candidates c JOIN execution_traces e ON
+        e.session_id = c.session_id AND e.turn_id = c.turn_id
+        AND json_extract(e.data, '$.call_id') = c.call_id
+    ORDER BY e.id
+"""
+
 _SCHEMA_STATEMENTS = [
     """CREATE TABLE IF NOT EXISTS execution_traces (
         id INTEGER PRIMARY KEY,
@@ -27,6 +44,13 @@ _SCHEMA_STATEMENTS = [
         kind TEXT NOT NULL,
         data TEXT NOT NULL
     )""",
+    """CREATE INDEX IF NOT EXISTS trace_skill_result ON execution_traces(
+        json_extract(data, '$.skill'), json_extract(data, '$.fingerprint'),
+        coalesce(json_extract(data, '$.targets'), '[]'))
+        WHERE kind = 'tool_result' AND json_extract(data, '$.tool') = 'execute_skill'""",
+    """CREATE INDEX IF NOT EXISTS trace_call ON execution_traces(
+        session_id, turn_id, json_extract(data, '$.call_id'))
+        WHERE json_extract(data, '$.call_id') IS NOT NULL""",
     "CREATE INDEX IF NOT EXISTS trace_session ON execution_traces(session_id,id)",
     "CREATE INDEX IF NOT EXISTS trace_turn ON execution_traces(turn_id,id)",
     """
@@ -155,6 +179,24 @@ class Memory:
                 (session_id, turn_id, sequence, kind, json.dumps(data)),
             )
 
+    def _missing_trace_table(self):
+        return (
+            self._readonly
+            and not self._get_conn()
+            .execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='execution_traces'"
+            )
+            .fetchone()
+        )
+
+    def experience_events(self, name, revision, targets):
+        """Yield correlated evidence, including rows that contradict a matching result."""
+        if self._missing_trace_table():
+            return
+        params = (name, revision, json.dumps(targets, separators=(",", ":")))
+        for row in self._get_conn().execute(EXPERIENCE_EVENTS_SQL, params):
+            yield {**row, "data": json.loads(row["data"])}
+
     def get_traces(
         self,
         *,
@@ -165,14 +207,7 @@ class Memory:
         outcome: str | None = None,
     ) -> list[dict]:
         """Ordered events. Skill/version filters return one result per attempt."""
-        if (
-            self._readonly
-            and not self._get_conn()
-            .execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='execution_traces'"
-            )
-            .fetchone()
-        ):
+        if self._missing_trace_table():
             return []
         clauses = []
         params = []
