@@ -6,23 +6,19 @@ import asyncio
 import json
 import logging
 import time
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, AsyncGenerator, AsyncIterator, NamedTuple
 
 from make_agent.protocols import ToolHandlerProtocol
 from make_agent.provider import (
-    AssistantState,
     ContextExceededChunk,
     Provider,
     StreamEnd,
     TextDelta,
-    ToolCallDelta,
-    ToolCallStart,
-    UsageDelta,
     provider_for,
     provider_name_for,
 )
+from make_agent.provider.step import StepResult, stream_step
 from make_agent.provider.anthropic import strip_invalidated_thinking
 from make_agent.provider.reasoning import (
     compaction_reasoning_effort,
@@ -59,19 +55,6 @@ class OutputLimitError(RuntimeError):
             "Tool calls from this response were discarded."
         )
         self.partial_content = partial_content
-
-
-@dataclass
-class _Function:
-    name: str
-    arguments: str
-
-
-@dataclass
-class _ToolCall:
-    id: str
-    type: str
-    function: _Function
 
 
 class CallBack:
@@ -314,47 +297,30 @@ class AgenticLoop:
             # Snapshot before each LLM call so we can restore on context overflow.
             snapshot = list(self._messages)
 
-            # Accumulate streaming response.
-            content_parts: list[str] = []
-            tool_call_acc: dict[int, dict] = {}  # index → {id, name, arguments}
-            input_tokens = 0
-            output_tokens = 0
-            context_exceeded = False
-            provider_state: dict | None = None
-            output_limited = False
-
-            async for chunk in self._provider.astream(
+            # Pull-driven: pausing the consumer also pauses provider reads.
+            result: StepResult
+            step_stream = stream_step(
+                self._provider,
                 self._model,
                 self._messages,
                 self._tools,
                 self._max_tokens,
                 use_prompt_cache=self._use_prompt_cache,
                 reasoning_effort=self._reasoning_effort,
-            ):
-                if isinstance(chunk, TextDelta):
-                    content_parts.append(chunk.text)
-                    yield TokenCallback(chunk.text)
-                elif isinstance(chunk, AssistantState):
-                    provider_state = {"provider": chunk.provider, "data": chunk.data}
-                elif isinstance(chunk, StreamEnd):
-                    output_limited = chunk.reason in ("length", "max_tokens")
-                elif isinstance(chunk, ContextExceededChunk):
-                    context_exceeded = True
-                    break
-                elif isinstance(chunk, ToolCallStart):
-                    tool_call_acc[chunk.index] = {
-                        "id": chunk.id,
-                        "name": chunk.name,
-                        "arguments": "",
-                    }
-                elif isinstance(chunk, ToolCallDelta):
-                    if chunk.index in tool_call_acc:
-                        tool_call_acc[chunk.index]["arguments"] += chunk.args_delta
-                elif isinstance(chunk, UsageDelta):
-                    input_tokens += chunk.input_tokens
-                    output_tokens += chunk.output_tokens
+            )
+            try:
+                async for event in step_stream:
+                    if isinstance(event, TextDelta):
+                        yield TokenCallback(event.text)
+                    else:
+                        result = event
+            finally:
+                await step_stream.aclose()
 
-            if context_exceeded:
+            if result.stream_error:
+                raise RuntimeError(result.stream_error)
+
+            if result.context_exceeded:
                 if compact_attempts >= MAX_COMPACT_RETRIES:
                     raise RuntimeError(
                         f"aborted: context window exceeded after {MAX_COMPACT_RETRIES} compact attempts"
@@ -378,23 +344,23 @@ class AgenticLoop:
                 )
                 continue
 
-            content = "".join(content_parts)
+            content = result.content
             model_turns += 1
 
             logger.debug(
                 "[model_response] content=%r tool_calls=%d",
                 content[:120],
-                len(tool_call_acc),
+                len(result.tool_calls),
             )
 
-            if input_tokens or output_tokens:
+            if result.input_tokens or result.output_tokens:
                 yield UsageCallback(
                     model=self._model,
-                    input_tokens=input_tokens,
-                    output_tokens=output_tokens,
+                    input_tokens=result.input_tokens,
+                    output_tokens=result.output_tokens,
                 )
 
-            if output_limited:
+            if result.output_limited:
                 partial_content = content if content.strip() else ""
                 if partial_content:
                     self._messages.append(
@@ -402,50 +368,41 @@ class AgenticLoop:
                     )
                 raise OutputLimitError(partial_content)
 
-            if tool_call_acc:
+            if result.tool_calls:
                 # Missing, empty, or whitespace-only deltas mean no arguments.
-                for tc in tool_call_acc.values():
-                    if not tc["arguments"].strip():
-                        tc["arguments"] = "{}"
+                for tc in result.tool_calls:
+                    if not tc.arguments.strip():
+                        tc.arguments = "{}"
 
-                sorted_tcs = [tool_call_acc[i] for i in sorted(tool_call_acc)]
                 assistant_msg: dict = {
                     "role": "assistant",
                     "content": content,
                     "tool_calls": [
                         {
-                            "id": tc["id"],
+                            "id": tc.id,
                             "type": "function",
                             "function": {
-                                "name": tc["name"],
-                                "arguments": tc["arguments"],
+                                "name": tc.name,
+                                "arguments": tc.arguments,
                             },
                         }
-                        for tc in sorted_tcs
+                        for tc in result.tool_calls
                     ],
                 }
-                tool_calls_to_run = [
-                    _ToolCall(
-                        id=tc["id"],
-                        type="function",
-                        function=_Function(name=tc["name"], arguments=tc["arguments"]),
-                    )
-                    for tc in sorted_tcs
-                ]
 
-                if provider_state is not None:
-                    assistant_msg["_provider_state"] = provider_state
+                if result.provider_state is not None:
+                    assistant_msg["_provider_state"] = result.provider_state
                 self._messages.append(assistant_msg)
 
-                for tc in tool_calls_to_run:
+                for tc in result.tool_calls:
                     if tool_calls_executed >= MAX_TOOL_CALLS_PER_REQUEST:
                         raise RuntimeError(
                             f"aborted: exceeded {MAX_TOOL_CALLS_PER_REQUEST} tool calls in a single request"
                         )
                     tool_calls_executed += 1
-                    target = tc.function.name
+                    target = tc.name
                     try:
-                        arguments = json.loads(tc.function.arguments)
+                        arguments = json.loads(tc.arguments)
                     except json.JSONDecodeError as e:
                         error_output = self._tool_handler.get_tool_result(
                             "", f"malformed JSON arguments: {e}", None
@@ -454,7 +411,7 @@ class AgenticLoop:
                             "[tool_result] %s -> %s, arguments %s",
                             target,
                             error_output,
-                            tc.function.arguments,
+                            tc.arguments,
                         )
                         self._messages.append(
                             {
@@ -463,7 +420,7 @@ class AgenticLoop:
                                 "content": error_output,
                             }
                         )
-                        call_key = f"{target}:{tc.function.arguments}"
+                        call_key = f"{target}:{tc.arguments}"
                         if call_key == last_fail_key:
                             consecutive_failures += 1
                         else:
@@ -473,7 +430,7 @@ class AgenticLoop:
 
                     logger.debug("[tool_call] %s args=%s", target, arguments)
                     tc_cb = ToolCallback(
-                        message=tc.function.arguments,
+                        message=tc.arguments,
                         tool_name=target,
                         tool_args=arguments,
                         tool_call_id=tc.id,
@@ -492,7 +449,7 @@ class AgenticLoop:
                         }
                     )
 
-                    call_key = f"{target}:{tc.function.arguments}"
+                    call_key = f"{target}:{tc.arguments}"
                     if tc_cb.is_error and call_key == last_fail_key:
                         consecutive_failures += 1
                     elif tc_cb.is_error:
@@ -515,8 +472,8 @@ class AgenticLoop:
                     consecutive_failures = 0
             else:
                 assistant_msg = {"role": "assistant", "content": content}
-                if provider_state is not None:
-                    assistant_msg["_provider_state"] = provider_state
+                if result.provider_state is not None:
+                    assistant_msg["_provider_state"] = result.provider_state
                 self._messages.append(assistant_msg)
                 logger.debug("[assistant]\n%s", content)
                 yield MessageCallback(content)

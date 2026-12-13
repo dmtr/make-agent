@@ -115,7 +115,9 @@ class OpenAIProvider:
                         input_tokens=chunk.usage.prompt_tokens,
                         output_tokens=chunk.usage.completion_tokens,
                     )
-                    continue
+                    # Some compatible servers attach usage to the terminal
+                    # choice instead of sending a separate usage-only chunk.
+                    # Usage does not exclude finish reasons or delta content.
 
                 if not chunk.choices:
                     continue
