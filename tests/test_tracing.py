@@ -139,15 +139,16 @@ async def test_cancel_during_approval(tmp_path):
     handler.execute = AsyncMock()
     manager, sid = setup_turn(memory, handler, SKILL)
     queue = asyncio.Queue()
-    task = asyncio.create_task(
-        manager._execute_bridge_turn(sid, "go", "bridge-id", queue, {})
-    )
-    for _ in range(3):
-        await asyncio.wait_for(queue.get(), 2)
+    from make_agent.agent_core.bridge import ApprovalRequested, Shutdown, StartTurn
+
+    commands = asyncio.Queue()
+    task = asyncio.create_task(manager.run_shell_bridge(sid, commands, queue))
+    await commands.put(StartTurn("go", turn_id="bridge-id"))
+    while not isinstance(await asyncio.wait_for(queue.get(), 2), ApprovalRequested):
+        pass
     assert memory.get_traces(turn_id="bridge-id")[-1]["kind"] == "approval_requested"
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await commands.put(Shutdown())
+    await asyncio.wait_for(task, 2)
     assert memory.get_traces(turn_id="bridge-id")[-1]["data"]["outcome"] == "cancelled"
     handler.execute.assert_not_awaited()
 

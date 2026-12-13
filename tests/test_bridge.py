@@ -1,8 +1,9 @@
-"""Tests for the AgentManager queue bridge (run_shell_bridge / _execute_bridge_turn)."""
+"""Tests for the queue bridge (generic run_shell_bridge + AgentManager delegation)."""
 
 from __future__ import annotations
 
 import asyncio
+from typing import AsyncIterator
 from unittest.mock import AsyncMock, MagicMock
 
 
@@ -13,8 +14,10 @@ from make_agent.agent_core import (
     ApproveSkill,
     CancelTurn,
     DenySkill,
+    DoneEvent,
     ManagerError,
     MessageCallback,
+    NoticeEvent,
     ShellCommand,
     ShellEvent,
     Shutdown,
@@ -25,8 +28,10 @@ from make_agent.agent_core import (
     TokenEmitted,
     TurnCancelled,
     TurnFinished,
+    TurnNotice,
     ToolCallback,
     TokenCallback,
+    run_shell_bridge,
 )
 from make_agent.tool_handler.runner import get_tool_result
 
@@ -400,3 +405,131 @@ async def test_bridge_shutdown_exits_cleanly():
     await asyncio.wait_for(bridge_task, timeout=5)
     assert bridge_task.done()
     assert not bridge_task.cancelled()
+
+
+# ── generic bridge worker (fake turn_stream) ──────────────────────────────────
+
+
+async def _drive_generic_bridge(
+    turn_stream,
+    commands: list[ShellCommand],
+    *,
+    stop_after: int = 1,
+    timeout: float = 5.0,
+) -> list[ShellEvent]:
+    """Drive the generic bridge with *commands*, collect terminal events."""
+    cmd_q: asyncio.Queue[ShellCommand] = asyncio.Queue()
+    evt_q: asyncio.Queue[ShellEvent] = asyncio.Queue()
+
+    bridge_task = asyncio.create_task(run_shell_bridge(turn_stream, cmd_q, evt_q))
+    for cmd in commands:
+        await cmd_q.put(cmd)
+
+    collected: list[ShellEvent] = []
+    terminal_count = 0
+    while terminal_count < stop_after:
+        event = await asyncio.wait_for(evt_q.get(), timeout=timeout)
+        collected.append(event)
+        if isinstance(event, (TurnFinished, TurnNotice, TurnCancelled, ManagerError)):
+            terminal_count += 1
+    try:
+        while True:
+            collected.append(await asyncio.wait_for(evt_q.get(), timeout=0.05))
+    except asyncio.TimeoutError:
+        pass
+    await cmd_q.put(Shutdown())
+    await asyncio.wait_for(bridge_task, timeout=timeout)
+    return collected
+
+
+async def test_generic_bridge_final_only_answer():
+    """A backend with no token events still yields an authoritative answer."""
+
+    async def turn_stream(cmd: StartTurn) -> AsyncIterator:
+        yield DoneEvent(content="final answer only")
+
+    events = await _drive_generic_bridge(
+        turn_stream, [StartTurn(message="hi", turn_id="t1")]
+    )
+
+    assert not any(isinstance(e, TokenEmitted) for e in events)
+    finished = next(e for e in events if isinstance(e, TurnFinished))
+    assert finished.turn_id == "t1"
+    assert finished.content == "final answer only"
+
+
+async def test_generic_bridge_notice_event_maps_to_turn_notice():
+    """NoticeEvent is translated to TurnNotice, distinct from the answer."""
+
+    async def turn_stream(cmd: StartTurn) -> AsyncIterator:
+        yield NoticeEvent(message="budget spent")
+
+    events = await _drive_generic_bridge(
+        turn_stream, [StartTurn(message="hi", turn_id="t1")]
+    )
+
+    notices = [e for e in events if isinstance(e, TurnNotice)]
+    assert len(notices) == 1
+    assert notices[0].turn_id == "t1"
+    assert notices[0].message == "budget spent"
+    assert not any(isinstance(e, TurnFinished) for e in events)
+
+
+async def test_generic_bridge_cancel_then_new_turn_accepted():
+    """CancelTurn flushes the dying task; the next StartTurn is accepted."""
+
+    async def turn_stream(cmd: StartTurn) -> AsyncIterator:
+        if cmd.message == "hang":
+            await asyncio.sleep(3600)
+            yield DoneEvent(content="never")
+        else:
+            yield DoneEvent(content="second answer")
+
+    events = await _drive_generic_bridge(
+        turn_stream,
+        [
+            StartTurn(message="hang", turn_id="t1"),
+            CancelTurn(),
+            StartTurn(message="next", turn_id="t2"),
+        ],
+        stop_after=2,
+    )
+
+    assert any(isinstance(e, TurnCancelled) and e.turn_id == "t1" for e in events)
+    errors = [e for e in events if isinstance(e, ManagerError)]
+    assert errors == []  # second StartTurn was not rejected
+    finished = [e for e in events if isinstance(e, TurnFinished)]
+    assert len(finished) == 1
+    assert finished[0].turn_id == "t2"
+    assert finished[0].content == "second answer"
+
+
+async def test_generic_bridge_shutdown_cancels_active_turn():
+    """Shutdown cancels the active turn and lets the bridge return cleanly."""
+
+    async def turn_stream(cmd: StartTurn) -> AsyncIterator:
+        await asyncio.sleep(3600)
+        yield DoneEvent(content="never")
+
+    cmd_q: asyncio.Queue[ShellCommand] = asyncio.Queue()
+    evt_q: asyncio.Queue[ShellEvent] = asyncio.Queue()
+    bridge_task = asyncio.create_task(run_shell_bridge(turn_stream, cmd_q, evt_q))
+
+    await cmd_q.put(StartTurn(message="hi", turn_id="t1"))
+    # Wait for the busy transition so the turn task really is active.
+    while True:
+        event = await asyncio.wait_for(evt_q.get(), timeout=5)
+        if isinstance(event, StatusChanged) and event.is_busy:
+            break
+
+    await cmd_q.put(Shutdown())
+    await asyncio.wait_for(bridge_task, timeout=5)
+    assert bridge_task.done()
+    assert not bridge_task.cancelled()
+    # Drain remaining events to confirm TurnCancelled was emitted before return.
+    cancelled_seen = False
+    while not evt_q.empty():
+        event = evt_q.get_nowait()
+        if isinstance(event, TurnCancelled) and event.turn_id == "t1":
+            cancelled_seen = True
+    assert cancelled_seen

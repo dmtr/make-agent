@@ -1,4 +1,4 @@
-"""Agent event types emitted by :class:`~make_agent.agent_core.AgentManager`."""
+"""Agent event types shared by runtime loops and the terminal queue bridge."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class ToolDoneEvent:
 
 @dataclass
 class DoneEvent:
-    """The LLM produced a final text response (no tool calls)."""
+    """The runtime accepted a final answer according to its own turn policy."""
 
     content: str
 
@@ -89,6 +89,17 @@ class CompactEvent:
     messages_dropped: int
 
 
+@dataclass
+class NoticeEvent:
+    """A terminal notice from the agent that is distinct from the answer.
+
+    Consumes the turn terminally like :class:`DoneEvent`, but the message is
+    rendered as a notice (never as the assistant's answer).
+    """
+
+    message: str
+
+
 AgentEvent = (
     TokenEvent
     | ToolStartEvent
@@ -97,4 +108,5 @@ AgentEvent = (
     | ConfirmEvent
     | UsageEvent
     | CompactEvent
+    | NoticeEvent
 )
