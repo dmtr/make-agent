@@ -5,7 +5,7 @@ description: What make-agent is, how to install and launch it (interactive and o
 tags: [quickstart, orientation, cli, development]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:43:32.035Z
+    at: 2026-12-14T14:15:20.489Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -21,7 +21,7 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
+generated: { by: "pi", at: "2026-12-14T14:15:20.489Z" }
 ---
 
 # Quickstart
@@ -54,14 +54,23 @@ All per-project data (system prompt copy, skills, memory, preferences, logs)
 lives under `~/.make-agent/<project-slug>/` — **never in the repository** at
 runtime.
 
+Applications can also adopt parts of the runtime without the Makefile
+conversation policy: the [model step reader](providers/model-step-reader.md)
+(`provider.step.stream_step`/`read_step`), the generic
+[queue bridge worker](architecture/bridge-and-events.md), and
+`MakeAgentShell(backend=...)` ([shell backend
+protocol](shell/backend-protocol.md)) are reusable development APIs — see the
+README's "Reusable model runtime and terminal shell" section (they live in
+the development checkout pending a shared-library release).
+
 ## Repository map
 
 ```
 make_agent/            the Python package
   main.py              CLI entry point (argparse)
   agent_core/          manager, loop, bridge, events, middleware, compaction
-  agent_shell/         prompt_toolkit full-screen REPL
-  provider/            Anthropic/OpenAI SDK providers + reasoning registry
+  agent_shell/         prompt_toolkit full-screen REPL + backend protocol
+  provider/            Anthropic/OpenAI SDK providers + step reader + reasoning registry
   tool_handler/        tool schemas + dispatch
   builtin_tools/       skill tools and sandboxed file tools
   memory/              SQLite/FTS5 store + memory tools + session prefs
@@ -96,6 +105,8 @@ references, expected outcome); resolved ones move to `docs/backlog/done/`.
 | Understand sessions, persistence-after-turn, checkpoints | [Agent sessions and middleware](agent-core/sessions-and-middleware.md) |
 | Work on the REPL, key bindings, exports | [Interactive shell](shell/interactive-shell.md) |
 | Understand shell↔core events and approvals | [Bridge protocol and agent events](architecture/bridge-and-events.md) |
+| Reuse one provider response without conversation policy | [Model step reader](providers/model-step-reader.md) |
+| Embed the shell behind a custom runtime | [Shell backend protocol](shell/backend-protocol.md) |
 | Write or validate a skill, extend the Makefile parser | [Skill format and Makefile parsing](skills/skill-format-and-parsing.md) |
 | Skill trust, approvals, command validation | [Skill execution and trust](skills/skill-execution-and-trust.md) |
 | Add a tool, change dispatch, file-tool sandbox | [Tool dispatch and built-in tools](tools/tool-dispatch-and-builtin-tools.md) |

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:17cffb4b9039351c90bb87c0d5332ece2d14bfd897b65c32e9acbb9e366781b5",
+  "claims": [
+    {
+      "id": "claim_87c094b714bc4075ab9bf4fda6089521",
+      "statement": "stream_step is a pull-driven reader: it yields TextDelta prose as the consumer pulls, then exactly one terminal StepResult, with no background reader (pausing the consumer pauses provider reads); the provider stream's aclose is awaited in a finally so cleanup runs even when consumption ends early.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/step.py",
+          "version": "repo-file-v1:sha256:1925e3c4a8f31b9257e0434425ae38fb2f587ea466938960b1d132d50f1f9e3c"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d7363f1a82e40b9b2b0513ebcdfa679",
+      "statement": "StepToolCall carries byte-for-byte unparsed argument text and StepResult flags partial/invalid streams: raw arguments (even empty or malformed JSON) are left to consumer policy, output_limited is set for StreamEnd reasons in OUTPUT_LIMIT_REASONS (\"length\", \"max_tokens\"), and stream_error marks conflicting stop reasons, duplicate tool-call indices/IDs, and arguments arriving before a call start (with every proposal kept, sorted stably by index).",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/step.py",
+          "version": "repo-file-v1:sha256:1925e3c4a8f31b9257e0434425ae38fb2f587ea466938960b1d132d50f1f9e3c"
+        }
+      ]
+    },
+    {
+      "id": "claim_3210be2cb22145d794cc190e68f8bfcf",
+      "statement": "A ContextExceededChunk sets StepResult.context_exceeded and ends stream consumption (closing the provider stream); consumers such as AgenticLoop use that flag to trigger history compaction, and read_step is the synchronous wrapper that optionally forwards prose to an on_token callback and propagates provider/callback exceptions after stream cleanup.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/step.py",
+          "version": "repo-file-v1:sha256:1925e3c4a8f31b9257e0434425ae38fb2f587ea466938960b1d132d50f1f9e3c"
+        }
+      ]
+    },
+    {
+      "id": "claim_517754edfe994a36bec9637a1759b6ad",
+      "statement": "stream_step/read_step are documented development APIs (README \"Reusable model runtime and terminal shell\"): applications can reuse the native provider adapters without the Makefile conversation policy, but the APIs live in the development checkout and require a shared-library release before downstream consumers can depend on them from PyPI.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:078a00d766917176e111bc8cdbcc28cbd68fe06ab5ede399a5a172c248c8f065"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-14T14:15:20.489Z"
+  }
+}

@@ -1,44 +1,52 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e8b0f1d7549af05b2bd9effc0203cc2f40fc247bcc975e535a5874d27e96ba7a",
+  "pageVersion": "sha256:f23bba342e56c02067ec26c97e17ce7915ce9810882dcc2967f55ac65ce5949f",
   "claims": [
     {
       "id": "claim_272ba95a9f634adbb0b2e5f8416662b9",
-      "statement": "The shell↔AgentManager boundary consists of two typed asyncio queues defined in make_agent/agent_core/bridge.py: command_queue carries ShellCommand items (StartTurn, ApproveSkill, DenySkill, CancelTurn, Shutdown) from shell to manager, and event_queue carries ShellEvent items back, so the shell never touches internal manager callbacks or synchronization primitives.",
+      "statement": "The shell↔runtime boundary consists of two typed asyncio queues defined in make_agent/agent_core/bridge.py: command_queue carries ShellCommand items (StartTurn, ApproveSkill, DenySkill, CancelTurn, Shutdown) from shell to runtime, and event_queue carries ShellEvent items back, so the shell never touches internal manager callbacks or synchronization primitives.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/bridge.py#L1-L42",
-          "version": "repo-lines-v1:sha256:76dae8c10dd8ba88bb4e8f04d494b7535c8361f5f3d4fb30015d7a31bf6eaae8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMDRiNzA4MDQ3Y2U4MGZhOTI0Njk0MGJlMjdlNjBhODY0MGU4YzhiMGZkNDk4OWYyODg1OGU5ODFlNzBlMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMzgxYTMwODVmZjVkOTc2MjNmZWQ4OGEzNmYyZTVhOWE3OTY0NDc3NGFlMTA1NmQ1MGJiN2JhZGVhNDg3MDQifQ"
+          "resource": "repo://make_agent/agent_core/bridge.py#L1-L16",
+          "version": "repo-lines-v1:sha256:558c740851b96f2e89c207c867e55674b1ccc97981f9a5fba59927fa541f70d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMDRiNzA4MDQ3Y2U4MGZhOTI0Njk0MGJlMjdlNjBhODY0MGU4YzhiMGZkNDk4OWYyODg1OGU5ODFlNzBlMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YjZlODcwNmI0MzA0N2YyYTZkYjY3ZjEzMjYzODU5NTYwNGU2N2YzNjk2Njg3NmNlMDE1OGYwMDUzZTZiZDEifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/bridge.py#L36-L73",
+          "version": "repo-lines-v1:sha256:4432396ef1b43669dd2b4a8185b827db6e0788064521f2e9a3c9573c80534e08:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZDUxMzEzZTliMWEzNWQ0YjFmNjI5MDE0NWU1YTYwZjc5ZTJmZTI2ZTcwMzQ5OTdkM2UzYTgxNjQ1MmFlZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1NTMwYWNjMmE3MzdhNzVkNGUzZDNmMjQwMzI4MGVmNzgwMzE0MTY1ZjVhNWFjYTA0ZDQxMTYyMWY5YTAwYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyZjU0MDJiMWQ3NTVhYjcyYWQ3YThjNGFiMzBmOTgxNDdmMjYzZmEyNGJmMDRmMmMyOWQ5Njg0ZTJhZmY0OWUifQ"
         }
       ]
     },
     {
       "id": "claim_ac668495064543f1a611d5d7f217f0e7",
-      "statement": "The manager→shell event vocabulary comprises TurnStarted, TokenEmitted, ToolStarted, ToolFinished, ApprovalRequested, HistoryCompacted, TurnFinished, TurnCancelled, ManagerError, and StatusChanged; ManagerError is reserved for bridge/manager orchestration errors, while tool failures surface as ToolFinished(is_error=True).",
+      "statement": "The runtime→shell event vocabulary comprises TurnStarted, TokenEmitted, ToolStarted, ToolFinished, ApprovalRequested, HistoryCompacted, TurnFinished, TurnCancelled, TurnNotice, ManagerError, and StatusChanged; ManagerError is reserved for bridge/manager orchestration errors, while tool failures surface as ToolFinished(is_error=True), and TurnNotice marks a terminal notice that is never the assistant's answer.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/bridge.py#L45-L135",
-          "version": "repo-lines-v1:sha256:2b6a9f01f70bf6fffe577db09ebb0c7e1fb816318f7d412139dffe30d780505b:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMThhOGVlZmFhZDcxMWQ2NzU4OWNjM2E5YzdkZmI3Y2I3MTdmMGI2OGRkODMxMDBmNTNkNDFjZGRmNjk1OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZTEwOTgxMmZjMWE2NjMxZDAyYjg1MWQyMzE4NmNmZTQwZjM1MjBiYjk3ODQwMGFlZGViMmE0MDRjNDE3NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMWYwMmZkN2VjMWQ0NjJjMGNiODE4Yjk0OGZmZTRmNzE1YjJjMmM0MzI2MzBjMjMyZGZlMzRkNDI3NDNmYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyOGEwNGMwOTZhYmU4MDYzYzdhN2QwMmQzYmE4Njc1ZjI1YjlmODliMjUyNjU0YmUyOTZkYWM4ZDg0YTAxY2QifQ"
+          "resource": "repo://make_agent/agent_core/bridge.py#L79-L201",
+          "version": "repo-lines-v1:sha256:267cc239dedd496ba3c66c6973790564f2e1e4157e6257ea2597efe716406e61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiNmZiYWUwYjkxZDQ0ZmMwZDQ5ZjVkZTY5MWRhNmZjNDMxZjI2MDEzNGJmNzMxZTBlMjFmNzY0ODA5NDMzNGNiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4ZDZhMDQwNmU5ZTJhMzUxYmJjMmEyOGFkYmM4OGYzOGEyMjQ1YjlhN2M3OWFhNTQwNzdlNzhhNzZiODk5NzIxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkZDIzNWIzNmEzNTI2YjEwYTljNWY0OTkyMDM5NzViNzlhOWE5OWJhZWEzZDk2MzMwZDRmZWJhYjRiYWMwMjFmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMjcyOTE2Mjc1ZDdlNzkwYzhmNmRmOGVlZGFhYTA4NzQ4MjY2Njk5ZjZhMTFkOTIzNmQ2YzRlZDg0YmI4NzVmIn0"
         }
       ]
     },
     {
       "id": "claim_c243da14130244c58ebff84b863a7326",
-      "statement": "run_shell_bridge enforces one active turn per session: StartTurn while a turn is running is rejected with ManagerError, the turn runs as an asyncio.Task so approvals and CancelTurn stay responsive, and Shutdown cancels the active turn and ends the bridge loop.",
+      "statement": "The bridge enforces one active turn per session: StartTurn while a turn is running is rejected with ManagerError, the turn runs as an asyncio.Task so approvals and CancelTurn stay responsive, Shutdown cancels the active turn and ends the bridge loop, and an idle CancelTurn is a harmless no-op rather than an error.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/agent.py#L369-L417",
-          "version": "repo-lines-v1:sha256:3cdbc718393cdf979f0eea6866e205438cd1ff8a71b8f36f8beda408a3cbbcd9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YmY0MTkzN2JjOGJhZTBlODU1MjA2YjFjMzU3MzZkMzY4ZmM0N2U0Y2Q0ZDhlMTYyNTNkMmRhN2ZjMTAxZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZTM0YzRjYWZiMGMxMzZhM2MzM2Q0ZjcyMGNiNTRiYWFiODBjYmZhMjU0YmFiNzJlYjc4YjUwNWYzZmViN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyY2VhZGY1ZDY4OGQ2YzgwOGQ4OTMyNzI4YWUxNjdiMzVjNTk0ZTEyOGZiMmRjNjg0OWMzMDVhYjBjZDI0YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0YWZhM2IxMzcwZTQyNmE1NDMyODEyYmRmZjdkNDMwZWU1ZWZlNTdhZDdhYTYxNDkwMWRlM2IzYWQyMzZmNDgifQ"
+          "resource": "repo://make_agent/agent_core/agent.py#L325-L347",
+          "version": "repo-lines-v1:sha256:f7173458e9794ab534981e8eb67000a957d4e268d560d4c6a98c27e9e16169ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMmRkOTZlZTAzNWU1Zjg1ZWY1MzZkZWQ4NjE3NjZmZTA5YjY1NjgzZGJkNjE3MDA4NjBmNTEzNmIyMWU1NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0NGY2OTE2YTJiM2ZkMmFkNjY1ODY3NzdjZGE3MzQ1NGM3MmMyODUyODYzYzVjYThkOTZmNzYyMDcwYWUwZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyNTI2NTU1YzBlYjNiYzRhYjRiNmVkZDMzYjJkMjA5MTI2M2EyZGViY2I4MjMzNWU5YWY5YTg2MDkxNGY5NDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/bridge.py#L245-L304",
+          "version": "repo-lines-v1:sha256:453d2f5fb6866c3f32d9127613103f2848b31f60c3df29247b013e6da222c96e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4MDNkMmQ3NDJkMzgxY2Q1NWJiZTFhYjMwNTJlM2IzN2JmNGYxNzMyMTNlNTNmMTA2NzU4ZTM5MmMwMDViOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1YTMwOGJmNDE1YTUxY2EwNDMzYjE2ZmJiYmZkYWZhN2Y2NzQyZDFiZTQ5OWM0YjQ2NDcyMDU5YzI0NThjYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzODE4NjNhZjhjMjRiOGM5NTY2MDZhMjMxY2Q0OTI1N2JmNWMxZGUxODg3ZWQ1MGM3YTk1ZTI5ZTE3M2YzZTYifQ"
         }
       ]
     },
     {
       "id": "claim_a31467c233b24216aa07644cb0a5271a",
-      "statement": "In _execute_bridge_turn each AgentEvent is translated to its ShellEvent counterpart (TokenEvent→TokenEmitted, ToolStartEvent→ToolStarted with fresh tool_id, ToolDoneEvent→ToolFinished, CompactEvent→HistoryCompacted, DoneEvent content→TurnFinished), with UsageEvent consumed internally rather than forwarded; cancelled turns cancel all pending approval futures and emit TurnCancelled plus StatusChanged(is_busy=False).",
+      "statement": "In _run_bridge_turn each AgentEvent is translated to its ShellEvent counterpart (TokenEvent→TokenEmitted, ToolStartEvent→ToolStarted with fresh tool_id, ToolDoneEvent→ToolFinished, CompactEvent→HistoryCompacted, DoneEvent→TurnFinished, NoticeEvent→terminal TurnNotice), with UsageEvent consumed by manager middleware rather than forwarded; cancelled turns cancel all pending approval futures and emit TurnCancelled plus StatusChanged(is_busy=False).",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/agent.py#L419-L489",
-          "version": "repo-lines-v1:sha256:34ef21c8db16ce55b5bb3ae996f99c64bcba8e471641579135bc336450e5cc50:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMGYwOWEyYTk2MjE2Nzg1YzBiN2FkMDg3NTA0ODE0N2EwZDk5MzE1ZjUwOWE0MTFiMTMxNjI0Y2NhZmY1NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzN2RhY2NkZWNhMDM5NjQ1NzU2NzQ2MTNkZDE3ZDJlZDU1ZGMyZjI0NTE0ZDNhM2VhYmM2YjFhODVkZTNmYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhNjNiMDcxMDA1OWRhZjJlOWM3YmRjZjQwM2ZhMDhlMjU3ZjljZTczNTFhNmNiYmNmNDM4YmU3Njc1ZWZjMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://make_agent/agent_core/bridge.py#L306-L354",
+          "version": "repo-lines-v1:sha256:2a3328cdbb56ac9faf32b3a94a0f979424d35bfab44f56f9d9680eb62279fca3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMTQ5NWNhMDM1MjZlZWU0NWNmYzBiY2I0Nzc3MWU4Mzg5MGZhY2YyZmI4N2Y4MTYyMWQzNzIwOGVkMjgxNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjMDU1MTEwYWYzNmMxNmMzYzZlZWNjNGIwMjU5ZTRkMTQ3YjQzYmE4NmI5YTAwODVmOTRjY2MyNTY3MTdjZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4Y2EwOTNkNTM3MTlkNGY2NDRkZjM2NmYxMjk0MTkzOTdiYzNlNGNmMzk4MzkxZDUwY2I4NzQ2NjdkMmY0NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhOTllODg2ZWM2YzZkMmE3OTQ2YmMyOTU1ZjgyODcxYTliMDBlMWFmYzlkZTdmZWRjOGFmYjljNzdhNmUwODEifQ"
         }
       ]
     },
@@ -47,22 +55,36 @@
       "statement": "The untrusted-skill approval round-trip crosses the bridge twice: the manager yields ConfirmEvent and awaits its future, the bridge allocates a request_id and emits ApprovalRequested, the shell prompts the user and enqueues ApproveSkill/DenySkill with that request_id, and the resolved future unblocks the stream with allow()/deny() — a denial becomes a 'User denied execution' tool result so the model can continue.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/agent.py#L445-L467",
-          "version": "repo-lines-v1:sha256:6cc82e72741e667717656884b3f9c91345e25613d6692b36092e5d57afc52dbb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDEwNWUwYTY4NTIxYzNkMzMyNjE1MzkwZTg1OWUzOWNmMjQxMjc0YTdkNzgxZDE5NmEzYWRhMDdiMTBmZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMjE0ZDllOTNjNzUwODczMGNkMTk5YmY0YjJhMTg2YjA4OGRiNjlhYTFkNmViNDMxNDdjZTUyNzIwZmYxMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYzkyYWM0NWVjNGRkMWYyNzQ0MWVhNjBjNWU0N2ViZjJjNmYzZWUyYWU5NzM2MGE1ZWFiMTExNGNiNTg1ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5N2FmMzBmODliZTZlMTc2MWU1Yzc4MjM1MmI1NzJmOGU1YjZjN2E3YzRmYjM0YWY3OTA3NmRjMDc5ZTUxMWIifQ"
+          "resource": "repo://make_agent/agent_core/bridge.py#L360-L390",
+          "version": "repo-lines-v1:sha256:553eb6500df30271ddb643ec477c5ce3031f83a2ce74db44d54fafc28e33a3f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjYzY5YmM1NGM0ODIyMWFiOTU0NDI1OTFkOGMwMGZjOWM2Nzc5Yjc4YjRmZWU0YmRlZDQ3MmU1NjZiNjgwY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZDZjOGVhYTg1M2RmYjcwNzIwNTFhNWY1OTYyOWJiNzZmMDJkMTMzMDQyZjY0MTQzNDNmYTAxOWFiOGU2ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzN2Q0ZDI3MWFjN2MxMTg4YTY3Y2FkMGI0MDAwYWI1MWI5NmNkNjQ1MWE3YWJiZDNlNzY2NTVmYzhlYjc3ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxMWJkYWEyNDZjOTY3OWEzZTc4NjRiYTY2YThjZjE5OThhMzM0ODgxNzllZGM3OGI1NWZhNzI4MDYwYzBmYjYifQ"
         },
         {
-          "resource": "repo://make_agent/agent_core/events.py#L44-L69",
-          "version": "repo-lines-v1:sha256:bac50edca2a154ff044b78914be472bb5ffcc907e4adc1494b5f6266bbc9774a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMGQwOTgzY2Q3ZDEzZmZhOGY3NmQyMTlkZTVjNDdjMDg5NzE2MWFhYzRhYWM4NzZlZTMxNzIxZmMxZGVmODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZmJhZTBiOTFkNDRmYzBkNDlmNWRlNjkxZGE2ZmM0MzFmMjYwMTM0YmY3MzFlMGUyMWY3NjQ4MDk0MzM0Y2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0MzE5OWQ0MmY4YmI2NTYzZWMxODk5YTgxMGQxODM5NjAyYWY0MzU2ZDg2MTg2NjYzMGQ4YmRmYTZjZjc1NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0YjBmYWY2ZWFjYjhhZDA0N2FlYjAxYzYzZWZhN2FjZGMxNDA5NzRkZDQwMTA4NmM3Zjk5YzAzYzZkY2MxMDIifQ"
+          "resource": "repo://make_agent/agent_core/events.py#L31-L62",
+          "version": "repo-lines-v1:sha256:a2d22c2f5faaee2ad7d6141c0d09a602d0577d87778bfb460e5ca6d72d06cee4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzODMyMTRhMzcwZDljNDg3NjlhYWEzODc2MDY0NDNhY2JkNjdhNWY4N2FhOTMyNTM1NjBiMGIxNGEyYWU2MDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmNTU5OTdkZWQ4NGNmMTgxNzI3M2I5MDU3ZTk4MTZmMWYxZmM1YThkMzBjYmRmMjA1NjI3YjE3MjcyNTM4OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwM2Q5YjU2YjBhNjIzM2JkNDkyNmIwYmE1MDNjOGZhZDYwNDZjNGUwNmJkZTViOTk3ODE2MjRlZTk3NTdkZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWNmMDIzMjJiZTc0ZDIwM2UxNzQ5MjQyM2UyMzQ5NjAxODAyMDIzOGM2NjI1NDRjOWFjYTIyYzI0MzViZTEifQ"
         },
         {
-          "resource": "repo://make_agent/agent_shell/shell.py#L805-L815",
-          "version": "repo-lines-v1:sha256:6c7cf538248a035a888e8d6aa69e8b455f09de2b91ca13fbd6e4d0af877752e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYWYzNTljZDlhODRhNDMwZDhhZThhZWZmZjc3YTRjZjM1MzIwODNiNmQzOWE5MTZjZmMzNTZjN2VmMzFhOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDEwNWUwYTY4NTIxYzNkMzMyNjE1MzkwZTg1OWUzOWNmMjQxMjc0YTdkNzgxZDE5NmEzYWRhMDdiMTBmZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4ZDNjNmFjZGFiZGZmNWMxNDhjMzYxMzcwMTAyNjc2ZDZiYjBmNzY0ZmZhY2I2ZmQ2ZjJkMjY1YzhmNDNjZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjMGE0MTJmNzM4ZDM2MDFlY2Q1M2M4M2VhYzFhODU0NWY5YTBhNGQ1M2I1ZmU2NzY4YmJlODgyM2UwZmU5ZjIifQ"
+          "resource": "repo://make_agent/agent_shell/shell.py#L907-L916",
+          "version": "repo-lines-v1:sha256:a99db092ef1a627897b3cb77718efb0cd2fc883362b39f4ff021b3fa5cf46313:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3NGY4MWZlYjUyNjcwMTBhOTZkZjI4N2U1OTRlMDNiNjc3NjA3NTZiNWY0YmQxMWU0NzllZWRmNTk0MzNkNjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzYTYwZmVhYTRjZmEyYjZkMjAxOGE2ODgzMDYxMGYwYzEzZWY4NWIwOTU1YzQ4NGI5OWYzZDM0MjY4YWJlNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYWE0OGZmNGRhYmMzMWNlZGEzNmUwZDk3MzJhODYyNTk4OTQyZWYyM2Y4NjcxYjBhZjZhMWJmOWIxY2E3YjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_234b61e505234b3186b80ea9b5a0d201",
+      "statement": "run_shell_bridge is a generic worker driving any TurnStream callable over the two queues: closeable turn streams are aclosed before their terminal event is published (published exactly once, in order), every event put is awaited so bounded queues must keep draining during shutdown, and external cancellation joins the controller without forwarding a second cancellation into an active stream's cleanup.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/bridge.py#L205-L231",
+          "version": "repo-lines-v1:sha256:2d175d4c3a486259842fee0ddb8abcd05a244429bac86e658965875bf303485a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDdhNTMxZDE3MmUyN2JlYzNjNGM3MDRkYzRjNTRlNWQzMDFmZTllODk4ODgwOWY5ZDUxNGM1OGM1ZGY0MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyNzI5MTYyNzVkN2U3OTBjOGY2ZGY4ZWVkYWFhMDg3NDgyNjY2OTlmNmExMWQ5MjM2ZDZjNGVkODRiYjg3NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhYTJiZTI0YjVjYmViMTViMTdjMzBlZjg1NDEzOGY3MDQ0OWNkYjg0NmVlMGM3NzM5MzhlZTFmNWYzNWJmZmEifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_core/bridge.py#L336-L354",
+          "version": "repo-lines-v1:sha256:d82694d80f77f29052b652eb9f2a9f46264a7205b6f6b1fcf25aabe91cfaef5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNGU5MjUwYzM3OWM4NTQ3NTdjMGQ3MDZiOTAwYWRjZGE0ZTE2ZWQ3MGE4M2RlNjc5OTg2NzEzNzI4Yjk5YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjMDU1MTEwYWYzNmMxNmMzYzZlZWNjNGIwMjU5ZTRkMTQ3YjQzYmE4NmI5YTAwODVmOTRjY2MyNTY3MTdjZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3YTA3ZjM5MDAyY2NhZmViZTkyMDY4NjM3ZWRhNGRlZTcwODkyODU3MzAxYzhkZmNmMDJiMmRiZWRlZTdlMDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhOTllODg2ZWM2YzZkMmE3OTQ2YmMyOTU1ZjgyODcxYTliMDBlMWFmYzlkZTdmZWRjOGFmYjljNzdhNmUwODEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:43:32.035Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }

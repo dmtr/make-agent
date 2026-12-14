@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8b5c68b050067b0d1dfb63572c02d6b3e816c8cf5c9666c781c4bb0a29f8a8ee",
+  "pageVersion": "sha256:d6189c04f4dda3bcd174366f084df5bedfb7aba82213a9d31fd98708219ed1ad",
   "claims": [
     {
       "id": "claim_6cbbd2e0d7c44a158782988883a737b7",
       "statement": "AgenticLoop.astream() drives a turn as an async generator that yields CallBack objects (TokenCallback, ToolCallback, MessageCallback, CompactCallback, UsageCallback); the loop blocks on each ToolCallback until set_response() is called by the consumer (AgentManager or arun).",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L292-L297",
+          "resource": "repo://make_agent/agent_core/loop.py#L275-L280",
           "version": "repo-lines-v1:sha256:10320ae898259d8c481a39b6a867fe38ec0027a519546b9140c5581b7e7b718c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY4ZDgxNmE4Nzg4YjhkMDBmY2NmNmJhYTY3NTM1YzZmYTkyYzAzNTQyYzFjOTU1NzZhMGFmYzU1Y2U1NGNkOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA5ZDg1MjRlYWEwZjZjNTVkNTA4NGVkY2U3YjhhZDQyZGFhZDc2MTQzZTQ0Nzc2MmY3ZGZiODEwOWZkZTYwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI2YTkyMWIwMzljZDU3NGE3OWI1NGY1Yzk1MWFhNThkNDVjMDFhN2NiNDJkYTVhZDhkZWEwMzJjMzU1MTdkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDIyZWIzOThkMDZmZDg3OGQ1NzMyMzMzNjBhMjBlMWNiNzY0YjFhZWFjN2E0M2VhNWE1NWMzOTk4MWY3YzBmMiJ9"
         },
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L77-L168",
+          "resource": "repo://make_agent/agent_core/loop.py#L60-L151",
           "version": "repo-lines-v1:sha256:619c1cea3c3a42ac2ebc4eb12d7c0e0e5d83a8c5e71f3715b08f338b953707af:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOWZjMDRiNWEwZTE3YjU4OTE5M2Y4MTEzMDYwOTRmMzQ2NTk1MjA0NTQ3OWE1ZDYyYmU1YWVhNDYwN2RjNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MGQ3MjBkNWExMzRmOGM0YzVmYTBhZGYxZmE4ZWZiNDkyZmVjOTIyOTc1YWFkOWUwZTc0MzFhYTI3ZjgyYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYTU2MjQ3MTg1MDg3ODBjNTQ3MGU2ZTRmZjIyZTBlYzhmZTQ1MWIxNTI3ZWE0ODI2ZWQxMmU1YzI2OWNmOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2Y2RhZmU5ZTg3NGQwZTA5N2YwYmVmMGJmMzZjZTgyOTdiMDA3MmQ2YTFlZTNmZjExYjZiNjA1YWE5NWNkYjkifQ"
         }
       ]
@@ -25,26 +25,30 @@
           "version": "repo-lines-v1:sha256:5d3d11a24665ffba810f08ab29713a4e40c267d9614eeef23cef4bfaa179f15b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjcxMTBiODkyYmI4ZDIzNWZmMDAyZmEwNmMyYTg0YTcyNWY1YWIyZmI5NDNiZTgyMTE3MjQ4ODgzNTcwZTg3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk2ZDQ3OTJiYTFkNWFiZWY2OTMxZjg0ZDg4MzVjMmEyNTc3MWQyNzc0Yzg4YmQwZmMwMjY1YWQ5OWRkY2JjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWNmNmIzODM2ZGJkMTBlM2JiYWMwNzQ0Mzc2OTkyYzJlYzJlYWQ3MzQ1OTUyMDczMTI0NDI3YTIzYTMzMTA1NSJ9"
         },
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L305-L311",
+          "resource": "repo://make_agent/agent_core/loop.py#L288-L294",
           "version": "repo-lines-v1:sha256:b0c9edbb09b054eb6706e99c6cefbb88d5915f621c344b1625ae0dba3b424185:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBmNDQzMjBlMzkzN2E3YTZkZGE0ZDZmNTg3OTU3ZjBhMWI3OTNiYTNkMGM2NjZlMjMzODY2OGRlZjU4YzQyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRhYmNlNDFjYzk5ZTI4OGE0ZjM3OGE4YTQzZDE4Yjg2ZmZlZjQ4Y2NlOGQxNDg3YjNmZmZjMzFhNjJhYzBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI3ODY4NzQ2ODkwZTRkNzM4ZDgzNDNlOGZkYTM4ODc2MjZkYzdiZWQyZjY3Yzk0NTNiZGZjY2EwYzA3Njk2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhkZmRmNjdlMGMyMGIzZDQ5N2JiYjQzODgxY2M4Yjc5ZTgyY2YxMzY3Nzc5NDBjZjRjZjQ2Zjg0Y2I5YTJlZiJ9"
         },
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L441-L443",
+          "resource": "repo://make_agent/agent_core/loop.py#L398-L400",
           "version": "repo-lines-v1:sha256:5fbaf18cd82becc056e1f89d86f9f406ff6b5fc1a95d096370296b62f8f93ecd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ0MDViYzE4ZDY0Mjg3ZWU2MjJiNmI5YWQyZjI5YWIzMjVmY2Y5NmJlZGIwZWFiZDRmZTFiYTNlMWQ0ODExNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZmZDc3Mzk0YjdiYjA5ZmE4NWNkNzg1ODI4NTZkNDllYmNlNzA0NGMwNjEzNTdmODVlYTU4ZmMxMGE4Mzc4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjdkZDJjZDE3NjVhYzg2M2RlNzIyMGNlMWMwZTM5MGE0YzlkNTJmNmZlODQ5MWNiMTIxNjRkODQwMWIwNWRkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzExMjQyZDA2MDFhYWFlMjRjZGUwNjM1M2E0ZGJiMWMzNDk2NmM0OTVhYzg0YTg4YjQ5ZjMzNzE3YWRlMWVjMCJ9"
         }
       ]
     },
     {
       "id": "claim_18a3f9e7e65e4a92924a0966eb350eb3",
-      "statement": "When the model response is truncated at --max-tokens (StreamEnd reason 'length' or Anthropic's '«Redacted»'), the loop appends any non-empty partial text and raises OutputLimitError carrying partial_content; tool calls from the incomplete response are discarded and never executed.",
+      "statement": "When the model response is truncated at --max-tokens (StreamEnd reason in OUTPUT_LIMIT_REASONS (\"length\", \"max_tokens\") — OpenAI's finish_reason, Anthropic's stop_reason), the loop appends any non-empty partial text and raises OutputLimitError carrying partial_content; tool calls from the incomplete response are discarded and never executed.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L394-L403",
-          "version": "repo-lines-v1:sha256:498ab5c71e5933bda0d4ee8fa972cf214d98f2fb02c56d464590eec4ef3542ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZjAwMjc3ZTRjMDhiYTFhODMzOWUyMDYzNzkyNGI4NjUyYzgyMDU0Yzg4OGQ4OWQyMTNlZGRlMzdmMmY3NDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZTI5MjgyNjc5NDE4NjVkMGUzMDVlM2JjNWNhYTU4NWM5ODU2ODM0NmEyZGRjMzc4ZTMxMjZiMGQ1ZjgwZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZTczNjEyYWQ3YWU2NTNkMDMzOGE1NDE3NzIxMmJiMzBmMWYyZDcxZmZmZjgzYTVlNjBkYmU2YWQyY2ZmYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4Y2I4MGVjOTEzY2RkZjhlYWU3YmNjZDUxMzM2YzdkYmYzM2Y2ZDU2MGI5Y2MxNGI3ZDNjODZiNjA2NzY1ZmIifQ"
+          "resource": "repo://make_agent/agent_core/loop.py#L363-L369",
+          "version": "repo-lines-v1:sha256:1db5db58494bfcfeb1fdba23e80ecde7a055b1f29e56f635a0b8fe90830cea71:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDExN2I4ZDkwMDMwODU0NzY5MTdiNTI1ZmU3NjAxZWM2ZGY4YzlkODU2NmU2OTkyZDg2YTkzYWZkOGM0NzEyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTllMjkyODI2Nzk0MTg2NWQwZTMwNWUzYmM1Y2FhNTg1Yzk4NTY4MzQ2YTJkZGMzNzhlMzEyNmIwZDVmODBmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmNhMjg3YzZkYTFiN2NmZWQxNGRjY2Y5NzJkZjQ5MGNiYjNjZTJlYmFkMmVjN2ZkOGJlZTlmNDg4NjhiZTkwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JhYmQ1ZmMyNDE0ZjE1Mjc2NGM3NWJhMjg1Nzk5ZWExNGMyMTE1NzY0ZDllYWNmZmRiNTI0OGZjNTRhMWQ0NyJ9"
         },
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L52-L60",
+          "resource": "repo://make_agent/agent_core/loop.py#L48-L56",
           "version": "repo-lines-v1:sha256:f2ea3986d4a6a64aea39f0bd2a1611de9a516d2aa44bbe0e09ad3afe73e2db1e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTFhYjkyZDhiN2YzMGZiOWFjYjcwYzRhNzgwZTdjZDY5MWFiZTI4NDlmYmE5ZDU4Y2FhNTlmM2YzNWJjOWE3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwOWE1M2E2MThkMDI4ZTFkMzAwMGMwYTdhYmNlZWNiZTVmYjM3ZjRlNTExZWZlNDY2NDNmYWQ2ZTY2ODcyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjIwMDk3ZTRhYTUwMDY4YmExNTdmOWEyNzM5ZmFkODY5OTVlMWUwY2RjY2RhZGM1ODk3YzIwMzRjNzRkM2VmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA4ZGZkYTJmNjZjZmNhZjMxODkzNjM4MjcwNDA3ZjlmNDUwN2Q5MWYyM2E4OGZmZGM0ZDQzZTBiMGRhYjZjOCJ9"
+        },
+        {
+          "resource": "repo://make_agent/provider/step.py#L22-L22",
+          "version": "repo-lines-v1:sha256:1d91a81d0031692b33d337ac4dbd4c9d761c63de4c42dea41e8d69575c3f6d5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQ5MWE4MWQwMDMxNjkyYjMzZDMzN2FjNGRiZDRjOWQ3NjFjNjNkZTRjNDJkZWE0MWU4ZDY5NTc1YzNmNmQ1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQ5MWE4MWQwMDMxNjkyYjMzZDMzN2FjNGRiZDRjOWQ3NjFjNjNkZTRjNDJkZWE0MWU4ZDY5NTc1YzNmNmQ1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDc3N2VlZmUxYzVkZTdlNTUxNzc3OTBmNmZjMjAzNjY3ZTQzZjc5MWRlNjlhZjk0ZDhlMmFiNzA2NmJhODI5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmMxZjAyZmQ3ZWMxZDQ2MmMwY2I4MThiOTQ4ZmZlNGY3MTViMmMyYzQzMjYzMGMyMzJkZmUzNGQ0Mjc0M2ZhOSJ9"
         }
       ]
     },
@@ -53,8 +57,8 @@
       "statement": "Tool calls whose accumulated JSON arguments fail to parse are never executed; the loop appends a tool-role message containing the JSON error so the model can retry, and counts the failure toward the repeated-failure rail.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L455-L467",
-          "version": "repo-lines-v1:sha256:ac19b57e7450fac8ce3f266e45938dc2c155d8b313a667b066b52dbdae863b52:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMzU5MDVhYjNhMDA0YmM4YzM2YWNjODg4OGNkYjJmYTQzODBjMTA0ZDFiYzdjOTQ0YzMxNTZhZjUxMzhlNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5OWE1N2NjM2U0OTIxMTNjMzA5OGNjN2QxYmQwNzY4MzY2YWJmY2M0NjE3NGU4NTYwMDUwYTc4OGU3NDdiZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0OTE4NTkxNWQyNGI2NzljNTg4NzA4OTYyYzQ4ZWIxNWUzOWI2NWMyMDc2ZTQ0YTMwYWVkMGM4M2U3ZDI2NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxZTIxZmEyNzQ4YjVmMWMzMWNhYTI2OTI1NmFhNjlkZjkwMmU2ODNiZDg4YzAyNjQ4OWY1ZjdiOTlhMzUzNTMifQ"
+          "resource": "repo://make_agent/agent_core/loop.py#L405-L430",
+          "version": "repo-lines-v1:sha256:2220409303ec1523a379673ca2c5daca5f807f87b7d4d800ce46b89aa3245dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5YjFhN2RlNTRmMzZkZWIwYTdhNmIyMDYyZDJmZDA4MGZmOWZmODM1MzE1ZDIxNGYxMWViZGVlY2UwNzMwOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMjk1ZDBmMjM1NzFjYTI4YTIwYTkyMjM0MWY1Njk0ZWY4NzY1OTk0MTdhYTU0NTE0MmJkNWEwOWE0NTMxYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhNzQyNmJkZmJkOTM0YWNmYzI5MTFlOTExYjdhZTIyNGY1Mjk2NmY5M2Q1OGI5MjM0N2U4MmQ4YjM2ZGE1ZTIifQ"
         }
       ]
     },
@@ -77,7 +81,7 @@
       "statement": "The CLI --max-retries flag is plumbed through run() into AgentConfig.max_retries but is only stored there; no retry logic in AgenticLoop reads it, and the Anthropic provider uses its own module-level MAX_RETRIES constant.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L171-L186",
+          "resource": "repo://make_agent/agent_core/loop.py#L154-L169",
           "version": "repo-lines-v1:sha256:218711a92bf57aa223aafa008240fbabf7a269666124ba086fdd06cc10fc9701:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZWMwYTk2NmQzZDkwMzdhYWIxZGZiMmFlZWU1ZTY5MWY0MTBmODE5Y2YzZTRjYzAzNmU0NTMxODQxY2M0Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZjcxNWRjYzBlYTFmMjAwZTljZDZlNmViMDE3NTBiMzA3YThhNjQ3OTdkMDc1ZTJiNWI2MzFjYjgzYzc1YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzNGVjZGM0ZjVmN2ZkZjI2ZWQ0YWNiNWE4MTM0NDNmMWJjMThjNWUwNmJjOTMyYmY3MjhmMjlkZGY4NmVmN2MifQ"
         },
         {
@@ -91,7 +95,7 @@
       "statement": "Tool timeout (DEFAULT_TOOL_TIMEOUT=600s) and output truncation (DEFAULT_MAX_TOOL_OUTPUT=32000 chars, 0 meaning unlimited) are enforced outside the loop: execute_makefile_skill wraps the make subprocess in asyncio.wait_for(timeout) and returns a ToolFailure on expiry, while the tool handler truncates output before it is fed back to the model.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L481-L485",
+          "resource": "repo://make_agent/agent_core/loop.py#L438-L442",
           "version": "repo-lines-v1:sha256:e10fdabbb2b714b2bf4aead26a456044a7c0c7a9f1e5b07b871f12541869fc42:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMTA1ZTBhNjg1MjFjM2QzMzI2MTUzOTBlODU5ZTM5Y2YyNDEyNzRhN2Q3ODFkMTk2YTNhZGEwN2IxMGZkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkwMGVlODhmYzJjOWQ4MzFjNjdkMjU3ZmE0MGY2ZTIzOWY0ZmJkY2U0MTU4ZDYyMGRmZGIwOWFkN2UyNjEyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjAyYjY0NmRlNDUyZjcwZDY1ZDhlN2RjNTlhZWZmZjJkYTkzOWZkZTUzOTYwNDhkNTU2NGI0ZDYwMWE3NjlmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdlYTU3NjQ0OTdlZjU5ZTAzZTgwNmI4OThiMTA3MmE1MmRjZGQ5MjRmYzdjOGI0ZmE2OTA4NjJiNDhjOTMxYSJ9"
         },
         {
@@ -99,10 +103,24 @@
           "version": "repo-lines-v1:sha256:f0509be47715a83404449a463ab3ac9a4ffe8ec75062c757f7f0a20742a2c892:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZGM2NDhmZDMxNjNlMTkwYmRhYmJlOGRlYmE0ZDJlYzYwY2EyODY0MWIyYzg2ODkyOTEyMDFiNzZlMDBkN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjZjcxZTJjNDQ2NTVlOGJkZDQwYmVlOGQxOWRmYjdlOGQ4NTQ1YjU3MGZkNjA2Y2VmMDgxODE4MzZkNzZiYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5NzBmOTIzODhkMmRjNjY4ODdlMDI0MGM2ZjBjZDVmZDQ3ZTNjMjU2ZGJlMGNlNDA5NmFjMGFjNzU4MzcwM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU0YTkxOWQyNmExNDgxMWMxNWE2MzdmZDg4ODA0YTZmOGFiZDMyMGQ1ZTZiMDQ4YzlhN2U3Y2IzYzFjNjFjNzIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_9f1039146dc4448dabc0daff48126488",
+      "statement": "AgenticLoop consumes each model step through the shared pull-driven reader stream_step from make_agent/provider/step.py, yielding a TokenCallback per TextDelta and taking the single assembled StepResult; a stream_error in the result aborts the turn with RuntimeError.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_core/loop.py#L299-L321",
+          "version": "repo-lines-v1:sha256:a6e2dc23088ecdc581af9e5896f3affc40a10ad064a4c43393ba17f8054b2e5e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMzIyZDk2N2M3NGI3OGZmZjc0MTI4YWZjNDk3OTdiZjNkZmIwMGNlMjJiZTI2NmMwODVhOWQ1ZjkwODE2NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1ZWIwZTg0ZTJmYTYxMGIyYTg2ZWI5Mjk0ZWI5ZjkwYTAzZDE5NTBkZGU3NDAyNWZiN2RjODJjZTI2NDVhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiZWY0N2RhZDk5ZDI2YTZiYmU2MzFmYjQ5YmY1OTEzNDU0YTZjNzU4ZWUxMWZmNjk5ZmNlNmYzNjM1MzAyOTAifQ"
+        },
+        {
+          "resource": "repo://make_agent/provider/step.py#L27-L58",
+          "version": "repo-lines-v1:sha256:e71759f7e19f51148f8e1d9ff1bff799b95f969f6c76ac763ae9ddb8b50e584f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1YjgyZjMyYTQ1YzRiZmJmMjhjOWI1YmFjODczZjlhZTZlYTNlZWNiNGE1OWRhNDJlY2YwZWFiMjY2MGQ1OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NTI4MDg3NDViNDFlZTUxYWQzZjJjY2MyZGQ2ZWEwZWU3ODJiYjZjMGUwZWQzMDM4MDA4Yjg0YThiZGNiZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2NzBiMzRkMzc2MDQxMGFiMzI5ZjlmZjVkMjVkZWZhOWM4ODRkNTQyODdmMzBjZWZjNWU0ODdhNWMxNzEzMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlN2FiZjdhODlmYjIxZGNmODY2NGFmMTY5YjlkZmI2NTllNzRkODZiZDk3NmJiMmU0NTI3ZmZjZTQzMWJjOWQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:43:32.035Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }

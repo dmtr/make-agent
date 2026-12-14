@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:83600ffac5f1eb759ba057fcbd39a42b8e8200e44419e336a37c4b70968ee417",
+  "pageVersion": "sha256:81636157e4781d93abf99c687e7cecf9a24d7e5c78372a124485528d6eada260",
   "claims": [
     {
       "id": "claim_8be225c22bd7407eb7adb2ad3bec4728",
@@ -67,10 +67,38 @@
           "version": "repo-lines-v1:sha256:e33b80037c4b0990c5a3edbe3de9626b5bf73e14919693ae72272b5b7bc3a9df:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q5NzQzZjdkN2Q0ZjJkYjU5YmQxZmVmMmNjY2FmODI3ZGY2NjgxY2NlMzYwYmM2NjM4NDI3ZTM5YzY4OTViYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU2NDM1MGUxMGE3NjdlNzlkZTIzMjI3YTc2MmFmYWYyYTM1NzI1YjA1MmIyN2EyY2JmNDEyZGU1NjM2MTkwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_2cd8171fe95042ea8123b626926f716f",
+      "statement": "The model step reader and its cleanup contract are pinned by tests/test_provider_step.py (assembly: byte-for-byte fragmented arguments, stable index ordering, malformed-stream flags, output-limit flagging, context-exceeded early stop, parameter forwarding) and tests/test_step_cleanup.py (overflow closes the stream before returning, provider/callback errors still close the stream, reader cancellation waits for stream cleanup).",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_provider_step.py",
+          "version": "repo-file-v1:sha256:f66f73f7528d1d4c7da02150d125b06f78ce2173382210a1109abc745f24e039"
+        },
+        {
+          "resource": "repo://tests/test_step_cleanup.py",
+          "version": "repo-file-v1:sha256:0f398b69c6acfe211b0d13cce56a94b1f99b43a2d6f9ba2ee39de7c41a1ffebb"
+        }
+      ]
+    },
+    {
+      "id": "claim_789b1f998db748acaf3948a3521bcb92",
+      "statement": "The extracted runtime seams are directly pinned by tests: tests/test_bridge_cleanup.py covers the bridge cancellation-safety contract (repeated cancellation waits for stream cleanup, shutdown closes a stream suspended at an approval before its terminal event, bounded event queues keep Start/Cancel/Shutdown responsive), and tests/test_shell_backend.py covers the ShellBackend boundary (capability-gated commands, authoritative TurnFinished.content for final-only backends, notice never rendered as answer, verbatim unknown-command routing, per-turn details panel).",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_bridge_cleanup.py",
+          "version": "repo-file-v1:sha256:ff4b65bbfc117e1cf9c6dda674282d12e490e88d00b0260d5009152799031abe"
+        },
+        {
+          "resource": "repo://tests/test_shell_backend.py",
+          "version": "repo-file-v1:sha256:5befdd5dd451c2b66926d9fa7b181c7cac9fddd7b6ca94c6c1180224344019d1"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:43:32.035Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }

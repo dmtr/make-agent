@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fa46c923a295a6d2238f7063124dbee42020cf21323c507cfc9d04eb54ed4f96",
+  "pageVersion": "sha256:26e4393fb4310e59a99e51505f1ab7a23f9dca8305a325db3bf565694e3c9d06",
   "claims": [
     {
       "id": "claim_00d89699235f4d30afe0eb502e77d96e",
       "statement": "Model routing is prefix- and keyword-based without creating SDK clients: openai/ prefix or gpt/o1/o3/o4 in the lower-cased name routes to OpenAIProvider, anthropic/ prefix or 'claude' to AnthropicProvider, and anything else raises NotImplementedError; provider_for instantiates the chosen provider, and tests can bypass routing by injecting AgentConfig.provider.",
       "evidence": [
         {
-          "resource": "repo://make_agent/provider/__init__.py#L27-L57",
+          "resource": "repo://make_agent/provider/__init__.py#L28-L58",
           "version": "repo-lines-v1:sha256:216df094ba286d5c9a7240fd9619236055aa021e203a854b048d8f694035a39f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YjFjNmVlNTdjZjZjMDg1OTU4NDEyNmMzNjA1MWY1OTFkMjAzMWVhZTZmMTk0YjNhNzgwYTRhMDI4NzAxN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NzlhMmVkNDVjMjA2M2VjNTkyNzdmNjFmMGYzOWI5ZDcxMWRkMWZhMWU2MTcxOWY0ZDUyNjQ5ZmIyZDk1MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiMjM2N2JkMGRmMGE2MmRmYzNkMTIxOTkxYjI5OGZlNGU5YzNkMzI2NzUyZTY5ODU1OTQzYjZjZjRiMjQ4M2QifQ"
         }
       ]
@@ -48,15 +48,11 @@
     },
     {
       "id": "claim_0fb760ebc79749cd8a8c342b0cfe359a",
-      "statement": "OpenAIProvider passes messages through with minimal translation: _wire_messages strips all underscore-prefixed private keys and re-inlines native state only when it is openai-owned, stream_options include_usage yields one UsageDelta, delta.reasoning_content accumulates into AssistantState rather than text tokens, and finish_reason becomes StreamEnd.",
+      "statement": "OpenAIProvider passes messages through with minimal translation: _wire_messages strips all underscore-prefixed private keys and re-inlines native state only when it is openai-owned, stream_options include_usage yields a UsageDelta on any usage chunk (usage chunks are not skipped — usage does not exclude finish reasons or delta content), delta.reasoning_content accumulates into AssistantState rather than text tokens, and finish_reason becomes StreamEnd.",
       "evidence": [
         {
-          "resource": "repo://make_agent/provider/openai.py#L58-L66",
-          "version": "repo-lines-v1:sha256:7bc23fe1c40f78d2ff69dcb41d0029c1f5de83f4d9b64ca7f04dc1e601cde567:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE1MGUxZWYyMTdlZjMyNGJhOWJmNjdhN2UwZjZmNGYxYzhkNThiNWVkMjMyNGY5MzAxMWFjYWFjMGZhMjk3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY4MGYyZTI5M2MzNDZkYWI2Yzk4YjJmNDk4NTJjOTU3ZGFhOTkwMzRhODZjYzU1MjZlODBiZWQxMTU1Mjk1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDAwYWQ1Yzg5ODAwOWU0MzdlM2FkNDJmMzRiYTY3ZmZlNjNlZjM0YmIzYjY1ZjkzOGMwNmFlOWUwN2Q4YjZjZCJ9"
-        },
-        {
-          "resource": "repo://make_agent/provider/openai.py#L95-L150",
-          "version": "repo-lines-v1:sha256:4422cd5f8ba7e79cfbed1331d42ba8c31f69efce41a63725f086f3e6cf99d499:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyODk2YjEyZjk3ZGI2YTNlNzc2MjE1MzY2NWM3N2RiMDU5ZjQ0NzlmODYwZmZkYzk0NzM5YzVjNDczNzlhMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZDgwZGQ3ZjVmYzEwYTNkYWRlNTQyZTk0NWI2ZWNjMTMyYWRkMjNlZTA2YmUzNGVkYTViZjY3MGEwNWFmMjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4M2ZjOGY0ZGIwMjc4MzhhNzM1ODY2NjcyZTQ4MDQwNzI0OGM2MzY3ODlkNzZlZmM5ZjQ2OGZlYTViYmJmM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiNjBjYWY0NjIwNWQ2ZjJmNTY5ZjI5NzRmOTNhZGYzYTNmNDQ0YzNiZWMxNmI4OTVkNTdjMDFhM2I1MWU4ZjYifQ"
+          "resource": "repo://make_agent/provider/openai.py#L95-L165",
+          "version": "repo-lines-v1:sha256:754b1fbb98c142bfeafe7d67b30378e540c4e864f120b90872fe6e9ab446a094:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyODk2YjEyZjk3ZGI2YTNlNzc2MjE1MzY2NWM3N2RiMDU5ZjQ0NzlmODYwZmZkYzk0NzM5YzVjNDczNzlhMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4ZTI1NTdjNzk4NDEyNGY5OGE5OGVlM2Y3YWJiYzViMWRmMjllODYzZGUyMWFkMTkzZmQ5OTg1YmRiODY3YzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY4M2ZjOGY0ZGIwMjc4MzhhNzM1ODY2NjcyZTQ4MDQwNzI0OGM2MzY3ODlkNzZlZmM5ZjQ2OGZlYTViYmJmM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1NzJiNWY0MjRiNmNlZTgxN2FjMDhkZmRhYjY3YjhkNDkwNTcwZDhmMTRiMTdkY2VhZTY4ZmY1NTBjMWQxNzcifQ"
         }
       ]
     },
@@ -73,7 +69,7 @@
           "version": "repo-lines-v1:sha256:daa742e11f3e45327992cd0622e43b5e56668e27154b89824c74a7ffbdec1978:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4ZTI1NTdjNzk4NDEyNGY5OGE5OGVlM2Y3YWJiYzViMWRmMjllODYzZGUyMWFkMTkzZmQ5OTg1YmRiODY3YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2OWM3NDYyYTdiOGU4ZDZhZTQ4OWFkMDZkYTUwNDAyMzlkOGE4YjAzNzc4M2E2NGRjZWUyMGMxMmVmMWE1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYTVmNTQ1ZThhYWQxYjQ0Y2VmMmQ4Y2EzZjZiMTRjZTFhOGNiNjYzMTQwZDU0YmQyN2NjNWU3MDRjZWRmN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://make_agent/provider/openai.py#L166-L177",
+          "resource": "repo://make_agent/provider/openai.py#L168-L179",
           "version": "repo-lines-v1:sha256:a1b3d25f39e41f346bc859674f53309784c60bb708fca4c6e71ecdc2298d7992:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1NzgwNWMzZmU3YWM2MzA3NGY2OWNkYjI1YjlhY2Q3YTg2NzkyZGZlNTQwODE4YWM0Zjg3NjRiNDllN2QxNGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2OWM3NDYyYTdiOGU4ZDZhZTQ4OWFkMDZkYTUwNDAyMzlkOGE4YjAzNzc4M2E2NGRjZWUyMGMxMmVmMWE1MGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMTI5MWFmMTE1ZTM0OWNjMDY3MGI1ZjQ1ZGU0ZDgyZjZjOWUwZThkOThkNTViNjllMTlmYzhlZjNkMDgyOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -81,10 +77,24 @@
           "version": "repo-lines-v1:sha256:8d3b20330915699011978988f82487d89327a5fd9859ae73bb5548c254ab7ecb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGI0M2ZkOTMzNGNkZDhhOTA0YjMwMDkzNDg0MDE5NWFmZjRiNTFiYTE5ZjljMmU1NDE0MjQ5OTQ5OGIyZjRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmYyMmY4YmMyMzI3ZDg2MjVmY2YxYjM1ZTliZmM1MTMwMjAzNWJiZWI4NjI1ZWY3OGRiN2IyN2I1NzJlYzlmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmQ1NzQyNmI5NmYxZjZiY2NiYWJjNmM4NTM4YWQ0ZGFmM2U3MDRkYzk3ZTMxOThjYjViMjI1MjFhOWE5Zjk5MSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_895e0a32cece49a1951b4dd6aa570af0",
+      "statement": "Provider streams are assembled into single model steps by the shared step reader in provider/step.py: stream_step folds the provider-neutral chunks into one StepResult, and tests/test_openai_stream.py pins that a usage chunk carrying a terminal choice still preserves the stop reason, text, reasoning, and fragmented tool-call arguments.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/provider/step.py#L46-L58",
+          "version": "repo-lines-v1:sha256:d27ae872753cd6c53cdb8c7d204bf67e75d060f12b96d5be84eeb6f7f6d64259:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MTc2Y2Y5NDlhNTY1ZjFkNWYzYzFhMzkzMGE2ZWJjMTU3YmE4NmViY2IxZDlkY2VmODAyZDAxNjY2ODNhNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5NTI4MDg3NDViNDFlZTUxYWQzZjJjY2MyZGQ2ZWEwZWU3ODJiYjZjMGUwZWQzMDM4MDA4Yjg0YThiZGNiZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzZmFlOTNmYTRlMDQ1ZmJjN2RiMzAwY2U0NDY3MDIzNjQ1ZjY3MjQxYWM4NzM1YWZkYzdkYTdmNjQ4N2Y3ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlN2FiZjdhODlmYjIxZGNmODY2NGFmMTY5YjlkZmI2NTllNzRkODZiZDk3NmJiMmU0NTI3ZmZjZTQzMWJjOWQifQ"
+        },
+        {
+          "resource": "repo://tests/test_openai_stream.py",
+          "version": "repo-file-v1:sha256:a25a4659c9b72032ad34bce3d218e603b44397b3efa7f02827817804f34bd1e1"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:43:32.035Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }

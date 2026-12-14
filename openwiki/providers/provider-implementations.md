@@ -1,11 +1,11 @@
 ---
 type: subsystem
 title: LLM providers
-description: The provider abstraction — provider-neutral stream chunks, model-string routing, the Anthropic wire-format translator with prompt caching and thinking replay, and the OpenAI pass-through implementation.
+description: The provider abstraction — provider-neutral stream chunks, model-string routing, the Anthropic wire-format translator with prompt caching and thinking replay, the OpenAI pass-through implementation, and how the shared step reader assembles their streams.
 tags: [providers, anthropic, openai, streaming, wire-format]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:43:32.035Z
+    at: 2026-12-14T14:15:20.489Z
 sources:
   - id: openwiki-source-5d12b7131491047cb359a55f
     resource: repo://make_agent/provider/__init__.py
@@ -15,7 +15,11 @@ sources:
     resource: repo://make_agent/provider/base.py
   - id: openwiki-source-7053757006ca893601febec2
     resource: repo://make_agent/provider/openai.py
-generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
+  - id: openwiki-source-881c51995cf58f46c3d91737
+    resource: repo://make_agent/provider/step.py
+  - id: openwiki-source-60d2a529491f4b96eadacc43
+    resource: repo://tests/test_openai_stream.py
+generated: { by: "pi", at: "2026-12-14T14:15:20.489Z" }
 ---
 
 # LLM providers
@@ -23,7 +27,9 @@ generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
 `make_agent/provider/` isolates all LLM wire-protocol code behind one
 interface. The rest of the system — `AgenticLoop`, `AgentManager`, memory,
 shell — works exclusively with OpenAI-style message dicts and the
-provider-neutral chunk types defined in `provider/base.py`.
+provider-neutral chunk types defined in `provider/base.py`; those chunks are
+assembled into single model steps by the shared
+[step reader](model-step-reader.md) (`provider/step.py`).
 
 ## Model routing
 
@@ -62,7 +68,9 @@ Two helpers classify exceptions for providers that raise instead of
 signaling in-stream: `is_context_exceeded` (HTTP 400 with context-overflow
 wording) and `is_corrupt_message_history` (HTTP 400 with a tool-call parse
 failure). Both providers convert caught context-limit exceptions into
-`ContextExceededChunk`, which the loop turns into compaction-and-retry (see
+`ContextExceededChunk`, which the step reader folds into
+`StepResult.context_exceeded` and the loop turns into compaction-and-retry
+(see [Model step reader](model-step-reader.md),
 [Agentic conversation loop](../agent-core/conversation-loop.md) and
 [Context compaction](../agent-core/context-compaction.md)).
 
@@ -118,8 +126,13 @@ with minimal translation:
 - `_wire_messages` strips all underscore-prefixed private keys (like
   `_provider_state`) and re-inlines native state only when it belongs to
   this provider (`provider == "openai"`);
-- `stream_options={"include_usage": True}` yields a `UsageDelta` when the
-  final usage chunk arrives;
+- `stream_options={"include_usage": True}` yields a `UsageDelta` when a usage
+  chunk arrives. Usage chunks are **not skipped**: some OpenAI-compatible
+  servers attach usage to the terminal `choice` instead of sending a
+  separate usage-only trailer, and usage does not exclude finish reasons
+  or delta content — the provider emits the `UsageDelta` and keeps
+  processing the same chunk's `finish_reason`, `reasoning_content`, text
+  and tool-call arguments;
 - `delta.reasoning_content` (e.g. GPT-OSS thinking) is accumulated silently
   and returned as `AssistantState(provider="openai")` at stream end — never
   surfaced as text tokens;
@@ -144,3 +157,8 @@ the request.
 - `tests/test_reasoning.py` — mocked-transport contracts: signed thinking
   replay, tool continuation, output limits, checkpoint resume, compaction
   effort selection.
+- `tests/test_openai_stream.py` — the OpenAI stream contract: usage on the
+  terminal choice preserves the stop reason; a combined usage chunk
+  preserves text, reasoning, and fragmented tool-call arguments; a separate
+  usage-only trailer still works; and usage without a stop reason does not
+  invent success.

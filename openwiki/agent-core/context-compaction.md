@@ -5,7 +5,7 @@ description: How the agent reacts when a model request exceeds the context windo
 tags: [compaction, context-window, retry, summarization, agent-loop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:43:32.035Z
+    at: 2026-12-14T14:15:20.489Z
 sources:
   - id: openwiki-source-760f0d74a645283526ba2df3
     resource: repo://make_agent/agent_core/constants.py
@@ -15,7 +15,9 @@ sources:
     resource: repo://make_agent/provider/anthropic.py
   - id: openwiki-source-73973915022a0f5d6250a8d3
     resource: repo://make_agent/provider/reasoning.py
-generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
+generated: { by: "pi", at: "2026-12-14T14:15:20.489Z" }
 ---
 
 # Context compaction
@@ -37,14 +39,17 @@ has since been simplified into the loop-only flow below.
 ## Trigger: provider overflow signal
 
 Providers do not raise on a context overflow. The provider stream emits a
-`ContextExceededChunk`, which the loop treats as an in-band signal. In
-`AgenticLoop._run`:
+`ContextExceededChunk` as an in-band signal, which the shared pull-driven
+step reader ([model step reader](../providers/model-step-reader.md),
+`stream_step`) consumes by setting `StepResult.context_exceeded` and ending
+consumption (closing the provider stream). In `AgenticLoop._run`:
 
 1. Before every model call the loop takes a **snapshot** of
    `self._messages`, so any partial streaming state from the doomed request
    can be discarded.
-2. If `ContextExceededChunk` arrives, the loop abandons the response
-   accumulation, restores the snapshot, and calls `self._smart_compact()`.
+2. The loop consumes one step from `stream_step`; when
+   `result.context_exceeded` is set it abandons the response, restores the
+   snapshot, and calls `self._smart_compact()`.
 3. If compaction drops nothing (`dropped == 0`), the turn aborts with
    `RuntimeError("aborted: context window exceeded and no messages can be compacted")` —
    there is nothing left to shrink (e.g. a single short turn).
@@ -88,9 +93,9 @@ each `user` message and includes its assistant/tool messages) and then:
 
 ## Summarization calls
 
-Each turn is summarized by a dedicated provider call (`_summarize_turn`) with
-a one-paragraph-summary prompt built from the turn's user, assistant (with
-tool-call names), and truncated tool-result lines. Constraints:
+Each turn is summarized by a dedicated provider call (`_summarize_turn`)
+with a one-paragraph-summary prompt built from the turn's user, assistant
+(with tool-call names), and truncated tool-result lines. Constraints:
 
 - **Effort:** compaction uses the *lowest* native effort registered for the
   model in `reasoning.json` (`compaction_reasoning_effort`), independent of

@@ -5,7 +5,7 @@ description: The skill.mk skill format, directory-based discovery, the GNU Make 
 tags: [skills, makefile, parser, discovery, system-prompt]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T10:40:31.719Z
+    at: 2026-12-14T14:15:20.489Z
 sources:
   - id: openwiki-source-756c2350893ee0751d0c01f5
     resource: repo://make_agent/app_dirs.py
@@ -21,7 +21,7 @@ sources:
     resource: repo://make_agent/tool_handler/__init__.py
   - id: openwiki-source-3db38f1e374f9e047026fe6d
     resource: repo://make_agent/tool_handler/runner.py
-generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
+generated: { by: "pi", at: "2026-12-14T14:15:20.489Z" }
 ---
 
 # Skill format and Makefile parsing
@@ -95,6 +95,11 @@ define content is literal):
     `define SYSTEM_PROMPT` block set one).
   Lines from older `# <tool>` … `# </tool>` blocks (with `# @param`
   declarations) are no longer parsed — they are treated as plain comments.
+  The legacy tool-block machinery (`Param`, `build_tools`,
+  `validate`/`validate_or_raise`) was removed outright (Option B of
+  `docs/backlog/done/legacy-makefile-tool-blocks.md`): `execute_skill` with
+  `KEY=VALUE` assignments is the single parameter path, and `parser.py`
+  exports only `parse`/`parse_file` over `Makefile`/`Rule`/`Variable`.
 
 ## The bundled system prompt
 
@@ -112,6 +117,6 @@ covered in [CLI startup and configuration](../cli/startup-and-configuration.md).
 variable flavors and expansion, define blocks, system-prompt precedence,
 rules/recipes/.PHONY, continuation joining, comment handling (including
 legacy `# <tool>`/`# @param` lines parsing as plain comments), and a full
-Makefile example. `tests/test_skill_registry.py`/`test_create_agent.py`
-cover discovery-adjacent behavior; `tests/test_enabled_skills.py` covers
-filtering; `tests/test_builtin_tools.py` covers create/validate round-trips.
+Makefile example. `tests/test_enabled_skills.py` covers filtering;
+`tests/test_builtin_tools.py` covers create/validate round-trips and
+discovery-adjacent behavior.

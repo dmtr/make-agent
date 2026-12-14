@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c1a2d40d5f7764b7be9bc55b1bb76eacc749d037e78d831b10d3b54fb5a96217",
+  "claims": [
+    {
+      "id": "claim_d262f82167024d2f83e5cb0a75b3ddc1",
+      "statement": "MakeAgentShell no longer touches AgentManager directly: it drives a ShellBackend (protocol in agent_shell/backend.py) whose only required members are capabilities and run_shell_bridge(command_queue, event_queue); get_token_stats/export_conversation/get_turn_details must be implemented only under their ShellCapabilities flags, and the shell registers /stats and /export commands only when those flags are set.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/backend.py",
+          "version": "repo-file-v1:sha256:7dfc17225a23887a913d76d62981f608be360caf2f2b9366250524c2ff27b2e2"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L320-L368",
+          "version": "repo-lines-v1:sha256:d1899ab9b732e4c5a9d4234535d7d47d20420e55e23d9ddec132f320035293f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDdhMDdhODNkZDE5OTZmYjUxNjg0YjQyYWVjYWY0ZTkwZmI3OGJhNzIzMGU1NDJlZDdiZDAxZDQyMzAxYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYWY3Mzk3NjQyZjY4ZTA2MmE4OTMwMzZkOTYwMDlmYzQ4MjZmMDM1YmJjMzJkNmM2OTc0OTA0YTk3MGQ2MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyYWU2NGMxZGQwZTQ1MTRmZDQwZWM2MWNlYzJhMDA3N2NlYmE0OTU2MzQyNzA0MDE1N2U4MjYzYWY0YTNhNWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_db0285acd44e4ae7bfd884bced8f5aff",
+      "statement": "ManagerShellBackend is the default adapter wrapping an AgentManager plus session_id with ShellCapabilities(streaming_answers=True, stats=True, export=True), delegating run_shell_bridge to AgentManager.run_shell_bridge(session_id, ...) — the manager's historical session behavior is preserved; MakeAgentShell(agent_manager, session_id, ...) wraps this adapter while backend= uses any other runtime.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/backend.py#L75-L104",
+          "version": "repo-lines-v1:sha256:73a12c44144c931dc4770796709e9aefaea054553b414a469720a66b20f0e577:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNThhZmE0YzZkYTI0ZmIwZDg4M2U5ODEwMTYzMGU4MDBmYzIyNjE1NDdjZGY5MDZhYTllYWYxNGQ2MmE3YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5YmMwNmQ4NDI2NzVlMDZhY2M4M2VkZDgyOTAyNTBhNmVkZGE3MTRhOWEwODkwYTViOTQ2NmQ5MzhhYzM5MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L330-L336",
+          "version": "repo-lines-v1:sha256:9ede5ea706966993ab69048aaf8a1914df786afe11ce2e4bb4b327a501e6435b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTkyM2VmNDIxZmQ1ZTVjMzk0MzU3MDI4OWNjMmE2YTc2NzZjYjgxYWNkMjU0ZTk4ODY0NTIwODQ0OGE1YjcwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJjZTg3YzBlZDMzNGE5OTZkMzZlZWRjNGZiYmUzMjFiODZhM2IzNTJjYzM1MTM1NDZjYzQ1ODkyNThlODQ4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQ4MGVmMWQ5ZWNkM2FhMmNlNzQ1N2E1NGQ2YmE2YWVkM2U4ZWJiZjhlYTFiMjhmMjA0MjVkNzhjODlkZTk2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzMyYzcxYTc2YjhhODZlZDNmNmJlZDRhMmFjMzVjNTNhMzVmZDU3NjdjMmVhMjVmMGE5NDlmYWFlNmQzOGVkMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_df23ee3f250745a197f8bec5d7a05cc6",
+      "statement": "ShellCapabilities gates shell affordances beyond commands: streaming_answers=False makes the shell ignore TokenEmitted previews and render only the authoritative TurnFinished.content, details enables the per-turn code & output panel via get_turn_details(turn_id) (Ctrl+O), and unknown_commands_to_chat routes unrecognised slash input to the agent verbatim instead of warning.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/agent_shell/backend.py#L19-L52",
+          "version": "repo-lines-v1:sha256:5c6f11396542c84a03eb83649f139402f680871eacac92de72dabb49c864a316:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmZDdhM2FmMWQxN2EzNmE5NzUzNWZkMTI1NWUxZDA2MzUzOTk5ZGFmN2RmZDFiNmRhODY1OTdhMTBlMDUzYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcxNTI1NzJlZTg0ZjEwOTA2Yzc0YjlmMmE5MjQzNGRkYWIwZTNjNDI4MTNiMDRlNTk3ZWZjZWM5NTFiMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwOThmNGQ5ODBhY2MyOGUzNzZkMmExMjA5NTQ0ODY0YzUzMzBkOGE0ZjY0MTBjYTk3YWU3MGNiZDU2YmU2ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiNmRhNjhmZjdjODY2OTE5M2Q1ZWFjNmUxNjYyYTg1NzNjM2I0MzE4MGE5MzA4YjgyNDJiYjBmZTM2NzVkMzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c287a6e1c2dd4ec6a4df74d1e822704e",
+      "statement": "The shell-backend seam is a documented development API (README \"Reusable model runtime and terminal shell\"): applications can pass their own backend= to MakeAgentShell, but the API lives in the development checkout and requires a shared-library release before downstream consumers can depend on it from PyPI.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:078a00d766917176e111bc8cdbcc28cbd68fe06ab5ede399a5a172c248c8f065"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-14T14:15:20.489Z"
+  }
+}

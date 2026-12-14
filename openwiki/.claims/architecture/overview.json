@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cf223e7c5b5cbe96ef41b461d9955ea9b75dc33df5051d8fba496299aaa02fcb",
+  "pageVersion": "sha256:13acb87281db3235d04d77089bf21ace099fe7e0a999cb3e28cb01a615e54820",
   "claims": [
     {
       "id": "claim_c0a123106f3b410ea80a59acd67ec9f9",
@@ -49,18 +49,18 @@
           "version": "repo-lines-v1:sha256:bb071d1b010ebb26a14e291276b3656abfe4d2cd977e779d7eb628422cf692e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2N2Y4NDQyOGI3ODM4ODJiNzcwNmM0NDkxMjM2MzcxYTc0MDIwZjA4NDMxY2ExYjQwOGMzNjc1OWNmYWFkMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZDUyMDYyZWVlZTA2YTcyNDU0MTQ5ODRjYTc3ZmVlM2QwZTM0YzA0MjUxZDA3MWY5MzZhOWY2NWJlYjRkMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://make_agent/agent_core/loop.py#L305-L311",
+          "resource": "repo://make_agent/agent_core/loop.py#L288-L294",
           "version": "repo-lines-v1:sha256:b0c9edbb09b054eb6706e99c6cefbb88d5915f621c344b1625ae0dba3b424185:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBmNDQzMjBlMzkzN2E3YTZkZGE0ZDZmNTg3OTU3ZjBhMWI3OTNiYTNkMGM2NjZlMjMzODY2OGRlZjU4YzQyZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRhYmNlNDFjYzk5ZTI4OGE0ZjM3OGE4YTQzZDE4Yjg2ZmZlZjQ4Y2NlOGQxNDg3YjNmZmZjMzFhNjJhYzBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI3ODY4NzQ2ODkwZTRkNzM4ZDgzNDNlOGZkYTM4ODc2MjZkYzdiZWQyZjY3Yzk0NTNiZGZjY2EwYzA3Njk2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDhkZmRmNjdlMGMyMGIzZDQ5N2JiYjQzODgxY2M4Yjc5ZTgyY2YxMzY3Nzc5NDBjZjRjZjQ2Zjg0Y2I5YTJlZiJ9"
         }
       ]
     },
     {
       "id": "claim_df27a0a99dcf44c2a9fe1657c603469a",
-      "statement": "make_agent/agent_core/__init__.py is the public surface of the core: it re-exports AgentManager, AgenticLoop, AgentConfig, bridge types, events, middleware, export helpers, and the DEFAULT_* / MAX_* constants.",
+      "statement": "make_agent/agent_core/__init__.py is the public surface of the core: it re-exports AgentManager, AgenticLoop, AgentConfig, bridge types (including the generic run_shell_bridge worker), events, middleware, export helpers, and the DEFAULT_* / MAX_* constants.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/__init__.py#L1-L104",
-          "version": "repo-lines-v1:sha256:ae2ed150894433dc98a56a6ceb7f56d8190f5c8bb7149854f2fe8972e8d22b6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhMzE5YTg4YWQ3ZGIzYTRlMzhmMDViYmVmZjNmNzVmYzU4MzNiNjYwZDU1N2ZmZGM0NTI0OGZlZjQ5MWE3MTg3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQxNmUwOWY3OGJhMzE2YzAzMjU2ODIxM2I4NTVlZTc1NmU0MTU2NWQ5MThmMDk1MTljODFmZDYyMGY0MDYwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://make_agent/agent_core/__init__.py",
+          "version": "repo-file-v1:sha256:fb72c8c4c2fa56a7363f0c648bee8ba104b4f5ceb34fa144ad2b2d573e880e49"
         }
       ]
     },
@@ -81,6 +81,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:43:32.035Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }
