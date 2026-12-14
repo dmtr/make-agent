@@ -5,7 +5,7 @@ description: ToolHandler's schema registry and dispatch loop, the full built-in 
 tags: [tools, dispatch, schemas, sandbox, file-tools]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T10:40:31.719Z
+    at: 2026-12-14T14:15:20.489Z
 sources:
   - id: openwiki-source-084beacc92bc8845d21d9fb9
     resource: repo://make_agent/agent_core/agent.py
@@ -15,11 +15,13 @@ sources:
     resource: repo://make_agent/builtin_tools/file_tools.py
   - id: openwiki-source-d08674c6c77daa9b09696154
     resource: repo://make_agent/main.py
+  - id: openwiki-source-1b3a167773689e51f2bb2fe2
+    resource: repo://make_agent/tool_handler/__init__.py
   - id: openwiki-source-e194f3607068bf54757ca931
     resource: repo://make_agent/tool_handler/handler.py
   - id: openwiki-source-3db38f1e374f9e047026fe6d
     resource: repo://make_agent/tool_handler/runner.py
-generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
+generated: { by: "pi", at: "2026-12-14T14:15:20.489Z" }
 ---
 
 # Tool dispatch and built-in tools
@@ -29,7 +31,13 @@ the tool surface for one session: it assembles the JSON schemas the LLM sees,
 maps tool names to executor callables, validates and routes executions, and
 answers the trust question for skills. `AgenticLoop` and `AgentManager` depend
 on it only through `ToolHandlerProtocol` (see
-[Architecture overview](../architecture/overview.md)).
+[Architecture overview](../architecture/overview.md)). The package's public
+surface is exactly `ToolHandler`, `ToolExecutionResult`, and `get_tool_result`
+(`tool_handler/__init__.py`); the legacy Makefile tool-block machinery
+(`Param`, `build_tools`, `validate`/`validate_or_raise`) was removed with the
+resolved [skill-format backlog](../skills/skill-format-and-parsing.md) —
+skill targets are reached only through `execute_skill` with `KEY=VALUE`
+assignments.
 
 ## Construction and registration
 

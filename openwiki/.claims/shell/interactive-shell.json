@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:80e6e789e6a314f9ff6fee997455ad772a486f79d3150e116ff51812bd2cfcde",
+  "pageVersion": "sha256:f2554b2c815e49b2c4d4b4d2dfbcf33863a5ec6eb357d200952605ad5a5d164a",
   "claims": [
     {
       "id": "claim_6c393b5e2b4c4f51a38346ecb1c0d52e",
@@ -14,49 +14,45 @@
     },
     {
       "id": "claim_84e45ce732a547738993fe5820d6b211",
-      "statement": "The interactive shell is a full-screen prompt_toolkit Application with a five-region layout: a 1-line header (model, token total, turn count, live status, right-aligned alert), a framed composer with a contextual hint line, a Turn-N frame containing the scrollable response pane above a fixed-height tools pane, and a 1-line footer with the session start time.",
+      "statement": "The interactive shell is a full-screen prompt_toolkit Application with a five-region layout: a 1-line header (model, token total, turn count, live status, right-aligned alert), a framed composer with a contextual hint line, a Turn-N frame containing the scrollable response pane above the tools pane (swappable for a backend-backed per-turn code & output panel when ShellCapabilities.details is set), and a 1-line footer with the session start time.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_shell/shell.py#L1-L15",
-          "version": "repo-lines-v1:sha256:de329708f30d6495c96db48590140112dd46c8a4d4c0d79530477ecb6cd5044e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmFhZDQyNWRmNDg3OGMwYjYxY2ZlMGNmMGEwYTUxN2I5MTJmN2QzMDcwMTRhYTA0MTU0MTdhMDlmYTgxN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYzBjZWQ2NGFkMmJlOGI3MmRlNTUxMDIxNjliZmU3YWFjZTc4ZDJlN2Y2NTVmN2M2NDVmMGMxMGY4ODY1YWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTk0M2E1YzU0MTU1ZGU3MGFmNzU4MzA4ZWUyY2JlMmEyOWU1ZDAyMjgwNThlZWY5NmYxMTM1NDAyZTIyYjQifQ"
-        },
-        {
-          "resource": "repo://make_agent/agent_shell/shell.py#L384-L495",
-          "version": "repo-lines-v1:sha256:dae3aa9db3dd58060ffc0b03ec73125e508b31dac21fbbec7cd9ead1b3ce20e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3YjNhNTZmZjY4YmQ3NjFkOGI2NGZkMWI2OWQxNDhhNDJjYWI2ZmQxNGFiYTNjMGRjMTBlYTg0NTBlMDMzNDMwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwYTY4OTdmOWMyNzRlNjBmM2FjNjJhMjFiN2IxY2ViZmVmMDk0YzI4ZDgxYTlkMDYwODI0OTg4YjNhYzJkZjZhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1ODllY2UzNTg5MTcwYWQ4MGRiODFjMjIxMDQ4ODk4MjMwMThkMGNjYjZiNzk1NzZiMWE0MTlmNDJmYTNjYThjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlMGUwNzIwY2UzYTY4ZDI3NWFiZWRjYjA1OGMyYTE2NTkwYjBhYmE5ZTZhNTI2ZmU0YWRmYmEwNzc2YmQ5ZjAyIn0"
+          "resource": "repo://make_agent/agent_shell/shell.py#L371-L650",
+          "version": "repo-lines-v1:sha256:413d7e2aa16c366dc3baa30eec9f5e92ae6a80252a550bde011d38a413054aa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3YzA2ZjZhMWNlZWZjZWE5NjYyZDlmMzdiYjZjN2EyNjgyOTFmYzlhMTE5NGU4YzRlNzAxZGJiNjdlYjQ5Y2ExIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5N2NmMjhlMzNmZDU1NzI5MzIyYzU1NzNiNzZjMTU5M2UyZDJjMTY2MDE1MzdkNDg3ZTA4MjdhNmZjNzFlMDczIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjZmQ0Yjk2M2RjYzlkNmNkYzRiYTkxNTBiNTZkNDBjYTgyOWRhYWQzNmVmNjJmMWZkMjMyOGQ1MmM5Y2ExZjA1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmZGRmNDVhMThjMjFkY2NlMjY2NDhhOTNkYTQyNzcxNmM1YTRhNmFkNDYxYTBiMWZiYWQ5MzQ2Y2RlZWM1N2IxIn0"
         }
       ]
     },
     {
       "id": "claim_c6bd5fb6b56a4a62bc93a8a27a1b3ad9",
-      "statement": "Key bindings: Enter sends/commands, Alt+Enter inserts a newline, up/down navigate user-message history only when the composer is focused and idle (otherwise arrows scroll the transcript), Ctrl-C exits the transcript view then cancels the in-flight turn then clears the composer then exits, Ctrl-D exits on an empty composer, Ctrl-T toggles transcript focus, Ctrl-P/Ctrl-N step through turns, and Y/N resolve the pending skill approval.",
+      "statement": "Key bindings: Enter sends/commands, Alt+Enter inserts a newline, up/down navigate user-message history only when the composer is focused and idle (otherwise arrows scroll the transcript), Ctrl-C exits the transcript view then cancels the in-flight turn then clears the composer then exits, Ctrl-D exits on an empty composer, Ctrl-T toggles transcript focus, Ctrl-P/Ctrl-N step through turns, Ctrl-O toggles the per-turn code & output panel for details-capable backends, and Y/N resolve the pending skill approval.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_shell/shell.py#L497-L700",
-          "version": "repo-lines-v1:sha256:229837c22aed4ece1acd199640d1c03e0a42cc2cffc3055b6009745104720d5a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyYTUwYjNkNDIyNjUyY2ZlNGI3MDJlMWU2NDUzMWE0YzRmYzcxYThjMjRkNzBiOTI4N2Y3ZjI0OTZiNTIyNzRkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwOGRjM2MxOGRhMTI0MzgwYzBmNDlmZTIyNmFjY2YyOWUxNWY2NmM2NWNhNDZiOTdmMDY4NDUzMjEzMzljYmEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjMDgzMmM5YzgxMDk2OTI4MjE5NmM0OWVlNGUxOGExOTI1YTEzY2EwNmIyZjk2YjQ4Nzk2NTVkOWQ4YzVmNGFmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2YWRmN2RhZjVkMDI5MmJmNjkyNWQzZGZiYjgzZGJmZWUxM2RkN2ViMDhkOTlhN2ViZWQ1OTQ5NGMzYzM2ZGE1In0"
+          "resource": "repo://make_agent/agent_shell/shell.py#L650-L800",
+          "version": "repo-lines-v1:sha256:e7ca29c06296ec26e08d768851af9ff7e2b5fdecb5ef949f25cb119f7203501a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5N2NmMjhlMzNmZDU1NzI5MzIyYzU1NzNiNzZjMTU5M2UyZDJjMTY2MDE1MzdkNDg3ZTA4MjdhNmZjNzFlMDczIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NGViYTZmMDFlNDc5MDEwZWYyOTE2YTNkZjRmYjYwYWZhNDViY2YxNTg4N2MyODM3Y2E0NWE0ZmI2MzM4OGIyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiZGQxNjljNjUzM2RhZDY1OTNkNjhiN2IzZjg2MmEzNWFiZTYyOTM2ZDM5ZjhlMzg5NjMyM2U3MzQ0YjE3MTAyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxZWM3Zjk3NWU4YzEwZmViNDcwMDRkYzJhZjM5NGRkNzBkZDAzYjJjYzQ1ODQ3YzA1MTkyYmFmOGZhYmI2YjY5In0"
         }
       ]
     },
     {
       "id": "claim_521885e3a98c4658805d1f5e82616e4c",
-      "statement": "Slash commands are dispatched from a handler map: /help lists commands, /stats shows the session's aggregate token usage from Memory.get_session_stats, /export writes conversation-<timestamp>.html via AgentManager.export_conversation, and /exit and /quit exit; unknown commands warn with a pointer to /help.",
+      "statement": "Slash commands are dispatched from a handler map populated only with what the backend supports: exit/quit/help always, /stats under the stats capability (via backend.get_token_stats), /export under the export capability (via backend.export_conversation); unknown commands either warn with a pointer to /help (default routing) or, with ShellCapabilities.unknown_commands_to_chat, are routed to the agent verbatim including the unstripped composer text.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_shell/shell.py#L703-L753",
-          "version": "repo-lines-v1:sha256:78d307e7facb825b39b015a175a2c1095a4285402eaf59ded8dd6cd4b676735d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMGI4OGVlOWYzMDdlOWE0MDUyNGI3YzQwYzAxZDgyYWFlZjllZjYxNDIzNjliYzM5Nzk5ZWNlNjVmN2E5MmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYTRlYmZhODNlMjQzZTQwNmFlZWM0ZWViNzgxOGJlMjYzOWViNDM0MzdiMWMwMDRiYTVjNjkxYjdhNTMwZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA1ZGIxNGQ4M2FhNWUxOTAxODcwNzg1Nzk4MjcwNDRiOWJjZmU3MGUzNTgwYzJmNGY0ZDMyOTE2ODk1NDY0NGUifQ"
+          "resource": "repo://make_agent/agent_shell/shell.py#L356-L368",
+          "version": "repo-lines-v1:sha256:0e2a782bfd24c7e551b5f0de68575088880a21593922f0f444b2b07b3db2481b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjRiMTMzYmVhZTAwYjYwY2UzNTY5ZDg2NzRkODhmYzU5N2RlYmJmZTUxZmEyODA3MDhlMTBlYzcyYTE0YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5MzFiMTIyYzJhMTZiYTMzODI2MmVkY2Q0OTRmYmM4MzY3MmRmYTIxMzAxNzU1Yjk2MzY2ODA0MzQ5OWViZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyYWU2NGMxZGQwZTQ1MTRmZDQwZWM2MWNlYzJhMDA3N2NlYmE0OTU2MzQyNzA0MDE1N2U4MjYzYWY0YTNhNWUifQ"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L869-L905",
+          "version": "repo-lines-v1:sha256:703003b03155f2af2afca70468604861d2f64586c3ac8a22224bb4465b3c74f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyN2VhODhlZGM4MTlhY2YxZDM2MTQwZDBmNmZmNDQ0MWViYjlhM2M3NDkwMDVmZTM2OTE0OTVlZDViNjk3ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmMjk0YzIyMmQwZDYyMDlhMThjMjk0MjNjYWIyYjgwNzViZmFkNTEyODJjMDQ4YzA3NzdjYjIwZDhjNTU0YzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyOThjZjJiMGU3MmUyOWVkMGQ0NGQ3Njc3YzM1NGZjMjIyMGMyNTJjZjBmNDZlNDk3MDAxZDYzZmQwM2FjNjEifQ"
         }
       ]
     },
     {
       "id": "claim_c7499394910244dcb0563f34afb70308",
-      "statement": "During a turn, _consume_turn_events renders bridge events into the UI: TokenEmitted streams into the response pane, ToolStarted/ToolFinished maintain tool rows with state, duration, and output preview, ApprovalRequested switches to AWAITING_APPROVAL and enqueues ApproveSkill/DenySkill after the Y/N future resolves, HistoryCompacted shows a COMPACT alert while keeping streaming status, and TurnFinished/ManagerError/TurnCancelled finish the turn with a per-turn token delta computed from session stats.",
+      "statement": "During a turn, _consume_turn_events renders bridge events into the UI with stale-event filtering: TokenEmitted streams into the response pane only when the streaming_answers capability is set, ToolStarted/ToolFinished maintain tool rows, ApprovalRequested spawns a _resolve_approval task that enqueues ApproveSkill/DenySkill after the Y/N future resolves (terminal events keep flowing), HistoryCompacted shows a COMPACT alert while keeping streaming status, TurnFinished.content is the authoritative answer including empty content, TurnNotice is a terminal notice never rendered as the answer, and TurnCancelled/ManagerError finish the turn with a per-turn token delta from backend stats; unkeyed ManagerErrors render as command-level alerts.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_shell/shell.py#L756-L860",
-          "version": "repo-lines-v1:sha256:bd2963c7df13240931f129719b04f5172299835e3a4e9c08ad480abc8e0cae8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YTAxNTM4M2ZhNWViYWE2MzYwNjQ4MDYyYzIwMDNmYzQzZDY1NjA0ZTFjZjdlNDRhYzc0YTMwMTA1ODZkM2YwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwNDE2OTJmMTYwNWQxNGIxMTJlZjA5M2VmNjUyMTg1OTNiZjhlYTIxYzMwNDc2YjNkMjVmYWUxODNlYWI4YWY0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ODU5ZmZlNDQ4NDAzN2I4MDgzZGM1MWE1OGJiMWIwZjRlYTIzZjk2MWQ5OTAxYTBiMjNjMGEwMjFhMTRhODQ1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NjllZGZkNGFlOGEzN2NjYTlhZDQyMjU3NDE5MDNiYzY0NzhlNDhiM2Q1NmEyNmJlMTJjNGYxNTlmM2UwMGQ3In0"
-        },
-        {
-          "resource": "repo://make_agent/agent_shell/shell.py#L862-L875",
-          "version": "repo-lines-v1:sha256:e336c8a3500cbcdaa5cacf49a63540c7be3e3a6e8ccc54796d1fe23c3a389706:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMDFlODJkMzIxMjBiMzAzNjMwYmU1OWExZjMyYzhkMGJmNmExYWYwYjU4YmM1YzJlYzhiYzY2NzRhMGM2ZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5OGZiOGExODM1MmIxMjYxYjE4Mjc5MGI5OWJlNTY3YjQ3NzkyYTkwZjgwZjE1MGUyODU5YWNmNzk5ZjZmOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3NjA0YWE5NWRkZmU4YTNiNjI0NDY2ZWUxZWYwZjEwNzllYzE2MjQ4NmFiNjI5OWZhYTc3ZDM1NzBjMmZlNzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmNGMxM2Y1OWRlYmJjNTEwZDZkOWEyOTg1ZGFjNTZlZGU0NTMwOGEwMjY1NmMxY2RjYzJjZDJmMjJjZjU0YTYifQ"
+          "resource": "repo://make_agent/agent_shell/shell.py#L929-L1029",
+          "version": "repo-lines-v1:sha256:b1f7055a6856622460b68abbd25961c3e45228b6ff92c82ff15c8b9065227b7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2MmExZmZmZjJkNGJjZTFjMTQ3MzdiOTRiNjI1NzhjYTU2NWU5YWYyZWIyZDkyNTZlMDFiZjRjZWNkM2FmN2I1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3MzZmYTMxYWRjZGZlMTdiMTFiYTMyOTYwYWMzOWZhMzVjY2NkMmI0YTMwZGMzYWUyNjljOTdiY2M5NzE1OTIyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiMmQ2MDk3YjBmZmJmZTAyNjkzYWQ4MDNkZWQyYTFjMTcxZDQwZWM2MTEyMzhhNzIwZWI3OWEyMWEzODk4NGEyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4MzYzMGYxNWM4NGViOTU0MWNiNTAwZWZmNDE2MzExZGIxYzQ2NzQyNDhhN2ZhNmZkY2UwYTZmOTEyOGVmNGY2In0"
         }
       ]
     },
@@ -72,17 +68,21 @@
     },
     {
       "id": "claim_e055b7bcd93a47df9acfc248bd2f827e",
-      "statement": "shell.run() starts the manager-owned bridge as a task, runs the prompt_toolkit app, and on exit sends Shutdown with a 3-second grace period before cancelling the bridge task, so Ctrl-D or /exit wind the queues down cleanly.",
+      "statement": "shell.run() starts the backend's run_shell_bridge(command_queue, event_queue) as a task, runs the prompt_toolkit app, and on exit _shutdown enqueues Shutdown, joins the bridge task's cleanup (draining bounded queues before exit), then cancels and joins the in-flight turn task — no fixed grace timeout — so Ctrl-D or /exit wind the queues down cleanly and external cancellation propagates after cleanup.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_shell/shell.py#L877-L897",
-          "version": "repo-lines-v1:sha256:9a17599d76ada2d2abf321e2a1fcff17b5a1c7fbb8384eaa101202bbd435c38f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlN2ZlZDNhNzRkNzhhYmZkZDAzZjA0N2Y1ZGZiMmFlMjcxMzFhNDhjZGVlNjA5OTQ2ZjhhZGM2MTE0MDc5NGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxMjQyOWJlODg1ODE0NzEyMzQ3MGU5NmJlYWI3MGY4ODVmNWM3NDcyYWEwYzhmZmNjNmVkYjkwNTgyMDBmNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3ZTRiODdjMGM1MTVjYzVmMDg0MTg5NmU5M2Q3Y2NiNmQyYTQwMmIyZWRjNGUxNTNmZWI0OGU5OGYyZmZjZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://make_agent/agent_core/lifecycle.py",
+          "version": "repo-file-v1:sha256:a56baca1cb12d3025834ac19405a0101ff3c1c6a6b23c3a97ca921dcdc4e7040"
+        },
+        {
+          "resource": "repo://make_agent/agent_shell/shell.py#L1093-L1118",
+          "version": "repo-lines-v1:sha256:40f714ecd6e8ca32a4d60f2c3cfa0704dd651417c1cfce29ad6dc492e69bbcb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NzcxYjk1YzFjN2I0MmQ4YTI4YzRhMGNhNGVkYzNiZDQwNTRmNjY2ZjMwNjE5YWRhYWE5ZTgzODhhZDg2NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkODlkMmU2MDJhNDBhZjQ4OTZmMjIyY2I4MGJmNzU5MjUyNmRiMjYyZGI0Yjc1YzA2NzNlNDg5MTFjNWIwOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:43:32.035Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }

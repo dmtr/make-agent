@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: Architecture overview
-description: The major systems of make-agent and the end-to-end journey of a user message — CLI, interactive shell, bridge, AgentManager, AgenticLoop, providers, tool dispatch, and persistence.
+description: The major systems of make-agent and the end-to-end journey of a user message — CLI, interactive shell, shell backend, bridge, AgentManager, AgenticLoop, model step reader, providers, tool dispatch, and persistence.
 tags: [architecture, data-flow, layers, overview]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:43:32.035Z
+    at: 2026-12-14T14:15:20.489Z
 sources:
   - id: openwiki-source-e84e669e4b7fdc5cfca53e84
     resource: repo://make_agent/agent_core/__init__.py
@@ -27,7 +27,7 @@ sources:
     resource: repo://make_agent/provider/openai.py
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
-generated: { by: "pi", at: "2026-12-07T08:43:32.035Z" }
+generated: { by: "pi", at: "2026-12-14T14:15:20.489Z" }
 ---
 
 # Architecture overview
@@ -42,18 +42,22 @@ containing a `skill.mk` file, exposed to the model as tools.
 | Layer | Modules | Responsibility |
 |---|---|---|
 | CLI | `main.py`, `app_dirs.py` | Argument parsing, system-prompt discovery, per-project `~/.make-agent/<slug>/` layout, logging |
-| Shell | `agent_shell/` (`run.py`, `shell.py`, `user_messages.py`) | prompt_toolkit full-screen REPL; or one-shot `--prompt` mode |
-| Bridge | `agent_core/bridge.py` | Typed asyncio queues (`ShellCommand` in, `ShellEvent` out) |
+| Shell | `agent_shell/` (`run.py`, `shell.py`, `backend.py`, `user_messages.py`) | prompt_toolkit full-screen REPL; one-shot `--prompt` mode; `ShellBackend` protocol + `ManagerShellBackend` default adapter |
+| Bridge | `agent_core/bridge.py` | Typed asyncio queues (`ShellCommand` in, `ShellEvent` out) and the generic cancellation-safe `run_shell_bridge` worker |
 | Manager | `agent_core/agent.py`, `middleware.py`, `events.py`, `export.py` | Session lifecycle, tool execution + skill approvals, middleware chain, HTML export |
 | Loop | `agent_core/loop.py`, `constants.py` | Streaming conversation engine, per-request rails, compaction |
-| Providers | `provider/` (`base.py`, `anthropic.py`, `openai.py`, `reasoning.py`) | LLM wire protocols, rate-limit retry, reasoning-effort registry |
+| Providers | `provider/` (`base.py`, `step.py`, `anthropic.py`, `openai.py`, `reasoning.py`) | LLM wire protocols, rate-limit retry, reasoning-effort registry, and the shared pull-driven model step reader |
 | Tools | `tool_handler/` (`handler.py`, `runner.py`), `builtin_tools/` | Tool schemas + dispatch; skill and file tools |
 | Skills | `parser.py`, `templates/makefile/SYSTEM.md` | Makefile subset parser, skill discovery, default system prompt |
 | Memory | `memory/` (`memory.py`, `session.py`, `tools.py`) | SQLite + FTS5 conversation store, memory tools, startup preferences |
 
 The whole public surface of the core is re-exported from
 `make_agent/agent_core/__init__.py` (manager, loop, config, bridge types,
-events, middleware, constants).
+events, middleware, constants, the generic `run_shell_bridge` worker).
+`make_agent/agent_shell/__init__.py` re-exports `MakeAgentShell`, `run`, and
+the backend types; `make_agent/provider/__init__.py` re-exports the provider
+protocol, the chunk vocabulary, and the step reader (`stream_step`,
+`read_step`, `StepResult`, `StepToolCall`).
 
 ## End-to-end flow of a user message
 
@@ -62,26 +66,33 @@ events, middleware, constants).
    an `AgentManager` with a `SessionMiddleware` and one session per launch.
    See [CLI startup and configuration](../cli/startup-and-configuration.md).
 2. **Input** — in interactive mode the shell composes a message and enqueues
-   `StartTurn` on the command queue; with `--prompt`/`--prompt-file` the shell
-   sends a single turn and exits. See
-   [Interactive shell](../shell/interactive-shell.md).
-3. **Bridge** — `AgentManager.run_shell_bridge` spawns the turn as a task and
-   translates `AgentEvent`s into `ShellEvent`s on the event queue. See
+   `StartTurn` on the command queue through its
+<!-- openwiki: broken internal link [backend-protocol.md] file "backend-protocol.md" does not exist. Fix the href or restore the target, then delete this comment. -->
+   [shell backend](backend-protocol.md) (`ManagerShellBackend` wraps the
+   manager by default; the shell itself never touches `AgentManager`);
+   with `--prompt`/`--prompt-file` the shell sends a single turn and exits.
+   See [Interactive shell](../shell/interactive-shell.md).
+3. **Bridge** — the generic `run_shell_bridge` worker (bound to a
+   `turn_stream` callable) drives one active turn as a task, translates
+   `AgentEvent`s into `ShellEvent`s on the event queue, and closes turn
+   streams before publishing terminal events. See
    [Bridge protocol and agent events](bridge-and-events.md).
 4. **Manager** — `astream_events` runs the middleware chain around
    `_run_loop`, which converts the loop's callbacks into `AgentEvent`s,
    executes tool calls through `ToolHandlerProtocol`, and handles untrusted
    skill approvals. See
    [Agent sessions and middleware](../agent-core/sessions-and-middleware.md).
-5. **Loop** — `AgenticLoop._run` appends the user message, streams the
-   provider, accumulates text/tool-call chunks, executes tools (awaiting each
-   `ToolCallback`), and loops until a final tool-free response, subject to
-   per-request rails. See
+5. **Loop** — `AgenticLoop._run` appends the user message, consumes model
+   steps from the shared [model step reader](../providers/model-step-reader.md)
+   (`stream_step`), accumulates text/tool-call chunks, executes tools
+   (awaiting each `ToolCallback`), and loops until a final tool-free
+   response, subject to per-request rails. See
    [Agentic conversation loop](../agent-core/conversation-loop.md).
 6. **Providers** — `provider_for(model)` picks `AnthropicProvider` or
    `OpenAIProvider` based on the model string; the stream is normalized to
    provider-neutral chunks (`TextDelta`, `ToolCallStart`, `ToolCallDelta`,
-   `UsageDelta`, `AssistantState`, `StreamEnd`, `ContextExceededChunk`). See
+   `UsageDelta`, `AssistantState`, `StreamEnd`, `ContextExceededChunk`), which
+   the step reader folds into a `StepResult`. See
    [LLM providers](../providers/provider-implementations.md).
 7. **Tools** — `ToolHandler.execute` dispatches to built-in executors (skill
    tools, sandboxed file tools, memory tools); `execute_skill` runs a make
@@ -116,8 +127,9 @@ minimal translation. Nothing else in the codebase is provider-specific.
 
 Because these are structural (Protocol) types, the concrete classes can be
 swapped or mocked without inheritance — both are heavily mocked in the test
-suite. The provider seam is the `Provider` protocol (`provider/base.py`), also
-swappable (tests inject fake providers via `AgentConfig.provider`).
+suite. The provider seam is the `Provider` protocol (`provider/base.py`),
+also swappable (tests inject fake providers via `AgentConfig.provider`);
+the shell seam is the `ShellBackend` protocol (`agent_shell/backend.py`).
 
 ## Cross-cutting operational limits
 
@@ -152,3 +164,11 @@ these interact on the overflow path.
   `reasoning.json` (bundled, overridable per project).
 - **Modes** — only `makefile` is a valid skill mode today
   (`builtin_tool_names(mode)` validates tool names per mode).
+- **Reusable runtime APIs** — applications can adopt parts of the runtime
+  without the Makefile conversation policy: `provider.step.stream_step` /
+  `read_step` assemble one provider response, the generic
+  `agent_core.bridge.run_shell_bridge` drives any turn-stream callable, and
+  `MakeAgentShell(backend=...)` renders any backend implementing
+  [ShellBackend](../shell/backend-protocol.md). These are documented in the
+  README ("Reusable model runtime and terminal shell") and live in the
+  development checkout pending a shared-library release.

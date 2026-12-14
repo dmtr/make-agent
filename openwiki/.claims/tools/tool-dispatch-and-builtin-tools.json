@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d70af5eee6601ebdced5f99c88a4750d0bafd8c62c768a6a50b90dd9eba2f395",
+  "pageVersion": "sha256:99f52dde75c7ed45eac440795906d9a1c91ac835fe36ea8c2c6c0cbb6dc053e0",
   "claims": [
     {
       "id": "claim_5872f694bea943149c4d3155abdd197e",
@@ -69,14 +69,24 @@
       "statement": "AgentManager serializes execute_skill, create_skill, write_file, and edit_file behind _skill_files_lock and rechecks skill trust/fingerprints at dispatch, so the built-in tools cannot race a make subprocess reading a skill file.",
       "evidence": [
         {
-          "resource": "repo://make_agent/agent_core/agent.py#L204-L231",
+          "resource": "repo://make_agent/agent_core/agent.py#L191-L218",
           "version": "repo-lines-v1:sha256:e2d7843c10e12cf2801216c2fff468fc6323d23c0f51c48b3e56941eeb2297df:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMzk0YWZiMzdiMWVmMjMwMjlkOTNiYTdhNjljOTU2ZjhhNjE0MjY5MWMzZDMxNmUxYWFjYjFiZjRmYWNkYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNGM1NDNhZDI3YzMzODFhNTAzMjMxOTk2Y2Y2MjIyNjVkMWQzOTMzMzUxMGEyZGEzZjFjZDBjMTBhZTdmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5MjU5MWU5NzIwODQ2OGE2NWYyODE2NTNjN2Q3OWJhNzZiZjBkMWI3NjUwNTNmZDFhOTZiZWI4Zjc2YTBmMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZWQzODk0NjlkYWZmZjBiZjE5OTZkNjVhNWI2MDk1Y2NjMGRlNTRmYTIyY2FiMzA1YzFiNzczNjY2ODZmMTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_313367d76e914613aa36de2b277f771b",
+      "statement": "The tool_handler package's public surface is exactly ToolHandler, ToolExecutionResult, and get_tool_result: the legacy Makefile tool-block machinery (Param, build_tools, validate/validate_or_raise) was removed, so skill targets are reached exclusively through execute_skill with KEY=VALUE assignment parameters.",
+      "evidence": [
+        {
+          "resource": "repo://make_agent/tool_handler/__init__.py",
+          "version": "repo-file-v1:sha256:ed0d57edd660480a8b7d79f57ce9b8b62afd12115028e4db77b10d7d8454a584"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T10:40:31.719Z"
+    "at": "2026-12-14T14:15:20.489Z"
   }
 }

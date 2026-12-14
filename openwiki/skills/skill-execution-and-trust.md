@@ -140,8 +140,9 @@ When `execute_skill` targets an untrusted skill:
 
 ## Testing
 
-`tests/test_restricted_skills.py` pins the command grammar: option rejection,
-reserved/shadowed variables, malformed values, target validation.
+`tests/test_builtin_tools.py` pins the command grammar: option rejection
+(`test_execute_skill_rejects_forbidden_make_options`), empty-command
+handling, and target validation.
 `tests/test_trusted_skill.py` pins the trust lifecycle: launch-time
 fingerprints, edit-invalidates-trust, approval-required after changes, and
 the confirmation round-trip. `tests/test_enabled_skills.py` covers list
