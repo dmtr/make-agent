@@ -55,6 +55,7 @@ async def stream_step(
     *,
     use_prompt_cache: bool = False,
     reasoning_effort: str = "auto",
+    on_usage: Callable[[UsageDelta], None] | None = None,
 ) -> AsyncIterator[TextDelta | StepResult]:
     """Yield prose as pulled by the consumer, then exactly one StepResult.
 
@@ -110,6 +111,8 @@ async def stream_step(
                 else:
                     active[chunk.index].arguments += chunk.args_delta
             elif isinstance(chunk, UsageDelta):
+                if on_usage is not None:
+                    on_usage(chunk)
                 result.input_tokens += chunk.input_tokens
                 result.output_tokens += chunk.output_tokens
     finally:

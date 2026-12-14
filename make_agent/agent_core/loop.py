@@ -7,13 +7,15 @@ import json
 import logging
 import time
 from pathlib import Path
-from typing import Any, AsyncGenerator, AsyncIterator, NamedTuple
+from typing import Any, AsyncGenerator, AsyncIterator, NamedTuple, Protocol
+from uuid import uuid4
 
 from make_agent.protocols import ToolHandlerProtocol
 from make_agent.provider import (
     ContextExceededChunk,
     Provider,
     StreamEnd,
+    UsageDelta,
     TextDelta,
     provider_for,
     provider_name_for,
@@ -43,6 +45,15 @@ from .constants import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class LoopObserver(Protocol):
+    """Metadata unavailable from the normal turn callbacks."""
+
+    def usage(
+        self, request_id: str, inputs: int, outputs: int, effort: str, compact: bool
+    ) -> None: ...
+    def invalid_arguments(self, tool: str) -> None: ...
 
 
 class OutputLimitError(RuntimeError):
@@ -267,12 +278,16 @@ class AgenticLoop:
             self._gen = None
             raise
 
-    def astream(self, user_input: str) -> AgenticLoop:
+    def astream(
+        self, user_input: str, *, observer: LoopObserver | None = None
+    ) -> AgenticLoop:
         """Begin a new turn for *user_input*. Returns ``self`` for use in ``async for``."""
-        self._gen = self._run(user_input)
+        self._gen = self._run(user_input, observer)
         return self
 
-    async def _run(self, user_input: str) -> AsyncGenerator[CallBack, None]:
+    async def _run(
+        self, user_input: str, observer: LoopObserver | None = None
+    ) -> AsyncGenerator[CallBack, None]:
         """Internal async generator: manages LLM turns, yields CallBack objects."""
         self._messages.append({"role": "user", "content": user_input})
         logger.debug("[user]\n%s", user_input)
@@ -299,6 +314,18 @@ class AgenticLoop:
 
             # Pull-driven: pausing the consumer also pauses provider reads.
             result: StepResult
+            request_id = str(uuid4()) if observer else ""
+
+            def record_usage(chunk: UsageDelta):
+                if observer:
+                    observer.usage(
+                        request_id,
+                        chunk.input_tokens,
+                        chunk.output_tokens,
+                        self._reasoning_effort,
+                        False,
+                    )
+
             step_stream = stream_step(
                 self._provider,
                 self._model,
@@ -307,6 +334,7 @@ class AgenticLoop:
                 self._max_tokens,
                 use_prompt_cache=self._use_prompt_cache,
                 reasoning_effort=self._reasoning_effort,
+                on_usage=record_usage if observer else None,
             )
             try:
                 async for event in step_stream:
@@ -326,7 +354,7 @@ class AgenticLoop:
                         f"aborted: context window exceeded after {MAX_COMPACT_RETRIES} compact attempts"
                     )
                 self._messages = snapshot
-                dropped, kept = await self._smart_compact()
+                dropped, kept = await self._smart_compact(observer)
                 if dropped == 0:
                     raise RuntimeError(
                         "aborted: context window exceeded and no messages can be compacted"
@@ -404,6 +432,8 @@ class AgenticLoop:
                     try:
                         arguments = json.loads(tc.arguments)
                     except json.JSONDecodeError as e:
+                        if observer:
+                            observer.invalid_arguments(target)
                         error_output = self._tool_handler.get_tool_result(
                             "", f"malformed JSON arguments: {e}", None
                         ).output
@@ -505,7 +535,9 @@ class AgenticLoop:
         self._messages = system + strip_invalidated_thinking(kept)
         return old_len - len(self._messages), keep
 
-    async def _summarize_turn(self, msgs: list[dict]) -> str:
+    async def _summarize_turn(
+        self, msgs: list[dict], observer: LoopObserver | None = None
+    ) -> str:
         """Ask the LLM for a one-paragraph summary of a single conversation turn."""
         lines: list[str] = []
         for msg in msgs:
@@ -533,6 +565,7 @@ class AgenticLoop:
         for max_tokens in COMPACT_SUMMARY_TOKEN_BUDGETS:
             parts: list[str] = []
             stop_reason = None
+            request_id = str(uuid4()) if observer else ""
             async for chunk in self._provider.astream(
                 self._model,
                 [{"role": "user", "content": prompt}],
@@ -543,6 +576,14 @@ class AgenticLoop:
             ):
                 if isinstance(chunk, TextDelta):
                     parts.append(chunk.text)
+                elif isinstance(chunk, UsageDelta) and observer:
+                    observer.usage(
+                        request_id,
+                        chunk.input_tokens,
+                        chunk.output_tokens,
+                        self._compaction_effort,
+                        True,
+                    )
                 elif isinstance(chunk, StreamEnd):
                     stop_reason = chunk.reason
                 elif isinstance(chunk, ContextExceededChunk):
@@ -574,7 +615,9 @@ class AgenticLoop:
     # Sentinel prefix used to identify injected compact summaries.
     _COMPACT_SUMMARY_PREFIX = ("Prior conversation summary:", "Prior work summary:")
 
-    async def _smart_compact(self) -> tuple[int, int]:
+    async def _smart_compact(
+        self, observer: LoopObserver | None = None
+    ) -> tuple[int, int]:
         """Summarize prior turns in parallel and replace them with a combined summary
         system message. Keep the current turn's text and tool exchanges,
         dropping Anthropic thinking invalidated by the new prefix.
@@ -617,7 +660,7 @@ class AgenticLoop:
 
         async def _summarize_limited(turn: list[dict]) -> str:
             async with sem:
-                return await self._summarize_turn(turn)
+                return await self._summarize_turn(turn, observer)
 
         if len(turns) == 1:
             # Only one turn — if it has no tool calls there is nothing to drop.

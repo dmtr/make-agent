@@ -20,6 +20,8 @@ class ToolStartEvent:
     name: str
     args: dict
     description: str = ""
+    fingerprint: bytes | None = None
+    managed_csv: bool = False
 
 
 @dataclass
@@ -30,6 +32,7 @@ class ToolDoneEvent:
     output: str
     is_error: bool
     duration_ms: float | None = None
+    error: str | None = None
 
 
 @dataclass
@@ -53,6 +56,9 @@ class ConfirmEvent:
     _future: asyncio.Future[bool] = field(
         default_factory=lambda: asyncio.get_event_loop().create_future(), repr=False
     )
+
+    fingerprint: bytes | None = None
+    managed_csv: bool = False
 
     def allow(self) -> None:
         if not self._future.done():

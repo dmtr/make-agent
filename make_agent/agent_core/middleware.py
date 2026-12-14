@@ -7,6 +7,7 @@ from typing import AsyncIterator, Callable
 
 from make_agent.agent_core.events import AgentEvent
 from make_agent.protocols import MemoryProtocol
+from .tracing import TurnTrace
 
 
 @dataclass
@@ -15,6 +16,7 @@ class Request:
 
     session_id: str
     message: str
+    trace: TurnTrace | None = None
 
 
 @dataclass

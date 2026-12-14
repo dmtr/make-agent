@@ -17,7 +17,42 @@ import re
 import sqlite3
 from pathlib import Path
 
+EXPERIENCE_EVENTS_SQL = """
+    WITH candidates AS (
+        SELECT DISTINCT session_id, turn_id, json_extract(data, '$.call_id') AS call_id
+        FROM execution_traces
+        WHERE kind = 'tool_result' AND json_extract(data, '$.tool') = 'execute_skill'
+          AND json_extract(data, '$.skill') = ?
+          AND json_extract(data, '$.fingerprint') = ?
+          AND coalesce(json_extract(data, '$.targets'), '[]') = ?
+          AND json_extract(data, '$.call_id') IS NOT NULL
+    )
+    SELECT e.id, e.session_id, e.turn_id, e.kind, e.data
+    FROM candidates c JOIN execution_traces e ON
+        e.session_id = c.session_id AND e.turn_id = c.turn_id
+        AND json_extract(e.data, '$.call_id') = c.call_id
+    ORDER BY e.id
+"""
+
 _SCHEMA_STATEMENTS = [
+    """CREATE TABLE IF NOT EXISTS execution_traces (
+        id INTEGER PRIMARY KEY,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        session_id TEXT NOT NULL,
+        turn_id TEXT NOT NULL,
+        sequence INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        data TEXT NOT NULL
+    )""",
+    """CREATE INDEX IF NOT EXISTS trace_skill_result ON execution_traces(
+        json_extract(data, '$.skill'), json_extract(data, '$.fingerprint'),
+        coalesce(json_extract(data, '$.targets'), '[]'))
+        WHERE kind = 'tool_result' AND json_extract(data, '$.tool') = 'execute_skill'""",
+    """CREATE INDEX IF NOT EXISTS trace_call ON execution_traces(
+        session_id, turn_id, json_extract(data, '$.call_id'))
+        WHERE json_extract(data, '$.call_id') IS NOT NULL""",
+    "CREATE INDEX IF NOT EXISTS trace_session ON execution_traces(session_id,id)",
+    "CREATE INDEX IF NOT EXISTS trace_turn ON execution_traces(turn_id,id)",
     """
     CREATE TABLE IF NOT EXISTS conversation_state (
         session_id TEXT PRIMARY KEY,
@@ -86,11 +121,26 @@ class Memory:
     """
 
     def __init__(self, db_path: Path) -> None:
+        self._readonly = False
         self._db_path = db_path
         self._conn: sqlite3.Connection | None = None
 
+    @classmethod
+    def open_readonly(cls, db_path: Path) -> Memory:
+        """Open an existing database without initializing or migrating its schema."""
+        memory = cls(db_path)
+        memory._readonly = True
+        memory._get_conn()
+        return memory
+
     def _get_conn(self) -> sqlite3.Connection:
         if self._conn is None:
+            if self._readonly:
+                self._conn = sqlite3.connect(
+                    self._db_path.resolve().as_uri() + "?mode=ro", uri=True
+                )
+                self._conn.row_factory = sqlite3.Row
+                return self._conn
             self._db_path.parent.mkdir(parents=True, exist_ok=True)
             self._conn = sqlite3.connect(str(self._db_path))
             self._conn.row_factory = sqlite3.Row
@@ -118,6 +168,68 @@ class Memory:
             )
             conn.execute("DROP TABLE token_usage")
             conn.execute("ALTER TABLE token_usage_new RENAME TO token_usage")
+
+    def append_trace(
+        self, session_id: str, turn_id: str, sequence: int, kind: str, data: dict
+    ) -> None:
+        """Commit a single projected event independently of turn completion."""
+        with self._get_conn() as conn:
+            conn.execute(
+                "INSERT INTO execution_traces(session_id,turn_id,sequence,kind,data) VALUES(?,?,?,?,?)",
+                (session_id, turn_id, sequence, kind, json.dumps(data)),
+            )
+
+    def _missing_trace_table(self):
+        return (
+            self._readonly
+            and not self._get_conn()
+            .execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='execution_traces'"
+            )
+            .fetchone()
+        )
+
+    def experience_events(self, name, revision, targets):
+        """Yield correlated evidence, including rows that contradict a matching result."""
+        if self._missing_trace_table():
+            return
+        params = (name, revision, json.dumps(targets, separators=(",", ":")))
+        for row in self._get_conn().execute(EXPERIENCE_EVENTS_SQL, params):
+            yield {**row, "data": json.loads(row["data"])}
+
+    def get_traces(
+        self,
+        *,
+        session_id: str | None = None,
+        turn_id: str | None = None,
+        skill: str | None = None,
+        fingerprint: str | None = None,
+        outcome: str | None = None,
+    ) -> list[dict]:
+        """Ordered events. Skill/version filters return one result per attempt."""
+        if self._missing_trace_table():
+            return []
+        clauses = []
+        params = []
+        for column, value in (("session_id", session_id), ("turn_id", turn_id)):
+            if value is not None:
+                clauses.append(f"{column} = ?")
+                params.append(value)
+        if skill is not None or fingerprint is not None:
+            clauses.append("kind = 'tool_result'")
+        for key, value in (
+            ("skill", skill),
+            ("fingerprint", fingerprint),
+            ("outcome", outcome),
+        ):
+            if value is not None:
+                clauses.append(f"json_extract(data, '$.{key}') = ?")
+                params.append(value)
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = self._get_conn().execute(
+            "SELECT * FROM execution_traces" + where + " ORDER BY id", params
+        )
+        return [{**row, "data": json.loads(row["data"])} for row in rows]
 
     def store(self, session_id: str, sender: str, message: str) -> None:
         """Store a message from *sender* (``'user'`` or ``'agent'``)."""

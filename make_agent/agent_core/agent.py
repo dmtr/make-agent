@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import sqlite3
 import time
 from contextlib import nullcontext
 from pathlib import Path
@@ -12,6 +13,7 @@ from uuid import uuid4
 
 from make_agent.protocols import ToolHandlerProtocol
 
+from .tracing import TraceSink, TurnTrace
 from .bridge import (
     ShellCommand,
     ShellEvent,
@@ -53,7 +55,10 @@ class AgentManager:
         self,
         tool_handler: ToolHandlerProtocol,
         middlewares: list[MiddlewareBase] | None = None,
+        *,
+        trace_sink: TraceSink | None = None,
     ) -> None:
+        self._trace_sink = trace_sink
         self._tool_handler = tool_handler
         self._middlewares: list[MiddlewareBase] = (
             middlewares if middlewares is not None else []
@@ -131,17 +136,32 @@ class AgentManager:
                 event.deny()
         return result
 
+    def _approval_fingerprint(self, name: str, managed: bool) -> bytes | None:
+        if self._get_skill_fingerprint is None:
+            return None
+        try:
+            return self._get_skill_fingerprint(name)
+        except (ValueError, OSError, sqlite3.Error):
+            if not managed:
+                raise
+            return None
+
     async def _stream_events_core(self, request: Request) -> AsyncIterator[AgentEvent]:
         """Core event-streaming logic. Compact-and-retry is handled by the loop itself."""
         loop = self.get_agent(request.session_id)
-        async for event in self._run_loop(loop, request.message):
+        async for event in self._run_loop(loop, request.message, request.trace):
+            if request.trace:
+                request.trace.observe(event)
             yield event
 
     async def _run_loop(
-        self, loop: AgenticLoop, message: str
+        self, loop: AgenticLoop, message: str, trace: TurnTrace | None = None
     ) -> AsyncIterator[AgentEvent]:
         """Iterate one agent turn, translating callbacks to AgentEvents."""
-        async for cb in loop.astream(message):
+        stream = (
+            loop.astream(message, observer=trace) if trace else loop.astream(message)
+        )
+        async for cb in stream:
             if isinstance(cb, CompactCallback):
                 yield CompactEvent(
                     attempt=cb.attempt, messages_dropped=cb.messages_dropped
@@ -158,6 +178,7 @@ class AgentManager:
                 )
             elif isinstance(cb, ToolCallback):
                 is_skill = cb.tool_name == "execute_skill"
+                managed_csv = False
                 needs_confirmation = False
                 requested_fingerprint = None
                 if is_skill:
@@ -165,25 +186,53 @@ class AgentManager:
                     # Show the exact command that execute_skill will run, not
                     # a separate legacy "target" argument.
                     command = cb.tool_args.get("command", "")
+                    managed = getattr(self._tool_handler, "managed", None)
+                    managed_csv = bool(managed and skill_name in managed.selected)
                     needs_confirmation = not self._tool_handler.is_skill_trusted(
                         skill_name
                     )
                     if needs_confirmation:
-                        if self._get_skill_fingerprint is not None:
-                            requested_fingerprint = self._get_skill_fingerprint(
-                                skill_name
+                        requested_fingerprint = self._approval_fingerprint(
+                            skill_name, managed_csv
+                        )
+                        if managed_csv and requested_fingerprint is None:
+                            message = f"Could not verify the selected revision of '{skill_name}'. Review the active revision before retrying."
+                            cb.set_response(message, is_error=True)
+                            if trace:
+                                trace.unverified_skill(skill_name)
+                            yield ToolDoneEvent(
+                                cb.tool_name, message, True, error="approval_recheck"
                             )
+                            continue
                         confirm = ConfirmEvent(
-                            skill_name=skill_name, target=command, kwargs={}
+                            skill_name=skill_name,
+                            target=command,
+                            kwargs={},
+                            fingerprint=requested_fingerprint,
+                            managed_csv=managed_csv,
                         )
                         yield confirm
-                        if not await confirm.wait():
+                        allowed = await confirm.wait()
+                        if trace:
+                            trace.decision(allowed)
+                        if not allowed:
                             denial = (
                                 f"User denied execution of '{skill_name}/{command}'"
                             )
                             cb.set_response(denial)
                             continue
+                    elif trace:
+                        try:
+                            digest = getattr(
+                                self._tool_handler, "trusted_fingerprint", None
+                            )
+                            if digest:
+                                requested_fingerprint = digest(skill_name)
+                        except Exception:
+                            logger.warning("Trusted fingerprint unavailable for trace")
                 yield ToolStartEvent(
+                    fingerprint=requested_fingerprint,
+                    managed_csv=managed_csv,
                     name=cb.tool_name,
                     args=cb.tool_args.copy(),
                     description=cb.description,
@@ -210,11 +259,13 @@ class AgentManager:
                             approval_error = (
                                 f"Could not read skill '{skill_name}' for approval."
                             )
-                        elif requested_fingerprint != self._get_skill_fingerprint(
-                            skill_name
+                        elif requested_fingerprint != self._approval_fingerprint(
+                            skill_name, managed_csv
                         ):
                             approval_error = (
-                                f"Skill '{skill_name}' changed before execution."
+                                f"Could not verify the approved revision of '{skill_name}' before execution."
+                                if managed_csv
+                                else f"Skill '{skill_name}' changed before execution."
                             )
                     if approval_error is None:
                         result = await self._tool_handler.execute(
@@ -235,6 +286,15 @@ class AgentManager:
                     output=result.output,
                     is_error=result.is_error,
                     duration_ms=duration_ms,
+                    error="approval_recheck"
+                    if approval_error
+                    else result.output
+                    if managed_csv
+                    and result.is_error
+                    and result.output in ("first_value_invalid", "value_invalid")
+                    else "tool_error"
+                    if result.is_error
+                    else None,
                 )
 
     def _build_chain(self) -> Callable[[Request], AsyncIterator[AgentEvent]]:
@@ -255,7 +315,7 @@ class AgentManager:
         return current
 
     async def astream_events(
-        self, session_id: str, message: str
+        self, session_id: str, message: str, *, turn_id: str | None = None
     ) -> AsyncIterator[AgentEvent]:
         """Stream :class:`AgentEvent` objects for one agent turn.
 
@@ -269,6 +329,29 @@ class AgentManager:
         """
         request = Request(session_id=session_id, message=message)
 
+        if self._trace_sink is not None:
+            loop = self.get_agent(session_id)
+            request.trace = TurnTrace(
+                self._trace_sink,
+                session_id,
+                turn_id or str(uuid4()),
+                loop.model,
+                loop._reasoning_effort,
+            )
+        status = "failed"
+        try:
+            async for event in self._stream_turn(request):
+                yield event
+            status = "completed"
+        except (asyncio.CancelledError, GeneratorExit):
+            status = "cancelled"
+            raise
+        finally:
+            if request.trace:
+                request.trace.finish(status)
+
+    async def _stream_turn(self, request: Request) -> AsyncIterator[AgentEvent]:
+        session_id = request.session_id
         content = ""
         input_tokens = 0
         output_tokens = 0
@@ -342,6 +425,6 @@ class AgentManager:
         """
 
         def turn_stream(cmd: StartTurn) -> AsyncIterator[AgentEvent]:
-            return self.astream_events(session_id, cmd.message)
+            return self.astream_events(session_id, cmd.message, turn_id=cmd.turn_id)
 
         await run_bridge_worker(turn_stream, command_queue, event_queue)
